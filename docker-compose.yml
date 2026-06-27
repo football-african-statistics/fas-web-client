@@ -1,0 +1,35 @@
+# Production: build the image and serve the static bundle via nginx.
+#   docker compose up --build web
+#
+# Development (hot reload via the Vite dev server):
+#   docker compose --profile dev up dev
+services:
+  web:
+    build:
+      context: .
+      target: production
+    image: fas-africa:latest
+    container_name: fas-web
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  dev:
+    profiles: ["dev"]
+    image: node:22-alpine
+    container_name: fas-dev
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true

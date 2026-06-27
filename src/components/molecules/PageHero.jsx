@@ -1,0 +1,32 @@
+import PropTypes from "prop-types";
+
+/**
+ * Standard page hero header (design-system .page-hero / .page-inner).
+ * Used by most interior pages (Membership, FAQ, Terms, Competitions, etc.).
+ */
+const PageHero = ({ eyebrow, title, subtitle, badges, style, children }) => (
+  <div className="page-hero" style={style}>
+    <div className="page-inner">
+      {eyebrow && (
+        <div style={{ fontSize: 10, color: "var(--text3)", letterSpacing: ".8px", textTransform: "uppercase", marginBottom: 6 }}>
+          {eyebrow}
+        </div>
+      )}
+      <div style={{ fontFamily: "var(--head)", fontSize: 36, fontWeight: 900 }}>{title}</div>
+      {subtitle && <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 4 }}>{subtitle}</div>}
+      {badges && <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>{badges}</div>}
+      {children}
+    </div>
+  </div>
+);
+
+PageHero.propTypes = {
+  eyebrow: PropTypes.node,
+  title: PropTypes.node.isRequired,
+  subtitle: PropTypes.node,
+  badges: PropTypes.node,
+  style: PropTypes.object,
+  children: PropTypes.node,
+};
+
+export default PageHero;

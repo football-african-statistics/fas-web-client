@@ -1,0 +1,183 @@
+import { useTranslation } from "react-i18next";
+import PageHero from "../../../components/molecules/PageHero";
+import Badge from "../../../components/atoms/Badge";
+import { Card } from "../../../components/atoms/Card";
+import PlanCard from "../components/PlanCard";
+
+const TierLabel = ({ children, color }) => (
+  <div style={{ fontFamily: "var(--head)", fontSize: 14, fontWeight: 800, color: "var(--text3)", letterSpacing: ".5px", textTransform: "uppercase", marginBottom: 12, borderLeft: `3px solid ${color}`, paddingLeft: 10 }}>
+    {children}
+  </div>
+);
+
+const RequirementsBox = ({ title, items, accent = "var(--gold)", style }) => (
+  <div style={{ background: "var(--card2)", border: "1px solid var(--border)", borderRadius: 8, padding: 12, fontSize: 11, color: "var(--text2)", marginTop: 10, ...style }}>
+    <div style={{ fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>{title}</div>
+    {items.map((it, i) => (
+      <div key={i} style={{ display: "flex", gap: 6, marginBottom: 3 }}><span style={{ color: accent }}>→</span> {it}</div>
+    ))}
+  </div>
+);
+
+const MembershipPage = () => {
+  const { t } = useTranslation();
+  const m = (k) => t(`p5.mb.${k}`);
+
+  // Comparison rows: label key + price + price colour + the ✓/✗ matrix cells (data).
+  const comparison = [
+    ["titleClubs", "€500", "gold", "✓✓", "✓", "✓", "✓+C", "✓+C", "✓+C", "✓+C"],
+    ["rowBetting", "€500", "gold", "✓✓", "✓", "✓", "✓+C", "✓+C", "✓+C", "✓+C"],
+    ["titleMedia", "€250", "blue", "✓✓", "✓", "✓", "✓+C", "✓+C", "✓+C", "✓+C"],
+    ["titleAgents", "€150", "green", "✓✓", "✓", "✓", "✓+C", "✓+C", "✓+C", "✓"],
+    ["titleScouts", "€150", "green", "✓✓", "✓", "✓", "✓", "✓", "✓", "✓"],
+    ["titleAcademies", "€50", "", "✗", "✗", "✗", "✓", "✓", "✓", "✓"],
+    ["titleReferees", "€15", "", "✗", "✗", "✗", "✓", "✓", "✗", "✓"],
+    ["titleCoaches", "€15", "", "✗", "✗", "✗", "✓", "✓", "✗", "✓"],
+    ["rowPkg1", "€25", "green", "✗", "✗", "✗", "✓", "✓", "✗", "✓"],
+    ["rowPkg2", "€15", "", "✗", "✗", "✗", "✓", "✓", "✗", "✓"],
+    ["titleFans", "€15", "", "✗", "✗", "✗", "✗", "✗", "✗", "✗"],
+  ];
+
+  const clubFeatures = [
+    { mark: "✓", label: m("fStandings") }, { mark: "✓", label: m("fTeams") },
+    { mark: "✓", label: m("fPlayers"), note: m("nSocialContact") }, { mark: "✓", label: m("fIndivPlayers"), note: m("nContact") },
+    { mark: "✓", label: m("fIntlCups") }, { mark: "✓", label: m("fIntlComps") },
+    { mark: "✓", label: m("fClubIntl") }, { mark: "✓", label: m("fTransfers") },
+    { mark: "✓", label: m("fCoaches"), note: m("nContact") }, { mark: "✓", label: m("fReferees"), note: m("nContact") },
+    { mark: "✓", label: m("fAcademies"), note: m("nContact") }, { mark: "✓", label: m("fAgents"), note: m("nContact") },
+  ];
+
+  const proFeatures = (refereesContact = false) => [
+    { mark: "✓", label: m("fStandings") }, { mark: "✓", label: m("fTeams") },
+    { mark: "✓", label: m("fPlayersContact") }, { mark: "✓", label: m("fIndivPlayersContact") },
+    { mark: "✓", label: m("fIntlCups") }, { mark: "✓", label: m("fTransfers") },
+    { mark: "✓", label: refereesContact ? m("fCoachesContact") : m("fCoaches") }, { mark: "✓", label: m("fReferees") },
+    { mark: "✓", label: refereesContact ? m("fAcademiesContact") : m("fAcademies") }, { mark: "✓", label: m("fAgents") },
+  ];
+
+  const limitedFeatures = [
+    { mark: "✓", label: m("fStandings") }, { mark: "✓", label: m("fTeams") },
+    { mark: "✗", label: m("fPlayers"), note: m("nNoContact"), noteColor: "var(--text3)" },
+    { mark: "✗", label: m("fIndivPlayersShort"), note: m("nNoSocial"), noteColor: "var(--text3)" },
+    { mark: "✓", label: m("fCoaches") }, { mark: "✓", label: m("fReferees") },
+    { mark: "✗", label: m("fAcademies"), note: "", noteColor: "var(--text3)" }, { mark: "✓", label: m("fAgents") },
+  ];
+
+  return (
+    <div>
+      <PageHero
+        style={{ background: "linear-gradient(135deg,#02080f 0%,#060c18 100%)" }}
+        eyebrow={m("eyebrow")}
+        title={m("title")}
+        subtitle={m("sub")}
+        badges={<><Badge variant="green">{m("bAnnual")}</Badge><Badge variant="gold">{m("bNoFees")}</Badge><Badge variant="blue">{m("bInstant")}</Badge></>}
+      />
+      <div className="wrap">
+        <TierLabel color="var(--gold)">{m("tierEnterprise")}</TierLabel>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 20 }}>
+          <PlanCard
+            title={m("titleClubs")} titleClass="gold" subtitle={m("subClubs")} price="€500" priceColor="var(--gold)"
+            features={clubFeatures} button={{ label: m("btnClubs"), variant: "g" }}
+            cardStyle={{ borderColor: "rgba(245,200,66,.4)", background: "linear-gradient(135deg,var(--card),#1a1400)" }} headBorder="rgba(245,200,66,.2)"
+          />
+          <PlanCard
+            title={m("titleBetting")} titleClass="gold" subtitle={m("subBetting")} price="€500" priceColor="var(--gold)"
+            features={[
+              { mark: "✓", label: m("fAllClub") }, { mark: "★", label: m("fCorners") },
+              { mark: "★", label: m("fExtraBetting") }, { mark: "★", label: m("fAdvancedData") },
+              { mark: "✓", label: m("fPlayersContact") }, { mark: "✓", label: m("fCoachesContact") },
+              { mark: "✓", label: m("fRefereesContact") }, { mark: "✓", label: m("fAcademiesContact") },
+            ]}
+            note={<div style={{ marginTop: 10, padding: "8px 12px", background: "rgba(245,200,66,.07)", borderRadius: 6, border: "1px solid rgba(245,200,66,.2)", fontSize: 10, color: "var(--gold)" }}>{m("bettingNote")}</div>}
+            button={{ label: m("btnBetting"), variant: "o", style: { borderColor: "var(--gold)", color: "var(--gold)" } }}
+            cardStyle={{ borderColor: "rgba(245,200,66,.4)", background: "linear-gradient(135deg,var(--card),#1a1400)" }} headBorder="rgba(245,200,66,.2)"
+          />
+        </div>
+
+        <TierLabel color="var(--blue)">{m("tierMedia")}</TierLabel>
+        <div style={{ marginBottom: 20 }}>
+          <PlanCard
+            title={m("titleMedia")} titleClass="blue" subtitle={m("subMedia")} price="€250" priceColor="var(--blue)"
+            features={clubFeatures} cols={4} button={{ label: m("btnMedia"), variant: "g", style: { maxWidth: 220 } }}
+            cardStyle={{ borderColor: "rgba(72,149,239,.35)" }} headBorder="rgba(72,149,239,.2)"
+          />
+        </div>
+
+        <TierLabel color="var(--green)">{m("tierPro")}</TierLabel>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 20 }}>
+          <PlanCard title={m("titleAgents")} titleClass="green" subtitle={m("subAgents")} price="€150"
+            features={proFeatures(true)} button={{ label: m("btnAgents"), variant: "g" }} cardStyle={{ borderColor: "var(--green-border)" }} />
+          <PlanCard title={m("titleScouts")} titleClass="green" subtitle={m("subScouts")} price="€150"
+            features={proFeatures(false)} button={{ label: m("btnScouts"), variant: "g" }} cardStyle={{ borderColor: "var(--green-border)" }} />
+        </div>
+
+        <TierLabel color="var(--text2)">{m("tierInstitutional")}</TierLabel>
+        <div style={{ marginBottom: 20 }}>
+          <PlanCard title={m("titleAcademies")} subtitle={m("subAcademies")} price="€50" priceColor="var(--text)"
+            features={limitedFeatures} cols={4}
+            note={<RequirementsBox title={m("reqAcademyTitle")} items={[m("reqAcademy1"), m("reqAcademy2"), m("reqAcademy3")]} />}
+            button={{ label: m("btnAcademy"), variant: "o", style: { maxWidth: 220 } }} />
+        </div>
+
+        <TierLabel color="var(--text3)">{m("tierIndividualPro")}</TierLabel>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 20 }}>
+          <PlanCard title={m("titleReferees")} subtitle={m("subReferees")} price="€15" priceColor="var(--text)"
+            features={limitedFeatures}
+            note={<RequirementsBox title={m("reqTitle")} items={[m("reqRef1"), m("reqRef2"), m("reqTC")]} />}
+            button={{ label: m("btnReferee"), variant: "o" }} />
+          <PlanCard title={m("titleCoaches")} subtitle={m("subCoaches")} price="€15" priceColor="var(--text)"
+            features={limitedFeatures}
+            note={<RequirementsBox title={m("reqTitle")} items={[m("reqRef1"), m("reqTC"), m("reqCoachDiploma")]} />}
+            button={{ label: m("btnCoach"), variant: "o" }} />
+        </div>
+
+        <TierLabel color="var(--red)">{m("tierPlayer")}</TierLabel>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 20 }}>
+          <PlanCard title={m("titlePlayer")} titleClass="green" subtitle={m("subPlayerVideo")} price="€25"
+            features={limitedFeatures}
+            note={<RequirementsBox title={m("reqP1Title")} accent="var(--green)" items={[m("reqP1_1"), m("reqIdAge"), m("reqP1TC"), m("reqMinor")]} style={{ background: "rgba(0,212,106,.06)", borderColor: "var(--green-border)" }} />}
+            button={{ label: m("btnPlayer1"), variant: "g" }} cardStyle={{ borderColor: "rgba(0,212,106,.25)" }} />
+          <PlanCard title={m("titlePlayer")} subtitle={m("subPlayerImg")} price="€15" priceColor="var(--text)"
+            features={limitedFeatures}
+            note={<RequirementsBox title={m("reqP2Title")} items={[m("reqP2_1"), m("reqIdAge"), m("reqTC"), m("reqMinor")]} />}
+            button={{ label: m("btnPlayer2"), variant: "o" }} />
+        </div>
+
+        <TierLabel color="var(--text3)">{m("tierFan")}</TierLabel>
+        <div style={{ marginBottom: 32 }}>
+          <PlanCard title={m("titleFans")} subtitle={m("subFans")} price="€15" priceColor="var(--text)"
+            features={[{ mark: "✓", label: m("fStandings") }, { mark: "✓", label: m("fTeams") }, { mark: "✗", label: m("fPlayers"), note: m("nNoSocialContact"), noteColor: "var(--text3)" }, { mark: "✗", label: m("fCoachesRefAgents") }]}
+            cols={4} button={{ label: m("btnFans"), variant: "o", style: { maxWidth: 200 } }} cardStyle={{ opacity: 0.85 }} />
+        </div>
+
+        <TierLabel color="var(--green)">{m("tierComparison")}</TierLabel>
+        <Card style={{ marginBottom: 8, overflowX: "auto" }}>
+          <table style={{ minWidth: 700 }}>
+            <thead>
+              <tr>
+                <th>{m("cPlan")}</th><th className="c">{m("cPrice")}</th><th className="c">{m("cPlayersContact")}</th><th className="c">{m("cIntlComps")}</th>
+                <th className="c">{m("cTransfers")}</th><th className="c">{m("cCoaches")}</th><th className="c">{m("cReferees")}</th><th className="c">{m("cAcademies")}</th><th className="c">{m("cAgents")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {comparison.map((row) => (
+                <tr key={row[0]}>
+                  <td style={{ fontWeight: 700 }}>{m(row[0])}</td>
+                  <td className="c"><span className={`mn ${row[2]}`}>{row[1]}</span></td>
+                  {row.slice(3).map((cell, i) => (
+                    <td key={i} className={`c ${cell.includes("✓") ? "green" : "dim"}`}>{cell}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div style={{ padding: "10px 14px", fontSize: 10, color: "var(--text3)", borderTop: "1px solid var(--border)" }}>
+            <strong>✓✓</strong> = {m("legendVV")} | <strong>✓+C</strong> = {m("legendVC")} | <strong>✓</strong> = {m("legendV")} | <strong>✗</strong> = {m("legendX")}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+export default MembershipPage;

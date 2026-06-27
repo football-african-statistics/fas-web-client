@@ -1,0 +1,81 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
+@import "./styles/design-system.css";
+@import "./styles/dashboard.css";
+
+@source "./**/*.{js,ts,jsx,tsx,html}";
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  
+  --color-bg-main: #050B14;
+  --color-bg-card: #0C1625;
+  --color-accent-green: #00D46A;
+  --color-accent-yellow: #FFB800;
+  
+  --color-primary-50: #050B14;
+  --color-primary-100: #0C1625;
+  --color-primary-200: #12213a;
+  --color-primary-300: #1a3055;
+  --color-primary-400: #2c508b;
+  --color-primary-500: #3560a6;
+  --color-primary-600: #4478c8;
+  --color-primary-700: #5391e9;
+  --color-primary-800: #62a9fb;
+  --color-primary-900: #71c2ff;
+
+  --animate-pulse-glow: pulse-glow 2s infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+body {
+  background-color: #050c1a;
+  color: #ddeeff;
+  font-family: 'Barlow', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Always-visible language selector */
+.lang-switcher {
+  background: #0c1628;
+  color: #ddeeff;
+  border: 1px solid #16253e;
+  border-radius: 6px;
+  font-family: 'Barlow', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 6px 8px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color .15s;
+}
+.lang-switcher:hover { border-color: #6a8aad; }
+.lang-switcher:focus { border-color: #00d46a; }
+
+/* Custom scrollbar for dark layout */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #050B14;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
