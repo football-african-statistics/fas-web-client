@@ -53,6 +53,17 @@ const authSlice = createSlice({
       state.error = null;
       persist(user);
     },
+    /**
+     * Real-auth login. Payload is a ready-made public user object built from the
+     * Cognito idToken claims (see useRealLogin). Tokens live in authToken.js;
+     * this only mirrors the user into the slice so the app's RBAC keeps working.
+     */
+    loginSuccess: (state, action) => {
+      state.user = action.payload;
+      state.status = "idle";
+      state.error = null;
+      persist(action.payload);
+    },
     logout: (state) => {
       state.user = null;
       state.status = "idle";
@@ -66,7 +77,7 @@ const authSlice = createSlice({
   },
 });
 
-export const { loginStart, login, logout, clearAuthError } = authSlice.actions;
+export const { loginStart, login, loginSuccess, logout, clearAuthError } = authSlice.actions;
 
 // Selectors
 export const selectUser = (s) => s.auth.user;

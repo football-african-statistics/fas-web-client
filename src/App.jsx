@@ -18,6 +18,9 @@ import WorldCupQualifiersPage from "./features/competitions/pages/WorldCupQualif
 import ClubInternationalPage from "./features/competitions/pages/ClubInternationalPage";
 
 import MembershipPage from "./features/membership/pages/MembershipPage";
+import CheckoutPage from "./features/checkout/pages/CheckoutPage";
+import CheckoutSuccessPage from "./features/checkout/pages/CheckoutSuccessPage";
+import CheckoutFailedPage from "./features/checkout/pages/CheckoutFailedPage";
 import SupportPage from "./features/support/pages/SupportPage";
 import FaqPage from "./features/faq/pages/FaqPage";
 import TermsPage from "./features/terms/pages/TermsPage";
@@ -33,6 +36,8 @@ import { ROLES } from "./features/auth/config/roles";
 import ProtectedRoute from "./features/auth/components/ProtectedRoute";
 import RequireRole from "./features/auth/components/RequireRole";
 import LoginPage from "./features/auth/pages/LoginPage";
+import RegisterPage from "./features/auth/pages/RegisterPage";
+import ForgotPasswordPage from "./features/auth/pages/ForgotPasswordPage";
 
 import DashboardLayout from "./features/dashboard/components/DashboardLayout";
 import DashboardIndex from "./features/dashboard/pages/DashboardIndex";
@@ -72,6 +77,9 @@ function App() {
         <Route path="/club-international" element={<ClubInternationalPage />} />
 
         <Route path="/membership" element={<MembershipPage />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
+        <Route path="/checkout/failed" element={<CheckoutFailedPage />} />
         <Route path="/support" element={<SupportPage />} />
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/terms" element={<TermsPage />} />
@@ -86,6 +94,8 @@ function App() {
 
       {/* Auth */}
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       {/* Role dashboards — authenticated, each panel locked to its role */}
       <Route

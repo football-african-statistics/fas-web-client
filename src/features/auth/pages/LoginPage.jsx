@@ -1,27 +1,34 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../hooks/useAuth";
+import { useRealLogin } from "../hooks/useRealLogin";
 import { homeForRole, ROLES } from "../config/roles";
 import { MOCK_USERS, DEMO_PASSWORD } from "../config/mockUsers";
 import LoginForm from "../components/LoginForm";
+import MfaForm from "../components/MfaForm";
 import DemoAccountChip from "../components/DemoAccountChip";
 import LanguageSwitcher from "../../../components/atoms/LanguageSwitcher";
 
 /**
- * Public login. Validates against the mock directory via the auth slice. On
- * success, redirects to the location the user came from (if it was a protected
- * page) or to the role's default dashboard home.
+ * Public login. The main form authenticates against the real Cognito backend
+ * (with an MFA code step when the account requires it) and bridges the result
+ * into the auth slice. The quick-account chips still log in instantly via the
+ * mock directory, so the persona dashboards (coach/player/…) — which the
+ * backend can't authenticate — remain reachable.
+ *
+ * On success (either path) it redirects to where the user came from (if it was
+ * a protected page) or to the role's default home.
  *
  * The platform-admin account is intentionally NOT listed in the demo shortcuts
  * — the hidden control panel is reached by knowing its route + credentials.
  */
 const LoginPage = () => {
   const { t } = useTranslation();
-  const { user, login, error, resetError, status } = useAuth();
+  const { user, login } = useAuth(); // mock login for the demo chips
+  const realLogin = useRealLogin(); // real Cognito login (+ MFA)
   const navigate = useNavigate();
   const location = useLocation();
-  const [prefill, setPrefill] = useState(null);
 
   const from = location.state?.from?.pathname;
 
@@ -55,13 +62,38 @@ const LoginPage = () => {
 
         {/* Form panel */}
         <div style={{ padding: 32 }}>
-          <LoginForm
-            onSubmit={login}
-            error={error ? t("auth.invalid") : null}
-            loading={status === "loading"}
-            prefill={prefill}
-            onChange={resetError}
-          />
+          {(location.state?.registered || location.state?.reset) && (
+            <div role="status" style={{ marginBottom: 16, padding: "9px 12px", borderRadius: 6, background: "rgba(46,196,132,.12)", border: "1px solid rgba(46,196,132,.35)", color: "var(--green)", fontSize: 12 }}>
+              {location.state?.reset ? t("auth.resetSuccess") : t("auth.registeredSuccess")}
+            </div>
+          )}
+          {realLogin.mfaRequired ? (
+            <MfaForm
+              email={realLogin.pendingEmail}
+              onSubmit={realLogin.verifyMfa}
+              onCancel={realLogin.cancelMfa}
+              error={realLogin.error}
+              loading={realLogin.loading}
+              onChange={realLogin.resetError}
+            />
+          ) : (
+            <LoginForm
+              onSubmit={realLogin.signIn}
+              error={realLogin.error}
+              loading={realLogin.loading}
+              onChange={realLogin.resetError}
+            />
+          )}
+
+          {!realLogin.mfaRequired && (
+            <div style={{ marginTop: 16, fontSize: 12, color: "var(--text2)", textAlign: "center", display: "grid", gap: 6 }}>
+              <Link to="/forgot-password" className="green" style={{ fontWeight: 700 }}>{t("auth.forgotLink")}</Link>
+              <div>
+                {t("auth.noAccount")}{" "}
+                <Link to="/register" className="green" style={{ fontWeight: 700 }}>{t("auth.register")}</Link>
+              </div>
+            </div>
+          )}
 
           <div className="dd-sep" style={{ margin: "20px 0 14px" }} />
           <div className="ik" style={{ marginBottom: 8 }}>{t("auth.quickAccounts")}</div>
@@ -72,7 +104,7 @@ const LoginPage = () => {
                 avatar={u.avatar}
                 label={u.role}
                 title={u.email}
-                onClick={() => { resetError(); setPrefill({ email: u.email, password: DEMO_PASSWORD }); }}
+                onClick={() => login(u.email, DEMO_PASSWORD)}
               />
             ))}
           </div>

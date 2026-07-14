@@ -11,6 +11,7 @@ import {
   selectAuthError,
 } from "../../../app/slices/authSlice";
 import { ROLE_META } from "../config/roles";
+import { clearTokens } from "../../../lib/authToken";
 
 /**
  * Convenience hook around the auth slice. Exposes the current user, role
@@ -26,7 +27,10 @@ export const useAuth = () => {
   const error = useSelector(selectAuthError);
 
   const login = useCallback((email, password) => dispatch(loginAction({ email, password })), [dispatch]);
-  const logout = useCallback(() => dispatch(logoutAction()), [dispatch]);
+  const logout = useCallback(() => {
+    clearTokens(); // limpia los tokens reales (no-op para usuarios mock)
+    dispatch(logoutAction());
+  }, [dispatch]);
   const resetError = useCallback(() => dispatch(clearAuthError()), [dispatch]);
 
   return {

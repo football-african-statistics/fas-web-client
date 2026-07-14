@@ -9,15 +9,26 @@
 import { render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { makeStore } from "../app/store/makeStore";
 
 export { makeStore };
+
+/** Fresh react-query client per render, with retries off for deterministic tests. */
+const makeTestQueryClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
 
 export function renderWithProviders(
   ui,
   {
     preloadedState,
     store = makeStore(preloadedState),
+    queryClient = makeTestQueryClient(),
     route = "/",
     ...renderOptions
   } = {},
@@ -25,12 +36,14 @@ export function renderWithProviders(
   function Wrapper({ children }) {
     return (
       <Provider store={store}>
-        <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+        </QueryClientProvider>
       </Provider>
     );
   }
 
-  return { store, ...render(ui, { wrapper: Wrapper, ...renderOptions }) };
+  return { store, queryClient, ...render(ui, { wrapper: Wrapper, ...renderOptions }) };
 }
 
 // Re-export everything from RTL so tests import from a single place...

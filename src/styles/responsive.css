@@ -1,0 +1,200 @@
+/*
+ * FAS Platform — capa responsive (tablet y mobile).
+ *
+ * Centraliza las reglas adaptativas sobre las clases del design-system, por lo
+ * que cubre todo el sitio público sin tocar componentes. El dashboard tiene sus
+ * propias reglas en dashboard.css.
+ *
+ * Breakpoints:
+ *   - Tablet:  <= 1024px
+ *   - Mobile:  <= 640px
+ *
+ * Reversible: elimina el @import de este archivo en index.css para desactivarlo.
+ */
+
+/* ════════════════════════ TABLET (<= 1024px) ════════════════════════ */
+@media (max-width: 1024px) {
+  /* Contenedores */
+  .fas .wrap { padding: 16px; }
+  .fas .page-hero,
+  .fas .country-hero,
+  .fas .club-hero,
+  .fas .player-hero,
+  .fas .comp-hero,
+  .fas .coach-hero { padding: 22px 16px; }
+
+  /* Grids principales → menos columnas */
+  .fas .grid-2 { grid-template-columns: 1fr; }
+  .fas .grid-3 { grid-template-columns: repeat(2, 1fr); }
+  .fas .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .fas .div-cards { grid-template-columns: repeat(2, 1fr); }
+
+  /* Stat boxes */
+  .fas .stat-grid.sg6 { grid-template-columns: repeat(3, 1fr); }
+  .fas .stat-grid.sg4 { grid-template-columns: repeat(2, 1fr); }
+
+  /* Home / mapa: apilar mapa y sidebar */
+  .fas .map-hero { grid-template-columns: 1fr; min-height: 0; }
+  .fas .map-sidebar { border-left: none; border-top: 1px solid var(--border); }
+  .fas .map-area { min-height: 56vh; }
+
+  /* Heroes: tipografías grandes más contenidas */
+  .fas .ch-name,
+  .fas .clu-name,
+  .fas .pl-name,
+  .fas .co-name { font-size: 36px; }
+  .fas .ch-iso { font-size: 44px; }
+  .fas .pl-number { font-size: 96px; }
+}
+
+/* ════════════════════════ MOBILE (<= 640px) ════════════════════════ */
+@media (max-width: 640px) {
+  /* Grids → una sola columna */
+  .fas .grid-3,
+  .fas .grid-4,
+  .fas .div-cards,
+  .fas .comp-tabs { grid-template-columns: 1fr; }
+  .fas .comp-tabs { display: grid; gap: 10px; }
+  .fas .comp-tab-card { min-width: 0; }
+
+  /* Stat boxes y strips */
+  .fas .stat-grid.sg6,
+  .fas .stat-grid.sg4,
+  .fas .stat-grid.sg3 { grid-template-columns: repeat(2, 1fr); }
+  .fas .ph-stats { grid-template-columns: 1fr 1fr; }
+
+  /* Country stat strip (5 columnas) → rejilla envolvente */
+  .fas .ss-inner { grid-template-columns: repeat(2, 1fr); gap: 4px; }
+  .fas .ss-item:nth-child(odd) { border-right: 1px solid var(--border); }
+  .fas .ss-item { border-bottom: 1px solid var(--border); }
+
+  /* Heroes apilados */
+  .fas .ch-inner,
+  .fas .clu-inner,
+  .fas .co-inner { flex-wrap: wrap; gap: 14px; }
+  .fas .ch-name,
+  .fas .clu-name,
+  .fas .pl-name,
+  .fas .co-name { font-size: 30px; }
+  .fas .ch-iso,
+  .fas .pl-number { display: none; }
+  .fas .sbox-val { font-size: 22px; }
+
+  /* Tablas y "grids tipo tabla" anchas → scroll horizontal en su contenedor.
+     Requiere :has() (soportado en navegadores actuales). */
+  .fas .card-body:has(> table),
+  .fas .card-body:has(> .match-grid) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .fas .card-body table { min-width: 520px; }
+  .fas .match-grid { min-width: 640px; }
+
+  /* Carreras / filas multi-columna → más compactas */
+  .fas .career-row { grid-template-columns: 90px 1fr; row-gap: 2px; }
+  .fas .career-row .cr-role { grid-column: 1 / -1; }
+
+  /* Footer */
+  .fas .f-links { gap: 12px; }
+}
+
+/* ════════════════ NAV PRINCIPAL — menú hamburguesa ════════════════ */
+/* Botón hamburguesa: oculto en escritorio. */
+.fas-nav-toggle {
+  display: none;
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color var(--dur-fast, .15s) ease, background var(--dur-fast, .15s) ease;
+}
+.fas-nav-toggle:hover { border-color: var(--text2); }
+.fas-nav-toggle svg { width: 20px; height: 20px; }
+
+/* En escritorio el wrapper no afecta el layout (los hijos siguen siendo
+   hijos directos del flex de la nav). */
+.nav-collapse { display: contents; }
+
+@media (max-width: 1024px) {
+  .fas-nav { position: relative; }
+  .fas-nav-toggle { display: inline-flex; }
+
+  /* Panel desplegable bajo la barra */
+  .nav-collapse {
+    display: none;
+    position: absolute;
+    top: 56px;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    background: rgba(5, 12, 26, 0.99);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+    max-height: calc(100vh - 56px);
+    overflow-y: auto;
+    padding: 6px 0 14px;
+    z-index: 300;
+  }
+  .fas-nav.open .nav-collapse {
+    display: flex;
+    animation: fas-fade-down var(--dur, .25s) var(--ease-out, ease) both;
+  }
+
+  /* Items en columna */
+  .nav-items { flex-direction: column; height: auto; width: 100%; flex: none; }
+  .nav-item { flex-direction: column; align-items: stretch; }
+  .nav-link {
+    height: auto;
+    padding: 13px 20px;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(22, 37, 62, .5);
+    border-bottom-width: 1px;
+    font-size: 13px;
+  }
+  .nav-link svg { width: 12px; height: 12px; transition: transform .2s; }
+  .nav-item.open > .nav-link svg { transform: rotate(180deg); }
+
+  /* Dropdown → acordeón (controlado por .nav-item.open) */
+  .nav-item .dropdown {
+    position: static;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    box-shadow: none;
+    border: none;
+    border-radius: 0;
+    min-width: 0;
+    width: 100%;
+    background: rgba(255, 255, 255, .02);
+    padding: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .28s var(--ease-out, ease);
+  }
+  .nav-item.open .dropdown { max-height: 640px; padding: 4px 0; }
+  /* Neutraliza la apertura por hover en táctil. */
+  .nav-item:hover .dropdown { opacity: 1; }
+  .dd-item { padding-left: 28px; }
+
+  /* Acciones (login/subscribe/idioma) al pie del panel */
+  .nav-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin: 8px 20px 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .nav-actions .btn-login,
+  .nav-actions .btn-sub { width: 100%; text-align: center; padding: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fas-nav.open .nav-collapse { animation: none !important; }
+  .nav-item .dropdown { transition: none !important; }
+}

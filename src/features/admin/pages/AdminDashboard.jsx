@@ -8,12 +8,19 @@ import DashInfoRow from "../../dashboard/components/DashInfoRow";
 import EntityForm from "../../dashboard/components/EntityForm";
 import EntityTable from "../../dashboard/components/EntityTable";
 import AdminUserRow from "../components/AdminUserRow";
+import ContinentsAdmin from "../../countries/components/ContinentsAdmin";
+import CountriesAdmin from "../../countries/components/CountriesAdmin";
+import CitiesAdmin from "../../locations/components/CitiesAdmin";
+import StadiumsAdmin from "../../locations/components/StadiumsAdmin";
+import ConfederationsAdmin from "../../governance/components/ConfederationsAdmin";
+import AssociationsAdmin from "../../governance/components/AssociationsAdmin";
+import FederationsAdmin from "../../governance/components/FederationsAdmin";
 import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { MOCK_USERS } from "../../auth/config/mockUsers";
 import {
   selectCountries, selectLeagues, selectClubs, selectPlayers,
-  addCountry, removeCountry, addLeague, removeLeague, addClub, removeClub,
+  addLeague, removeLeague, addClub, removeClub,
 } from "../../../app/slices/dataSlice";
 
 const GEO = "platform:configure";
@@ -48,32 +55,14 @@ const AdminDashboard = () => {
         ]} />
       </DashSection>
 
-      <DashSection id="countries" title={t("sections.countries")} icon="🌍">
-        <Card><CardBody>
-          <EntityForm
-            submitLabel={t("actions.addCountry")}
-            onSubmit={(v) => dispatch(addCountry(v))}
-            fields={[
-              { name: "name", label: "Country", required: true, placeholder: "e.g. Morocco" },
-              { name: "code", label: "Code", placeholder: "MA" },
-              { name: "confederation", label: "Confederation", placeholder: "CAF" },
-            ]}
-          />
-        </CardBody></Card>
-        <Card style={{ overflowX: "auto" }}>
-          <EntityTable
-            rows={countries}
-            onDelete={(r) => dispatch(removeCountry(r.id))}
-            deletePermission={GEO}
-            empty="No countries yet — add one above."
-            columns={[
-              { key: "name", label: "Country" },
-              { key: "code", label: "Code", align: "center" },
-              { key: "confederation", label: "Conf.", align: "center" },
-            ]}
-          />
-        </Card>
-      </DashSection>
+      {/* Geography & governance — cableados a la API real. */}
+      <ContinentsAdmin />
+      <CountriesAdmin />
+      <CitiesAdmin />
+      <StadiumsAdmin />
+      <ConfederationsAdmin />
+      <AssociationsAdmin />
+      <FederationsAdmin />
 
       <DashSection id="leagues" title={t("sections.leagues")} icon="📋">
         <Card><CardBody>
