@@ -1,0 +1,197 @@
+/*
+ * FAS Platform — capa de movimiento (transiciones y animaciones suaves).
+ *
+ * Centraliza la "sensación" de la interfaz: entradas de página/contenido,
+ * micro-interacciones en hover y feedback al pulsar. Se aplica de forma global
+ * a las clases del design-system, por lo que cubre todo el proyecto sin tocar
+ * componentes individuales.
+ *
+ * Reversible: elimina el @import de este archivo en index.css para desactivarlo.
+ * Accesible: todo se desactiva bajo `prefers-reduced-motion: reduce`.
+ */
+
+:root {
+  /* Curvas y duraciones reutilizables */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 0.15s;
+  --dur: 0.25s;
+  --dur-slow: 0.4s;
+}
+
+/* ───────────────────────── Keyframes ───────────────────────── */
+@keyframes fas-fade-in   { from { opacity: 0 }                                  to { opacity: 1 } }
+@keyframes fas-fade-up   { from { opacity: 0; transform: translateY(12px) }     to { opacity: 1; transform: translateY(0) } }
+@keyframes fas-fade-down { from { opacity: 0; transform: translateY(-12px) }    to { opacity: 1; transform: translateY(0) } }
+@keyframes fas-scale-in  { from { opacity: 0; transform: scale(0.96) }          to { opacity: 1; transform: scale(1) } }
+@keyframes fas-slide-l   { from { opacity: 0; transform: translateX(-16px) }    to { opacity: 1; transform: translateX(0) } }
+@keyframes fas-slide-r   { from { opacity: 0; transform: translateX(16px) }     to { opacity: 1; transform: translateX(0) } }
+@keyframes fas-shimmer   { 0% { background-position: -200% 0 }                  100% { background-position: 200% 0 } }
+
+/* ──────────────────── Entrada de página ──────────────────── */
+/* Sustituye el fadeIn básico del design-system por una entrada más suave. */
+.fas .page {
+  animation: fas-fade-up var(--dur-slow) var(--ease-out) both;
+}
+
+/* ───────────── Revelado escalonado del contenido ───────────── */
+/* Bloques de nivel superior dentro del contenedor de página. */
+.fas .wrap > *,
+.fas .page-inner > *,
+.fas .grid-2 > *,
+.fas .grid-3 > *,
+.fas .grid-4 > *,
+.fas .div-cards > *,
+.fas .stat-grid > *,
+.fas .comp-tabs > * {
+  animation: fas-fade-up var(--dur) var(--ease-out) both;
+}
+
+/* Escalonado (stagger) — hasta 10 hijos; el resto entra junto. */
+.fas .wrap > *:nth-child(1), .fas .page-inner > *:nth-child(1),
+.fas .grid-2 > *:nth-child(1), .fas .grid-3 > *:nth-child(1),
+.fas .grid-4 > *:nth-child(1), .fas .div-cards > *:nth-child(1),
+.fas .stat-grid > *:nth-child(1), .fas .comp-tabs > *:nth-child(1) { animation-delay: 0.03s }
+.fas .wrap > *:nth-child(2), .fas .page-inner > *:nth-child(2),
+.fas .grid-2 > *:nth-child(2), .fas .grid-3 > *:nth-child(2),
+.fas .grid-4 > *:nth-child(2), .fas .div-cards > *:nth-child(2),
+.fas .stat-grid > *:nth-child(2), .fas .comp-tabs > *:nth-child(2) { animation-delay: 0.07s }
+.fas .wrap > *:nth-child(3), .fas .page-inner > *:nth-child(3),
+.fas .grid-3 > *:nth-child(3), .fas .grid-4 > *:nth-child(3),
+.fas .div-cards > *:nth-child(3), .fas .stat-grid > *:nth-child(3),
+.fas .comp-tabs > *:nth-child(3) { animation-delay: 0.11s }
+.fas .wrap > *:nth-child(4), .fas .page-inner > *:nth-child(4),
+.fas .grid-3 > *:nth-child(4), .fas .grid-4 > *:nth-child(4),
+.fas .div-cards > *:nth-child(4), .fas .stat-grid > *:nth-child(4) { animation-delay: 0.15s }
+.fas .div-cards > *:nth-child(5), .fas .stat-grid > *:nth-child(5),
+.fas .grid-3 > *:nth-child(5), .fas .page-inner > *:nth-child(5) { animation-delay: 0.19s }
+.fas .div-cards > *:nth-child(6), .fas .stat-grid > *:nth-child(6),
+.fas .grid-3 > *:nth-child(6), .fas .page-inner > *:nth-child(6) { animation-delay: 0.23s }
+.fas .div-cards > *:nth-child(7), .fas .stat-grid > *:nth-child(7),
+.fas .page-inner > *:nth-child(7) { animation-delay: 0.27s }
+.fas .div-cards > *:nth-child(8), .fas .stat-grid > *:nth-child(8),
+.fas .page-inner > *:nth-child(8) { animation-delay: 0.31s }
+
+/* ─────────────── Micro-interacciones (hover) ─────────────── */
+/* Easing y elevación más suaves en tarjetas interactivas existentes. */
+.fas .div-card,
+.fas .news-card,
+.fas .comp-tab-card,
+.fas .plan-card,
+.fas .support-card,
+.fas .feat-country,
+.fas .comp-mini,
+.fas .transfer-card {
+  transition: transform var(--dur) var(--ease-smooth),
+              border-color var(--dur-fast) ease,
+              background var(--dur-fast) ease,
+              box-shadow var(--dur) var(--ease-smooth);
+  will-change: transform;
+}
+
+/* Botones: transición suave + feedback al pulsar. */
+.fas .btn-login,
+.fas .btn-sub,
+.fas .btn-explore,
+.fas .plan-btn {
+  transition: background var(--dur-fast) ease,
+              border-color var(--dur-fast) ease,
+              color var(--dur-fast) ease,
+              transform var(--dur-fast) var(--ease-smooth),
+              box-shadow var(--dur-fast) ease;
+}
+.fas .btn-login:hover,
+.fas .btn-sub:hover,
+.fas .btn-explore:hover,
+.fas .plan-btn:hover { transform: translateY(-1px) }
+.fas .btn-login:active,
+.fas .btn-sub:active,
+.fas .btn-explore:active,
+.fas .plan-btn:active { transform: translateY(0) scale(0.97) }
+
+/* Filas de listas/tablas: transición de fondo suave (ya tienen hover). */
+.fas .player-row,
+.fas .scorer-row,
+.fas .abroad-player,
+.fas .squad-nation,
+.fas .mv-row,
+.fas .news-list-item,
+.fas tbody tr {
+  transition: background var(--dur-fast) ease,
+              padding var(--dur-fast) var(--ease-smooth);
+}
+
+/* ─────────────── Dashboard / panel admin ─────────────── */
+/* El dashboard usa el scope .dash-shell (no .fas), así que lo cubrimos aparte. */
+.dash-main { animation: fas-fade-up var(--dur-slow) var(--ease-out) both }
+.dash-section { animation: fas-fade-up var(--dur) var(--ease-out) both }
+.dash-main .dash-section:nth-child(1) { animation-delay: 0.04s }
+.dash-main .dash-section:nth-child(2) { animation-delay: 0.09s }
+.dash-main .dash-section:nth-child(3) { animation-delay: 0.14s }
+.dash-main .dash-section:nth-child(4) { animation-delay: 0.19s }
+
+.dash-nav-link {
+  transition: background var(--dur-fast) ease,
+              color var(--dur-fast) ease,
+              transform var(--dur-fast) var(--ease-smooth);
+}
+.dash-nav-link:hover { transform: translateX(2px) }
+
+.dash-btn {
+  transition: background var(--dur-fast) ease,
+              border-color var(--dur-fast) ease,
+              color var(--dur-fast) ease,
+              transform var(--dur-fast) var(--ease-smooth);
+}
+.dash-btn:hover { transform: translateY(-1px) }
+.dash-btn:active { transform: translateY(0) scale(0.97) }
+
+.dash-input, .dash-select {
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+/* ─────────────── Clases utilitarias opt-in ─────────────── */
+/* Úsalas en cualquier componente nuevo: className="fas-anim-fade-up". */
+.fas-anim-fade-in   { animation: fas-fade-in   var(--dur)      var(--ease-out) both }
+.fas-anim-fade-up   { animation: fas-fade-up   var(--dur)      var(--ease-out) both }
+.fas-anim-fade-down { animation: fas-fade-down var(--dur)      var(--ease-out) both }
+.fas-anim-scale-in  { animation: fas-scale-in  var(--dur)      var(--ease-out) both }
+.fas-anim-slide-l   { animation: fas-slide-l   var(--dur)      var(--ease-out) both }
+.fas-anim-slide-r   { animation: fas-slide-r   var(--dur)      var(--ease-out) both }
+
+.fas-delay-1 { animation-delay: 0.05s }
+.fas-delay-2 { animation-delay: 0.1s }
+.fas-delay-3 { animation-delay: 0.15s }
+.fas-delay-4 { animation-delay: 0.2s }
+.fas-delay-5 { animation-delay: 0.25s }
+.fas-delay-6 { animation-delay: 0.3s }
+
+/* Skeleton/placeholder con efecto shimmer. */
+.fas-shimmer {
+  background: linear-gradient(90deg, var(--card) 25%, var(--card2) 50%, var(--card) 75%);
+  background-size: 200% 100%;
+  animation: fas-shimmer 1.4s infinite linear;
+}
+
+/* ─────────────── Accesibilidad: reduce motion ─────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .fas .page,
+  .fas .wrap > *, .fas .page-inner > *,
+  .fas .grid-2 > *, .fas .grid-3 > *, .fas .grid-4 > *,
+  .fas .div-cards > *, .fas .stat-grid > *, .fas .comp-tabs > *,
+  .fas-anim-fade-in, .fas-anim-fade-up, .fas-anim-fade-down,
+  .fas-anim-scale-in, .fas-anim-slide-l, .fas-anim-slide-r,
+  .fas-shimmer {
+    animation: none !important;
+  }
+  .dash-main, .dash-section {
+    animation: none !important;
+  }
+  .fas .div-card:hover, .fas .news-card:hover,
+  .fas .btn-login:hover, .fas .btn-sub:hover,
+  .fas .btn-explore:hover, .fas .plan-btn:hover,
+  .dash-nav-link:hover, .dash-btn:hover, .dash-btn:active {
+    transform: none !important;
+  }
+  * { scroll-behavior: auto !important }
+}

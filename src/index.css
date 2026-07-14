@@ -2,6 +2,8 @@
 @import "tailwindcss";
 @import "./styles/design-system.css";
 @import "./styles/dashboard.css";
+@import "./styles/animations.css";
+@import "./styles/responsive.css";
 
 @source "./**/*.{js,ts,jsx,tsx,html}";
 
@@ -25,6 +27,15 @@
   --color-primary-900: #71c2ff;
 
   --animate-pulse-glow: pulse-glow 2s infinite;
+
+  /* Animaciones reutilizables como utilidades Tailwind: animate-fade-up, etc.
+     Los keyframes se definen en styles/animations.css. */
+  --animate-fade-in: fas-fade-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade-up: fas-fade-up 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade-down: fas-fade-down 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-scale-in: fas-scale-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-slide-l: fas-slide-l 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-slide-r: fas-slide-r 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes pulse-glow {

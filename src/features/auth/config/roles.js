@@ -22,6 +22,18 @@ export const ROLES = {
 /** Wildcard granted only to the platform admin. */
 export const ALL = "*";
 
+/**
+ * Tipos de usuario que se pueden auto-registrar desde la pantalla pública de
+ * registro. Excluye al admin de plataforma (cuenta interna, no auto-registrable).
+ * El backend espera el tipo en MAYÚSCULAS (COACH, PLAYER, …); usa `toBackendUserType`.
+ */
+export const REGISTRABLE_ROLES = Object.values(ROLES).filter(
+  (r) => r !== ROLES.PLATFORM_ADMIN,
+);
+
+/** Convierte un rol de la app (coach) al tipo de usuario del backend (COACH). */
+export const toBackendUserType = (role) => String(role).toUpperCase();
+
 /** Permission catalogue — resource:action. */
 export const PERMISSIONS = {
   // self-service (most roles)
@@ -111,3 +123,23 @@ export const roleHasPermission = (role, permission) => {
 export const homeForRole = (role) => ROLE_META[role]?.home || "/dashboard";
 
 export const isAdminRole = (role) => role === ROLES.PLATFORM_ADMIN;
+
+/**
+ * Roles emitidos por el backend en el claim `custom:role` del idToken de Cognito.
+ * Son roles de administración de datos de plataforma; no existe un dashboard de
+ * persona (coach/player/…) para ellos, así que todos se puentean al rol de la
+ * app `platform_admin`, que aterriza en el panel de control interno.
+ */
+export const BACKEND_ROLES = {
+  SUPER_ADMIN: "SUPER_ADMIN",
+  ADMIN: "ADMIN",
+  EDITOR: "EDITOR",
+  VIEWER: "VIEWER",
+};
+
+/**
+ * Mapea un rol del backend (custom:role) al rol RBAC de la app. Hoy todos los
+ * roles administrativos aterrizan en `platform_admin`; si en el futuro el
+ * backend define roles con dashboard propio, añadir aquí el switch.
+ */
+export const mapBackendRole = () => ROLES.PLATFORM_ADMIN;

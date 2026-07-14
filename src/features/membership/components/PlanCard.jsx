@@ -9,7 +9,7 @@ const Mark = ({ mark }) => {
 Mark.propTypes = { mark: PropTypes.string.isRequired };
 
 /** Membership plan card matching the mockup tier cards. */
-const PlanCard = ({ title, titleClass = "", subtitle, price, priceColor = "var(--green)", features, cols = 2, button, note, cardStyle, headBorder }) => {
+const PlanCard = ({ title, titleClass = "", subtitle, price, priceColor = "var(--green)", features, cols = 2, button, note, cardStyle, headBorder, onSubscribe }) => {
   const { t } = useTranslation();
   return (
   <Card style={cardStyle}>
@@ -32,7 +32,14 @@ const PlanCard = ({ title, titleClass = "", subtitle, price, priceColor = "var(-
         ))}
       </div>
       {note}
-      <button className={`plan-btn ${button.variant}`} style={button.style}>{button.label}</button>
+      <button
+        type="button"
+        className={`plan-btn ${button.variant}`}
+        style={button.style}
+        onClick={button.onClick || (onSubscribe ? () => onSubscribe({ name: title, price }) : undefined)}
+      >
+        {button.label}
+      </button>
     </CardBody>
   </Card>
   );
@@ -50,6 +57,7 @@ PlanCard.propTypes = {
   note: PropTypes.node,
   cardStyle: PropTypes.object,
   headBorder: PropTypes.string,
+  onSubscribe: PropTypes.func,
 };
 
 export default PlanCard;
