@@ -15,6 +15,22 @@ import StadiumsAdmin from "../../locations/components/StadiumsAdmin";
 import ConfederationsAdmin from "../../governance/components/ConfederationsAdmin";
 import AssociationsAdmin from "../../governance/components/AssociationsAdmin";
 import FederationsAdmin from "../../governance/components/FederationsAdmin";
+import IngestAdmin from "../../ingest/components/IngestAdmin";
+import RecalcStats from "../../stats/components/RecalcStats";
+import TeamsAdmin from "../../teams/components/TeamsAdmin";
+import FeaturedTeamsAdmin from "../../teams/components/FeaturedTeamsAdmin";
+import PlayersAdmin from "../../players/components/PlayersAdmin";
+import CoachesAdmin from "../../coaching/components/CoachesAdmin";
+import CoachTacticalAttributesAdmin from "../../coaching/components/CoachTacticalAttributesAdmin";
+import CoachHistoriesAdmin from "../../coaching/components/CoachHistoriesAdmin";
+import CoachAttributeScoresAdmin from "../../coaching/components/CoachAttributeScoresAdmin";
+import RefereesAdmin from "../../officials/components/RefereesAdmin";
+import MediaManager from "../../media/components/MediaManager";
+import ModerationQueue from "../../media/components/ModerationQueue";
+import PlansAdmin from "../../plans/components/PlansAdmin";
+import CallUpsAdmin from "../../squads/components/CallUpsAdmin";
+import AgentsAdmin from "../../agents/components/AgentsAdmin";
+import NewsAdmin from "../../news/components/NewsAdmin";
 import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { MOCK_USERS } from "../../auth/config/mockUsers";
@@ -63,6 +79,32 @@ const AdminDashboard = () => {
       <ConfederationsAdmin />
       <AssociationsAdmin />
       <FederationsAdmin />
+
+      {/* Ingesta de datos y OCR (mock). */}
+      <IngestAdmin />
+
+      {/* Recálculo de estadísticas bajo demanda (mock). */}
+      <RecalcStats />
+
+      {/* Entidades de fútbol (equipos, jugadores, entrenadores, árbitros) — cableadas a la API real. */}
+      <TeamsAdmin />
+      <PlayersAdmin />
+      <CoachesAdmin />
+      <CoachTacticalAttributesAdmin />
+      <CoachHistoriesAdmin />
+      <CoachAttributeScoresAdmin />
+      <RefereesAdmin />
+      <FeaturedTeamsAdmin />
+
+      {/* Multimedia (mock). */}
+      <MediaManager />
+      <ModerationQueue />
+
+      {/* Directorios y contenido editorial (mock). */}
+      <AgentsAdmin />
+      <CallUpsAdmin />
+      <NewsAdmin />
+      <PlansAdmin />
 
       <DashSection id="leagues" title={t("sections.leagues")} icon="📋">
         <Card><CardBody>

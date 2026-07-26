@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>FAS Platform — Frontend Progress Report</title>
+<style>
+  :root{
+    --green:#0a7d4b; --green2:#0d9a5c; --gold:#b8860b; --ink:#14201a; --muted:#5b6b63;
+    --line:#dfe6e2; --bg:#ffffff; --soft:#f4f8f6; --red:#b3261e; --blue:#1f5fbf;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);font-size:12px;line-height:1.5;}
+  .page{max-width:820px;margin:0 auto;padding:28px 30px;}
+  h1{font-size:26px;margin:0 0 2px;color:var(--green);letter-spacing:-.3px;}
+  h2{font-size:15px;margin:26px 0 8px;padding-bottom:5px;border-bottom:2px solid var(--green);color:var(--ink);}
+  h3{font-size:12.5px;margin:14px 0 5px;color:var(--green2);text-transform:uppercase;letter-spacing:.5px;}
+  p{margin:6px 0;}
+  .sub{color:var(--muted);font-size:12px;}
+  .meta{color:var(--muted);font-size:11px;margin-top:6px;}
+  table{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:11px;}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{background:var(--soft);color:var(--ink);font-weight:700;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;}
+  td.c,th.c{text-align:center;}
+  .tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:700;}
+  .ok{background:#e3f4ec;color:var(--green);}
+  .wait{background:#fbecd2;color:var(--gold);}
+  .no{background:#fbe3e1;color:var(--red);}
+  .info{background:#e4edfb;color:var(--blue);}
+  .kpis{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;}
+  .kpi{flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--soft);}
+  .kpi .n{font-size:24px;font-weight:800;color:var(--green);line-height:1;}
+  .kpi .l{font-size:10.5px;color:var(--muted);margin-top:4px;}
+  .bar{height:12px;border-radius:6px;background:#e7ede9;overflow:hidden;margin:3px 0;}
+  .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--green2));}
+  .barrow{display:grid;grid-template-columns:180px 1fr 44px;align-items:center;gap:10px;margin:7px 0;font-size:11px;}
+  .barrow b{font-weight:700;}
+  .head{border-bottom:3px solid var(--green);padding-bottom:12px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:flex-end;}
+  .badgebig{text-align:right;}
+  .badgebig .pct{font-size:34px;font-weight:800;color:var(--green);line-height:1;}
+  .badgebig .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;}
+  ul{margin:6px 0;padding-left:18px;}
+  li{margin:3px 0;}
+  .note{background:var(--soft);border-left:3px solid var(--gold);padding:8px 12px;border-radius:0 6px 6px 0;margin:8px 0;font-size:11px;}
+  .foot{margin-top:24px;border-top:1px solid var(--line);padding-top:8px;color:var(--muted);font-size:10px;text-align:center;}
+  @page{size:A4;margin:14mm 0;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="head">
+    <div>
+      <h1>FAS Platform — Frontend Progress Report</h1>
+      <div class="sub">Football African Statistics · Área: Frontend Web (React)</div>
+      <div class="meta">Fecha: 17 de julio de 2026 · Rama: master · Build: OK · Tests: 313/313</div>
+    </div>
+    <div class="badgebig">
+      <div class="pct">~60%</div>
+      <div class="lbl">Avance global<br/>ponderado</div>
+    </div>
+  </div>
+
+  <h2>1. Resumen ejecutivo</h2>
+  <p>El frontend de FAS es una SPA en <b>React 19 + Vite 8</b> con Redux Toolkit, TanStack Query, React Router 7,
+  i18n en 5 idiomas y un design system propio. <b>Todas las áreas de producto tienen UI construida y navegable</b>
+  (~54 vistas), incluyendo funcionalidades que aún no están en el backend, servidas con datos mock (Redux + localStorage).</p>
+  <p>El estado se resume en dos ejes: la <b>construcción de interfaz está ~95% completa</b>, mientras que la
+  <b>integración con el backend real está ~18%</b> (solo <i>auth</i> y <i>geography</i> cableados). El siguiente hito
+  de mayor impacto es <b>cablear teams-service</b> (clubes, jugadores, entrenadores, árbitros), que ya está terminado
+  en backend y cuya UI ya existe en el frontend.</p>
+
+  <h2>2. Stack tecnológico</h2>
+  <table>
+    <tr><th>Componente</th><th>Tecnología</th></tr>
+    <tr><td>Framework</td><td>React 19.2 + Vite 8</td></tr>
+    <tr><td>Estado</td><td>Redux Toolkit 2.12 + React-Redux · TanStack Query 5 (server state)</td></tr>
+    <tr><td>Routing</td><td>React Router 7.18</td></tr>
+    <tr><td>Formularios / validación</td><td>React Hook Form 7 + Zod 4</td></tr>
+    <tr><td>API</td><td>Cliente GraphQL sobre fetch (Bearer idToken) → Apollo Gateway</td></tr>
+    <tr><td>i18n</td><td>i18next 26 — en, es, fr, pt, ar (RTL)</td></tr>
+    <tr><td>UI / estilos</td><td>Tailwind CSS 4 + design system propio</td></tr>
+    <tr><td>Mapa 3D</td><td>react-globe.gl 2.38 + three 0.184</td></tr>
+    <tr><td>Testing</td><td>Vitest 4 + Testing Library · Storybook 10 (browser tests)</td></tr>
+    <tr><td>Auth</td><td>AWS Cognito (idToken con claim custom:role)</td></tr>
+    <tr><td>Deploy</td><td>AWS Amplify (pnpm) + headers de seguridad (HSTS, X-Frame-Options)</td></tr>
+  </table>
+
+  <h2>3. Estado de módulos / vistas</h2>
+  <h3>3.1 Cableado a la API real (GraphQL)</h3>
+  <table>
+    <tr><th>Módulo</th><th>Vistas</th><th class="c">Estado</th></tr>
+    <tr><td>Autenticación</td><td>Login, Registro, Recuperar contraseña (Cognito)</td><td class="c"><span class="tag ok">Real</span></td></tr>
+    <tr><td>Mapa interactivo</td><td>Globo 3D de África (continentMap) → ficha de país</td><td class="c"><span class="tag ok">Real</span></td></tr>
+    <tr><td>Panel admin — geografía/gobernanza</td><td>CRUD de continentes, países, ciudades, estadios, confederaciones, asociaciones, federaciones</td><td class="c"><span class="tag ok">Real</span></td></tr>
+  </table>
+
+  <h3>3.2 UI construida con datos mock (a la espera de backend)</h3>
+  <table>
+    <tr><th>Área</th><th>Vistas principales</th><th class="c">Estado</th></tr>
+    <tr><td>Perfiles y catálogo</td><td>País, Liga (tabla en vivo), Club, Jugador, Entrenador, Academias</td><td class="c"><span class="tag wait">Mock</span></td></tr>
+    <tr><td>Competiciones</td><td>Internacional, AFCON, CAF CL, CAF Conf, CHAN, WC Qualifiers, Club Intl</td><td class="c"><span class="tag wait">Mock</span></td></tr>
+    <tr><td>Membresía y pago</td><td>Planes, comparativa, checkout (éxito/fallo)</td><td class="c"><span class="tag wait">Mock</span></td></tr>
+    <tr><td>Ingesta y OCR</td><td>Carga manual, import Excel, OCR con progreso + escaneo, historial</td><td class="c"><span class="tag wait">Mock</span></td></tr>
+    <tr><td>Multimedia</td><td>Subida (máx 3 videos), cola de moderación</td><td class="c"><span class="tag wait">Mock</span></td></tr>
+    <tr><td>Mercado</td><td>Transferencias, valor de mercado, jugadores en el extranjero</td><td class="c"><span class="tag wait">Mock</span></td></tr>
+    <tr><td>Editorial / media</td><td>Noticias (CRUD + público), FAS TV</td><td class="c"><span class="tag wait">Mock</span></td></tr>
+    <tr><td>Selección nacional</td><td>Squad + gestión de convocatorias</td><td class="c"><span class="tag wait">Mock</span></td></tr>
+    <tr><td>Directorios</td><td>Árbitros, Agentes FIFA</td><td class="c"><span class="tag wait">Mock</span></td></tr>
+    <tr><td>Match Center</td><td>Fixtures, resultados, ficha de partido</td><td class="c"><span class="tag wait">Mock</span></td></tr>
+    <tr><td>Herramientas</td><td>Búsqueda global, comparador, hub de estadísticas, fútbol femenino</td><td class="c"><span class="tag wait">Mock</span></td></tr>
+    <tr><td>Cuenta y social</td><td>Cuenta/seguridad (MFA), mensajería, ofertas, favoritos, notificaciones</td><td class="c"><span class="tag wait">Mock</span></td></tr>
+    <tr><td>Dashboards por rol</td><td>Player, Coach, Referee, Club, Academy, Agent + panel admin</td><td class="c"><span class="tag wait">Mock</span></td></tr>
+  </table>
+
+  <h2>4. Alineación Frontend ↔ Backend</h2>
+  <p class="sub">Cruce del estado de los microservicios (reporte de backend, 15-jul) con el estado del frontend.</p>
+  <table>
+    <tr><th>Servicio backend</th><th class="c">Backend</th><th class="c">UI frontend</th><th class="c">Integración</th></tr>
+    <tr><td>auth-service</td><td class="c"><span class="tag ok">Done</span></td><td class="c"><span class="tag ok">Sí</span></td><td class="c"><span class="tag ok">Cableado</span></td></tr>
+    <tr><td>geography-service</td><td class="c"><span class="tag ok">Done</span></td><td class="c"><span class="tag ok">Sí</span></td><td class="c"><span class="tag ok">Cableado</span></td></tr>
+    <tr><td>gateway (Apollo)</td><td class="c"><span class="tag ok">Done</span></td><td class="c">—</td><td class="c"><span class="tag ok">Consumido</span></td></tr>
+    <tr><td><b>teams-service</b></td><td class="c"><span class="tag ok">Done</span></td><td class="c"><span class="tag ok">Sí (mock)</span></td><td class="c"><span class="tag no">Pendiente ⚡</span></td></tr>
+    <tr><td>subscriptions-service</td><td class="c"><span class="tag wait">Next</span></td><td class="c"><span class="tag ok">Sí (mock)</span></td><td class="c"><span class="tag no">Espera backend</span></td></tr>
+    <tr><td>competitions-service</td><td class="c"><span class="tag wait">Medium</span></td><td class="c"><span class="tag ok">Sí (mock)</span></td><td class="c"><span class="tag no">Espera backend</span></td></tr>
+    <tr><td>matches-service</td><td class="c"><span class="tag wait">Medium</span></td><td class="c"><span class="tag ok">Sí (mock)</span></td><td class="c"><span class="tag no">Espera backend</span></td></tr>
+    <tr><td>transfers-service</td><td class="c"><span class="tag wait">Low</span></td><td class="c"><span class="tag ok">Sí (mock)</span></td><td class="c"><span class="tag no">Espera backend</span></td></tr>
+    <tr><td>data-ingestion-service</td><td class="c"><span class="tag wait">Low</span></td><td class="c"><span class="tag ok">Sí (mock)</span></td><td class="c"><span class="tag no">Espera backend</span></td></tr>
+  </table>
+  <div class="note"><b>⚡ Oportunidad inmediata:</b> <b>teams-service</b> ya está terminado en backend y el frontend ya tiene toda la UI (clubes, jugadores, entrenadores, árbitros). Solo falta reemplazar el mock del store por las queries/mutations — es el mayor avance de integración disponible hoy.</div>
+
+  <h3>4.1 Funciones del backend sin UI aún en frontend</h3>
+  <p class="sub">Capacidades ya entregadas por teams-service que el frontend todavía no modela:</p>
+  <ul>
+    <li><b>Atributos tácticos de entrenador</b> + <b>scoring de atributos</b> (FAS-2111 / FAS-2118) — sin vista específica.</li>
+    <li><b>Historial de carrera de entrenador</b> (FAS-2124) — parcial, la ficha de coach es mock.</li>
+    <li><b>Equipos destacados por confederación</b> (FAS-2130) — sin gestión en frontend.</li>
+  </ul>
+
+  <h2>5. Alineación con el backlog de producto (48 historias)</h2>
+  <table>
+    <tr><th>Métrica</th><th class="c">Valor</th></tr>
+    <tr><td>Historias con UI construida (mock o real)</td><td class="c">43 / 48 (≈90%)</td></tr>
+    <tr><td>Historias cableadas a API real</td><td class="c">~4 / 48 (≈9%)</td></tr>
+    <tr><td>Historias puramente de backend/infra (sin frontend)</td><td class="c">5</td></tr>
+    <tr><td>Vistas adicionales fuera de Jira (necesarias para la plataforma)</td><td class="c">~15</td></tr>
+  </table>
+  <p class="sub">Extras fuera de Jira ya construidos: cuenta/seguridad, mensajería+contacto (gated por plan), ofertas, notificaciones, favoritos, búsqueda global, match center, directorios de árbitros/agentes, comparador, hub de estadísticas, fútbol femenino y 404.</p>
+
+  <h2>6. Métricas del proyecto (Frontend)</h2>
+  <div class="kpis">
+    <div class="kpi"><div class="n">~54</div><div class="l">Rutas / vistas</div></div>
+    <div class="kpi"><div class="n">313</div><div class="l">Tests (98 archivos) — 100% verdes</div></div>
+    <div class="kpi"><div class="n">64.3%</div><div class="l">Cobertura (stmts) · 68.5% líneas</div></div>
+    <div class="kpi"><div class="n">76</div><div class="l">Stories de Storybook</div></div>
+    <div class="kpi"><div class="n">5</div><div class="l">Idiomas (ar RTL)</div></div>
+    <div class="kpi"><div class="n">7</div><div class="l">Secciones admin a API real</div></div>
+    <div class="kpi"><div class="n">2 / 8</div><div class="l">Dominios integrados a backend</div></div>
+    <div class="kpi"><div class="n">~85%</div><div class="l">Deploy (AWS Amplify)</div></div>
+  </div>
+
+  <h3>6.1 Avance por dimensión</h3>
+  <div class="barrow"><b>UI / vistas construidas</b><div class="bar"><i style="width:95%"></i></div><span>95%</span></div>
+  <div class="barrow"><b>Arquitectura / tooling</b><div class="bar"><i style="width:85%"></i></div><span>85%</span></div>
+  <div class="barrow"><b>Testing / QA</b><div class="bar"><i style="width:65%"></i></div><span>65%</span></div>
+  <div class="barrow"><b>Integración backend real</b><div class="bar"><i style="width:18%"></i></div><span>18%</span></div>
+  <div class="barrow"><b>Avance global ponderado</b><div class="bar"><i style="width:60%"></i></div><span>60%</span></div>
+  <p class="sub">Ponderación: UI 35% · Arquitectura 15% · Testing 15% · Integración 35%. Resultado ≈ 60%.</p>
+
+  <h2>7. Modelo de acceso implementado</h2>
+  <ul>
+    <li><b>Público (sin sesión):</b> mapa, países, ligas/standings, competiciones, match center, directorios, estadísticas, comparador, fútbol femenino, noticias, FAS TV, búsqueda.</li>
+    <li><b>Restringido por plan (PlanGate):</b> datos de contacto y mensajería entre usuarios.</li>
+    <li><b>Privado por rol:</b> dashboards y vistas de cuenta/ofertas/favoritos/notificaciones, cada usuario limitado a su propia información (scope por email; RBAC con RequireRole).</li>
+    <li><b>Admin oculto:</b> <span class="info">/internal/control</span> solo para platform_admin.</li>
+  </ul>
+
+  <h2>8. Próximos pasos (Frontend)</h2>
+  <ul>
+    <li><b>1. Integrar teams-service</b> — reemplazar el mock de clubes/jugadores/entrenadores/árbitros por queries/mutations reales (mayor impacto inmediato).</li>
+    <li><b>2. Construir UI faltante de teams-service</b> — atributos tácticos y scoring de entrenadores, historial de carrera, equipos destacados.</li>
+    <li><b>3. Preparar subscriptions-service</b> — cablear la UI ya existente de planes/checkout + flujo KYC (FAS-2044/2080/2085).</li>
+    <li><b>4. Elevar cobertura de tests</b> — objetivo 80% (hoy 64%); e2e de flujos clave.</li>
+    <li><b>5. Completar locale pt</b> (incompleto) y auditoría de accesibilidad.</li>
+    <li><b>6. Consumir subscriptions/competitions/matches</b> a medida que el backend los libere (la UI ya está lista).</li>
+  </ul>
+
+  <div class="foot">FAS Platform — Frontend Progress Report · Generado el 17-jul-2026 · Confidencial</div>
+
+</div>
+</body>
+</html>

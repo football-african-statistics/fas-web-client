@@ -1,8 +1,13 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import InfoList from "../../../components/molecules/InfoList";
+import { useAfricaCountries } from "../../map/hooks/useAfricaCountries";
+import { useCoaches } from "../../coaching/hooks/useCoaching";
+import { useReferees } from "../../officials/hooks/useOfficials";
+import { useTeams } from "../../teams/hooks/useTeams";
+import { fullName, yearOf } from "../../../lib/entityFormat";
 
 const referees = [
   { n: 1, name: "Cédric Nkoulou Nkoulou", fifa: true, level: "Elite", city: "Yaoundé", flag: "🇨🇲", m: 24 },
@@ -42,17 +47,76 @@ const SectionTop = ({ title, subtitle, right }) => (
 const CountryPage = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { slug } = useParams();
+  const { bySlug } = useAfricaCountries();
+
+  // País seleccionado desde el mapa (/country/:slug). Sin slug (o desconocido)
+  // se mantiene el contenido de demostración de Camerún.
+  const country = slug ? bySlug[slug] : null;
+
+  // API-first (best-effort): la API no filtra por país, así que emparejamos
+  // entrenadores/árbitros reales por nacionalidad ≈ nombre del país. Si no hay
+  // coincidencias (o no hay país seleccionado) se mantienen las tablas mock.
+  const apiCoaches = useCoaches({ page: 1, limit: 300 });
+  const apiReferees = useReferees({ page: 1, limit: 300 });
+  const apiTeams = useTeams({ page: 1, limit: 300 });
+  const teamName = (id) => apiTeams.data?.items?.find((tm) => tm.id === id)?.name;
+
+  const matchNat = (nat) => {
+    if (!country || !nat) return false;
+    const a = nat.toLowerCase();
+    const b = country.name.toLowerCase();
+    return a.includes(b) || b.includes(a);
+  };
+
+  const realCoaches = country ? (apiCoaches.data?.items ?? []).filter((c) => matchNat(c.nationality)) : [];
+  const realReferees = country ? (apiReferees.data?.items ?? []).filter((r) => matchNat(r.nationality)) : [];
+
+  const coachesRows = realCoaches.length > 0
+    ? realCoaches.map((c, i) => ({
+        n: i + 1,
+        name: fullName(c),
+        role: "Manager", roleV: i === 0 ? "gold" : "blue",
+        lic: c.licenseType || "—", licV: "dim",
+        club: teamName(c.currentTeamId) || "—",
+        flag: country.flag,
+        since: yearOf(c.contractUntil) ?? "—",
+        hl: i === 0,
+      }))
+    : coaches;
+
+  const refereesRows = realReferees.length > 0
+    ? realReferees.map((r, i) => ({
+        n: i + 1,
+        name: fullName(r),
+        fifa: r.isFifaBadge,
+        level: r.badgeType || "—",
+        city: r.city || "—",
+        flag: country.flag,
+        m: r.refereeDivision != null ? `D${r.refereeDivision}` : "—",
+      }))
+    : referees;
 
   return (
     <div>
       <div className="country-hero" style={{ background: "linear-gradient(135deg,#0a1a0a 0%,#060e06 100%)" }}>
         <div className="ch-inner">
-          <div className="ch-flag flag-cm" style={{ width: 80, height: 56, borderRadius: 8 }} />
+          {country ? (
+            <div
+              className="ch-flag"
+              style={{ width: 80, height: 56, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 44, background: "rgba(255,255,255,0.04)" }}
+              aria-hidden="true"
+            >
+              {country.flag}
+            </div>
+          ) : (
+            <div className="ch-flag flag-cm" style={{ width: 80, height: 56, borderRadius: 8 }} />
+          )}
           <div>
             <div style={{ fontSize: 10, color: "var(--text3)", letterSpacing: ".8px", textTransform: "uppercase", marginBottom: 4 }}>
               {t("pages.country.eyebrow")}
             </div>
-            <div className="ch-name">{t("pages.country.title")}</div>
+            <div className="ch-name">{country ? country.name : t("pages.country.title")}</div>
             <div className="ch-sub">{t("pages.country.sub")}</div>
             <div className="ch-badges">
               <Badge variant="green">{t("pages.country.bAfcon")}</Badge>
@@ -61,15 +125,15 @@ const CountryPage = () => {
               <Badge variant="green">{t("pages.country.bAcademies")}</Badge>
             </div>
           </div>
-          <div className="ch-iso">CMR</div>
+          <div className="ch-iso">{country ? country.iso : "CMR"}</div>
         </div>
       </div>
 
       <div className="stat-strip">
         <div className="ss-inner">
-          <div className="ss-item"><div className="ss-val">16</div><div className="ss-lbl">{t("pages.country.sEliteClubs")}</div></div>
-          <div className="ss-item"><div className="ss-val">420+</div><div className="ss-lbl">{t("pages.country.sPlayers")}</div></div>
-          <div className="ss-item"><div className="ss-val gold">4</div><div className="ss-lbl">{t("pages.country.sDivisions")}</div></div>
+          <div className="ss-item"><div className="ss-val">{country ? country.clubs : 16}</div><div className="ss-lbl">{t("pages.country.sEliteClubs")}</div></div>
+          <div className="ss-item"><div className="ss-val">{country ? country.players : "420+"}</div><div className="ss-lbl">{t("pages.country.sPlayers")}</div></div>
+          <div className="ss-item"><div className="ss-val gold">{country ? country.divisions : 4}</div><div className="ss-lbl">{t("pages.country.sDivisions")}</div></div>
           <div className="ss-item"><div className="ss-val blue">1962</div><div className="ss-lbl">{t("pages.country.sMember")}</div></div>
           <div className="ss-item"><div className="ss-val">28</div><div className="ss-lbl">{t("pages.country.sAcademies")}</div></div>
         </div>
@@ -180,7 +244,7 @@ const CountryPage = () => {
             <table>
               <thead><tr><th>#</th><th>{t("pages.country.thName")}</th><th>{t("pages.country.thFifaLic")}</th><th>{t("pages.country.thLevel")}</th><th>{t("pages.country.thCity")}</th><th>{t("pages.country.thNationality")}</th><th className="r">{t("pages.country.thMatches")}</th></tr></thead>
               <tbody>
-                {referees.map((r) => (
+                {refereesRows.map((r) => (
                   <tr key={r.n}>
                     <td><span className={`pos ${r.n === 1 ? "g" : ""}`}>{r.n}</span></td>
                     <td><span style={{ fontWeight: 700, cursor: "pointer" }}>{r.name}</span></td>
@@ -245,7 +309,7 @@ const CountryPage = () => {
             <table>
               <thead><tr><th>#</th><th>{t("pages.country.thName")}</th><th>{t("pages.country.thRole")}</th><th>{t("pages.country.thLicense")}</th><th>{t("pages.country.thClubNt")}</th><th>{t("pages.country.thNationality")}</th><th className="r">{t("pages.country.thSince")}</th></tr></thead>
               <tbody>
-                {coaches.map((c) => (
+                {coachesRows.map((c) => (
                   <tr key={c.n} className={c.hl ? "hl" : ""} onClick={() => navigate("/coach")}>
                     <td><span className={`pos ${c.n === 1 ? "g" : ""}`}>{c.n}</span></td>
                     <td><span style={{ fontWeight: 700, cursor: "pointer", color: c.hl ? "var(--gold)" : undefined }}>{c.name}</span></td>

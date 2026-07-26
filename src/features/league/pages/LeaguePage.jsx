@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import Breadcrumb from "../../../components/molecules/Breadcrumb";
 import { Card, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
+import { useLiveStandings } from "../../realtime/hooks/useLiveStandings";
 
-const standings = [
+const INITIAL_STANDINGS = [
   { pos: 1, posV: "g", logo: "⚽", bg: "rgba(255,220,0,.1)", name: "Canon Yaoundé", star: true, p: 22, w: 15, d: 4, l: 3, gf: 42, ga: 18, gd: "+24", gdV: "g", form: ["W", "W", "D", "W", "W"], pts: 49, hl: true },
   { pos: 2, posV: "g", logo: "🔵", bg: "rgba(72,149,239,.1)", name: "Coton Sport Garoua", p: 22, w: 13, d: 5, l: 4, gf: 38, ga: 22, gd: "+16", gdV: "g", form: ["W", "L", "W", "W", "D"], pts: 44 },
   { pos: 3, posV: "b", logo: "🟢", bg: "rgba(0,212,106,.1)", name: "Eding Sport FC", p: 22, w: 12, d: 5, l: 5, gf: 35, ga: 25, gd: "+10", gdV: "g", form: ["W", "W", "L", "D", "W"], pts: 41 },
@@ -32,6 +33,8 @@ const minutes = [
 const LeaguePage = () => {
   const navigate = useNavigate();
   const { t: tr } = useTranslation();
+  // FAS-024 — la tabla se actualiza "en tiempo real" (mock) y resalta el cambio.
+  const { rows: standings, changed } = useLiveStandings(INITIAL_STANDINGS);
   return (
     <div>
       <Breadcrumb items={[{ label: "🇨🇲 Cameroon", to: "/country" }, { label: "MTN Elite One" }, { label: tr("pages.league.bcStandings") }]} />
@@ -41,7 +44,12 @@ const LeaguePage = () => {
             <div style={{ fontFamily: "var(--head)", fontSize: 22, fontWeight: 800 }}>{tr("pages.league.header")}</div>
             <div style={{ fontSize: 11, color: "var(--text3)" }}>{tr("pages.league.sub")}</div>
           </div>
-          <Badge variant="gold">MD 22</Badge>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10, fontWeight: 800, color: "var(--red)", textTransform: "uppercase", letterSpacing: ".5px" }}>
+              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--red)", display: "inline-block" }} /> Live
+            </span>
+            <Badge variant="gold">MD 22</Badge>
+          </div>
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 16 }}>
@@ -58,7 +66,12 @@ const LeaguePage = () => {
                 </thead>
                 <tbody>
                   {standings.map((t) => (
-                    <tr key={t.pos} className={t.hl ? "hl" : ""} style={t.dim ? { opacity: 0.65 } : undefined} onClick={() => navigate("/club")}>
+                    <tr
+                      key={t.name}
+                      className={t.hl ? "hl" : ""}
+                      style={t.name === changed ? { background: "rgba(0,212,106,.14)", transition: "background .4s" } : t.dim ? { opacity: 0.65 } : undefined}
+                      onClick={() => navigate("/club")}
+                    >
                       <td><span className={`pos ${t.posV}`}>{t.pos}</span></td>
                       <td>
                         <div className="team-cell">

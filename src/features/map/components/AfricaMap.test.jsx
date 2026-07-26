@@ -13,22 +13,25 @@ import AfricaMap from "./AfricaMap";
 const geoJsonFixture = {
   features: [
     {
-      properties: { NAME: "Nigeria", CONTINENT: "Africa" },
+      properties: { NAME: "Nigeria", CONTINENT: "Africa", ISO_A2: "NG" },
       geometry: { type: "Polygon", coordinates: [] },
     },
   ],
 };
 
+// AfricaMap now makes two kinds of fetches: the world GeoJSON (borders) and the
+// GraphQL `continentMap` query (stats). Route each by URL; the GraphQL call is
+// left to fail so the component exercises its local-fallback path.
+const routeFetch = (url) => {
+  if (String(url).includes(".geojson")) {
+    return Promise.resolve({ ok: true, json: () => Promise.resolve(geoJsonFixture) });
+  }
+  return Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) });
+};
+
 describe("AfricaMap", () => {
   beforeEach(() => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() =>
-        Promise.resolve({
-          json: () => Promise.resolve(geoJsonFixture),
-        }),
-      ),
-    );
+    vi.stubGlobal("fetch", vi.fn(routeFetch));
   });
 
   afterEach(() => {
@@ -37,7 +40,7 @@ describe("AfricaMap", () => {
   });
 
   it("shows a loading state before the GeoJSON has loaded", () => {
-    // Make fetch hang so the component stays in its loading branch.
+    // Make every fetch hang so the component stays in its loading branch.
     vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
     render(<AfricaMap />);
     expect(screen.getByText(/LOADING 3D PROJECTION/i)).toBeInTheDocument();
@@ -45,7 +48,6 @@ describe("AfricaMap", () => {
 
   it("fetches the world GeoJSON dataset on mount", () => {
     render(<AfricaMap />);
-    expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledWith(expect.stringContaining(".geojson"));
   });
 
@@ -53,11 +55,7 @@ describe("AfricaMap", () => {
     render(<AfricaMap />);
 
     expect(await screen.findByTestId("globe-stub")).toBeInTheDocument();
-    expect(
-      screen.getByText(/SELECT A COUNTRY TO EXPLORE/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText("Search country..."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/SELECT A COUNTRY TO EXPLORE/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Search country...")).toBeInTheDocument();
   });
 });

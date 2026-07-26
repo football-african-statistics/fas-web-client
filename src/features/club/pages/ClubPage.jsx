@@ -3,6 +3,20 @@ import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import InfoList from "../../../components/molecules/InfoList";
+import { useTeams } from "../../teams/hooks/useTeams";
+import { usePlayers } from "../../players/hooks/usePlayers";
+import { fullName, positionGroup } from "../../../lib/entityFormat";
+
+const GROUP_KEY = { GK: "Goalkeepers", DEF: "Defenders", MID: "Midfielders", FWD: "Strikers / Wingers" };
+
+/** Agrupa la plantilla real en el mismo shape que el mock `squad`. */
+const buildSquad = (roster) => {
+  const obj = { Goalkeepers: [], Defenders: [], Midfielders: [], "Strikers / Wingers": [] };
+  roster.forEach((p) => {
+    obj[GROUP_KEY[positionGroup(p.position)]].push({ n: p.shirtNumber ?? "", name: fullName(p), pos: p.position });
+  });
+  return obj;
+};
 
 const fixtures = [
   { date: "May 12 · MD22", match: "Canon Yaoundé vs Coton Sport", score: "3–1", scoreV: "var(--green)" },
@@ -36,13 +50,23 @@ const grpMap = {
 const ClubPage = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+
+  // API-first: primer equipo con plantilla; fallback al mock (Canon Yaoundé).
+  const apiTeams = useTeams({ page: 1, limit: 300 });
+  const apiPlayers = usePlayers({ page: 1, limit: 500 });
+  const team = (apiTeams.data?.items ?? [])[0];
+  const roster = team ? (apiPlayers.data?.items ?? []).filter((p) => p.teamId === team.id) : [];
+  const usingApi = Boolean(team) && roster.length > 0;
+  const clubName = usingApi ? team.name : "Canon Yaoundé";
+  const squadToRender = usingApi ? buildSquad(roster) : squad;
+
   return (
     <div>
       <div className="club-hero">
         <div className="clu-inner">
           <div className="clu-crest">⚽</div>
           <div>
-            <div className="clu-name">Canon Yaoundé</div>
+            <div className="clu-name">{clubName}</div>
             <div className="clu-full">{t("pages.club.full")}</div>
             <div className="clu-meta">
               <div className="cm-item"><div className="cmi-lbl">{t("pages.club.mStadium")}</div><div className="cmi-val">Stade Ahmadou Ahidjo</div></div>
@@ -95,7 +119,8 @@ const ClubPage = () => {
           <Card>
             <CardHead title={t("pages.club.squad")} right={<Badge variant="green">{t("pages.club.squadBadge")}</Badge>} />
             <CardBody>
-              {Object.entries(squad).map(([group, players], gi) => (
+              {Object.entries(squadToRender).map(([group, players], gi) => (
+                players.length === 0 ? null :
                 <div key={group}>
                   <div className="squad-pos-lbl" style={gi > 0 ? { marginTop: 8 } : undefined}>{t(`pages.club.${grpMap[group]}`)}</div>
                   {players.map((p) => (

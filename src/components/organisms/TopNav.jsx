@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ImageLogo from "../../assets/logo-fas-two.png";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { homeForRole } from "../../features/auth/config/roles";
 import LanguageSwitcher from "../atoms/LanguageSwitcher";
+import NotificationBell from "../../features/realtime/components/NotificationBell";
 
 /** Chevron used in nav links with dropdowns. */
 const Chevron = () => (
@@ -49,10 +50,18 @@ const DropItem = ({ to, icon, title, sub }) => (
  */
 const TopNav = () => {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const { isAuthenticated, user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [openSection, setOpenSection] = useState(null);
+  const [query, setQuery] = useState("");
+
+  const submitSearch = (e) => {
+    e.preventDefault();
+    navigate(query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : "/search");
+    setMenuOpen(false);
+  };
 
   const isActive = (prefix, exact = false) =>
     exact ? pathname === prefix : pathname === prefix || pathname.startsWith(prefix + "/");
@@ -115,9 +124,14 @@ const TopNav = () => {
               <DropItem to="/player" icon="👤" title={t("nav.playersTitle")} sub={t("nav.playersSub")} />
               <div className="dd-sep" />
               <DropItem to="/coach" icon="🧑‍💼" title={t("nav.coachesTitle")} sub={t("nav.coachesSub")} />
-              <DropItem to="/country" icon="🏅" title={t("nav.refereesTitle")} sub={t("nav.refereesSub")} />
+              <DropItem to="/referees" icon="🟨" title={t("nav.refereesTitle")} sub={t("nav.refereesSub")} />
               <DropItem to="/academies" icon="🎓" title={t("nav.academiesTitle")} sub={t("nav.academiesSub")} />
-              <DropItem to="/market-value" icon="🤝" title={t("nav.agentsTitle")} sub={t("nav.agentsSub")} />
+              <DropItem to="/agents" icon="🤝" title={t("nav.agentsTitle")} sub={t("nav.agentsSub")} />
+              <div className="dd-sep" />
+              <DropItem to="/matches" icon="📅" title={t("nav.matchesTitle", "Match Center")} sub={t("nav.matchesSub", "Fixtures & results")} />
+              <DropItem to="/stats" icon="📈" title={t("nav.statsTitle", "Statistics")} sub={t("nav.statsSub", "Continental leaderboards")} />
+              <DropItem to="/compare" icon="⚖️" title={t("nav.compareTitle", "Compare")} sub={t("nav.compareSub", "Player comparison")} />
+              <DropItem to="/women" icon="⚽" title={t("nav.womenTitle", "Women's Football")} sub={t("nav.womenSub", "Leagues & players")} />
             </div>
           </div>
 
@@ -160,6 +174,12 @@ const TopNav = () => {
           </div>
 
           <div className="nav-item">
+            <Link to="/fas-tv" className={`nav-link ${isActive("/fas-tv") ? "active" : ""}`}>
+              {t("topnav.fastv", "FAS TV")}
+            </Link>
+          </div>
+
+          <div className="nav-item">
             <Link to="/membership" className={`nav-link ${isActive("/membership") ? "active" : ""}`}>
               {t("topnav.membership")}
             </Link>
@@ -195,6 +215,17 @@ const TopNav = () => {
         </div>
 
         <div className="nav-actions">
+          <form onSubmit={submitSearch} role="search" style={{ display: "flex", alignItems: "center" }}>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("topnav.search", "Search…")}
+              aria-label={t("topnav.search", "Search")}
+              style={{ width: 130, padding: "6px 10px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--card2)", color: "var(--text)", fontSize: 12 }}
+            />
+          </form>
+          <NotificationBell />
           <LanguageSwitcher />
           {isAuthenticated ? (
             <Link to={homeForRole(user.role)} className="btn-sub" style={{ textDecoration: "none" }}>

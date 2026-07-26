@@ -1,0 +1,171 @@
+import { Routes, Route, Outlet } from "react-router-dom";
+import Layout from "../components/organisms/Layout";
+
+import HomePage from "../features/home/pages/HomePage";
+import CountryPage from "../features/country/pages/CountryPage";
+import LeaguePage from "../features/league/pages/LeaguePage";
+import ClubPage from "../features/club/pages/ClubPage";
+import PlayerPage from "../features/player/pages/PlayerPage";
+import CoachPage from "../features/coach/pages/CoachPage";
+import AcademiesPage from "../features/academies/pages/AcademiesPage";
+
+import InternationalCompetitionsPage from "../features/competitions/pages/InternationalCompetitionsPage";
+import AfconPage from "../features/competitions/pages/AfconPage";
+import CafChampionsLeaguePage from "../features/competitions/pages/CafChampionsLeaguePage";
+import CafConfederationPage from "../features/competitions/pages/CafConfederationPage";
+import ChanPage from "../features/competitions/pages/ChanPage";
+import WorldCupQualifiersPage from "../features/competitions/pages/WorldCupQualifiersPage";
+import ClubInternationalPage from "../features/competitions/pages/ClubInternationalPage";
+
+import MembershipPage from "../features/membership/pages/MembershipPage";
+import CheckoutPage from "../features/checkout/pages/CheckoutPage";
+import CheckoutSuccessPage from "../features/checkout/pages/CheckoutSuccessPage";
+import CheckoutFailedPage from "../features/checkout/pages/CheckoutFailedPage";
+import SupportPage from "../features/support/pages/SupportPage";
+import FaqPage from "../features/faq/pages/FaqPage";
+import TermsPage from "../features/terms/pages/TermsPage";
+
+import AbroadPage from "../features/abroad/pages/AbroadPage";
+import AbroadRegionPage from "../features/abroad/pages/AbroadRegionPage";
+import TransfersPage from "../features/transfers/pages/TransfersPage";
+import MarketValuePage from "../features/marketValue/pages/MarketValuePage";
+import NewsPage from "../features/news/pages/NewsPage";
+import NationalSquadPage from "../features/nationalSquad/pages/NationalSquadPage";
+import FasTvPage from "../features/fastv/pages/FasTvPage";
+import MatchesPage from "../features/matches/pages/MatchesPage";
+import MatchDetailPage from "../features/matches/pages/MatchDetailPage";
+import RefereesDirectoryPage from "../features/directories/pages/RefereesDirectoryPage";
+import AgentsDirectoryPage from "../features/directories/pages/AgentsDirectoryPage";
+import WomenFootballPage from "../features/women/pages/WomenFootballPage";
+import ComparePage from "../features/compare/pages/ComparePage";
+import StatsHubPage from "../features/stats/pages/StatsHubPage";
+import SearchPage from "../features/search/pages/SearchPage";
+import NotFoundPage from "../features/errors/pages/NotFoundPage";
+
+import AccountPage from "../features/account/pages/AccountPage";
+import MessagesPage from "../features/messaging/pages/MessagesPage";
+import OffersPage from "../features/offers/pages/OffersPage";
+import FavoritesPage from "../features/favorites/pages/FavoritesPage";
+import NotificationsPage from "../features/realtime/pages/NotificationsPage";
+
+import { ROLES } from "../features/auth/config/roles";
+import ProtectedRoute from "../features/auth/components/ProtectedRoute";
+import RequireRole from "../features/auth/components/RequireRole";
+import LoginPage from "../features/auth/pages/LoginPage";
+import RegisterPage from "../features/auth/pages/RegisterPage";
+import ForgotPasswordPage from "../features/auth/pages/ForgotPasswordPage";
+
+import DashboardLayout from "../features/dashboard/components/DashboardLayout";
+import DashboardIndex from "../features/dashboard/pages/DashboardIndex";
+import PlayerDashboard from "../features/dashboard/pages/PlayerDashboard";
+import CoachDashboard from "../features/dashboard/pages/CoachDashboard";
+import RefereeDashboard from "../features/dashboard/pages/RefereeDashboard";
+import ClubDashboard from "../features/dashboard/pages/ClubDashboard";
+import AcademyDashboard from "../features/dashboard/pages/AcademyDashboard";
+import AgentDashboard from "../features/dashboard/pages/AgentDashboard";
+
+import AdminDashboard from "../features/admin/pages/AdminDashboard";
+
+const Shell = () => (
+  <Layout>
+    <Outlet />
+  </Layout>
+);
+
+/** Árbol de rutas de la aplicación. Se mantiene fuera de App.jsx para que App
+ *  quede como punto de composición mínimo. */
+const AppRoutes = () => (
+  <Routes>
+    <Route element={<Shell />}>
+      <Route path="/" element={<HomePage />} />
+      <Route path="/country" element={<CountryPage />} />
+      <Route path="/country/:slug" element={<CountryPage />} />
+      <Route path="/league" element={<LeaguePage />} />
+      <Route path="/club" element={<ClubPage />} />
+      <Route path="/player" element={<PlayerPage />} />
+      <Route path="/coach" element={<CoachPage />} />
+      <Route path="/academies" element={<AcademiesPage />} />
+
+      <Route path="/international" element={<InternationalCompetitionsPage />} />
+      <Route path="/international/afcon" element={<AfconPage />} />
+      <Route path="/international/caf-cl" element={<CafChampionsLeaguePage />} />
+      <Route path="/international/caf-conf" element={<CafConfederationPage />} />
+      <Route path="/international/chan" element={<ChanPage />} />
+      <Route path="/international/wc-qualifiers" element={<WorldCupQualifiersPage />} />
+      <Route path="/club-international" element={<ClubInternationalPage />} />
+
+      <Route path="/membership" element={<MembershipPage />} />
+      <Route path="/checkout" element={<CheckoutPage />} />
+      <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
+      <Route path="/checkout/failed" element={<CheckoutFailedPage />} />
+      <Route path="/support" element={<SupportPage />} />
+      <Route path="/faq" element={<FaqPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+
+      <Route path="/abroad" element={<AbroadPage />} />
+      <Route path="/abroad/:region" element={<AbroadRegionPage />} />
+      <Route path="/transfers" element={<TransfersPage />} />
+      <Route path="/market-value" element={<MarketValuePage />} />
+      <Route path="/news" element={<NewsPage />} />
+      <Route path="/national-squad" element={<NationalSquadPage />} />
+      <Route path="/fas-tv" element={<FasTvPage />} />
+
+      {/* Match center + directorios públicos + herramientas */}
+      <Route path="/matches" element={<MatchesPage />} />
+      <Route path="/match/:id" element={<MatchDetailPage />} />
+      <Route path="/referees" element={<RefereesDirectoryPage />} />
+      <Route path="/agents" element={<AgentsDirectoryPage />} />
+      <Route path="/women" element={<WomenFootballPage />} />
+      <Route path="/compare" element={<ComparePage />} />
+      <Route path="/stats" element={<StatsHubPage />} />
+      <Route path="/search" element={<SearchPage />} />
+
+      {/* Comodín — cualquier URL desconocida */}
+      <Route path="*" element={<NotFoundPage />} />
+    </Route>
+
+    {/* Auth */}
+    <Route path="/login" element={<LoginPage />} />
+    <Route path="/register" element={<RegisterPage />} />
+    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+
+    {/* Role dashboards — authenticated, each panel locked to its role */}
+    <Route
+      path="/dashboard"
+      element={
+        <ProtectedRoute>
+          <DashboardLayout />
+        </ProtectedRoute>
+      }
+    >
+      <Route index element={<DashboardIndex />} />
+      {/* Vistas transversales para cualquier usuario autenticado */}
+      <Route path="account" element={<AccountPage />} />
+      <Route path="messages" element={<MessagesPage />} />
+      <Route path="offers" element={<OffersPage />} />
+      <Route path="favorites" element={<FavoritesPage />} />
+      <Route path="notifications" element={<NotificationsPage />} />
+      <Route path="player" element={<RequireRole roles={ROLES.PLAYER}><PlayerDashboard /></RequireRole>} />
+      <Route path="coach" element={<RequireRole roles={ROLES.COACH}><CoachDashboard /></RequireRole>} />
+      <Route path="referee" element={<RequireRole roles={ROLES.REFEREE}><RefereeDashboard /></RequireRole>} />
+      <Route path="club" element={<RequireRole roles={ROLES.CLUB}><ClubDashboard /></RequireRole>} />
+      <Route path="academy" element={<RequireRole roles={ROLES.ACADEMY}><AcademyDashboard /></RequireRole>} />
+      <Route path="agent" element={<RequireRole roles={ROLES.AGENT}><AgentDashboard /></RequireRole>} />
+    </Route>
+
+    {/* Hidden platform-admin control panel. Not linked anywhere; non-admins
+        are silently redirected to "/" so the route stays undiscoverable. */}
+    <Route
+      path="/internal/control"
+      element={
+        <RequireRole roles={ROLES.PLATFORM_ADMIN} redirectTo="/">
+          <DashboardLayout />
+        </RequireRole>
+      }
+    >
+      <Route index element={<AdminDashboard />} />
+    </Route>
+  </Routes>
+);
+
+export default AppRoutes;

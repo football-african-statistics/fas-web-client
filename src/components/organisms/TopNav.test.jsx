@@ -5,7 +5,8 @@ import TopNav from "./TopNav";
 describe("TopNav", () => {
   it("renders the brand logo linking home", () => {
     render(<TopNav />);
-    expect(screen.getByRole("link", { name: /FAS/ })).toHaveAttribute("href", "/");
+    // Nombre exacto "FAS" para no colisionar con el enlace "FAS TV".
+    expect(screen.getByRole("link", { name: "FAS" })).toHaveAttribute("href", "/");
   });
 
   it("renders the primary nav links with hrefs", () => {

@@ -1,0 +1,60 @@
+/**
+ * Hooks de react-query para jugadores (playersApi.js).
+ *
+ * Las mutations invalidan la lista al completarse, para que la UI se refresque
+ * sin trabajo manual. Requieren estar autenticado (SUPER_ADMIN).
+ */
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import {
+  fetchPlayers,
+  fetchPlayer,
+  createPlayer,
+  updatePlayer,
+  deletePlayer,
+} from "../api/playersApi";
+
+/** Claves de cache de react-query para jugadores. */
+export const playerKeys = {
+  players: (page, limit) => ["players", "list", { page, limit }],
+  player: (id) => ["players", "detail", id],
+};
+
+export function usePlayers({ page = 1, limit = 20 } = {}) {
+  return useQuery({
+    queryKey: playerKeys.players(page, limit),
+    queryFn: ({ signal }) => fetchPlayers({ page, limit, signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function usePlayer(id) {
+  return useQuery({
+    queryKey: playerKeys.player(id),
+    queryFn: ({ signal }) => fetchPlayer(id, { signal }),
+    enabled: Boolean(id),
+  });
+}
+
+export function useCreatePlayer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createPlayer,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["players"] }),
+  });
+}
+
+export function useUpdatePlayer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }) => updatePlayer(id, input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["players"] }),
+  });
+}
+
+export function useDeletePlayer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deletePlayer,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["players"] }),
+  });
+}

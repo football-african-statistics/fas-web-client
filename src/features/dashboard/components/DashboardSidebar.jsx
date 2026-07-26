@@ -32,6 +32,15 @@ const DashboardSidebar = () => {
         ))}
       </nav>
 
+      {/* Accesos transversales disponibles para cualquier usuario autenticado */}
+      <nav className="dash-nav">
+        <DashNavLink to="/dashboard/messages" icon="✉️">{t("messaging.title", "Messages")}</DashNavLink>
+        <DashNavLink to="/dashboard/offers" icon="📨">{t("offers.title", "Offers")}</DashNavLink>
+        <DashNavLink to="/dashboard/favorites" icon="⭐">{t("favorites.title", "Favorites")}</DashNavLink>
+        <DashNavLink to="/dashboard/notifications" icon="🔔">{t("realtime.notifications", "Notifications")}</DashNavLink>
+        <DashNavLink to="/dashboard/account" icon="⚙️">{t("account.title", "Account")}</DashNavLink>
+      </nav>
+
       <DashNavLink to="/" icon="←" className="dash-nav-foot">{t("dash.back")}</DashNavLink>
     </aside>
   );

@@ -29,3 +29,5 @@ storybook-static
 docs
 
 .env
+
+.claude
