@@ -1,0 +1,231 @@
+import { useState } from "react";
+import PropTypes from "prop-types";
+import { useTranslation } from "react-i18next";
+import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
+import Badge from "../../../components/atoms/Badge";
+import { useDocuments, useDeleteDocument } from "../hooks/useIngest";
+
+const STATUS_VARIANT = {
+  UPLOADED: "dim",
+  PROCESSING: "blue",
+  EXTRACTED: "gold",
+  LLM_PROCESSING: "blue",
+  REVIEW: "gold",
+  APPROVED: "green",
+  REJECTED: "red",
+};
+
+const formatDate = (iso) => {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+/**
+ * Confirmation popup overlay.
+ */
+const ConfirmDialog = ({ open, title, message, onConfirm, onCancel, loading }) => {
+  if (!open) return null;
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
+      style={{ background: "rgba(0,0,0,.6)" }}
+      onClick={onCancel}
+    >
+      <div
+        className="rounded-lg p-6 max-w-sm w-full mx-4 shadow-xl"
+        style={{ background: "var(--card1, #1e1e2e)", border: "1px solid var(--border)" }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="text-base font-semibold mb-2" style={{ color: "var(--text1)" }}>{title}</h3>
+        <p className="text-sm mb-5" style={{ color: "var(--text2)" }}>{message}</p>
+        <div className="flex justify-end gap-3">
+          <button type="button" className="dash-btn dash-btn-o text-sm" onClick={onCancel} disabled={loading}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="dash-btn text-sm"
+            style={{ background: "var(--red)", color: "#fff" }}
+            onClick={onConfirm}
+            disabled={loading}
+          >
+            {loading ? "Deleting…" : "Delete"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+ConfirmDialog.propTypes = {
+  open: PropTypes.bool.isRequired,
+  title: PropTypes.string.isRequired,
+  message: PropTypes.string.isRequired,
+  onConfirm: PropTypes.func.isRequired,
+  onCancel: PropTypes.func.isRequired,
+  loading: PropTypes.bool,
+};
+
+/**
+ * Tabla de documentos de ingesta. Muestra filename, tipo, status, fecha.
+ * Click en un documento dispara onSelect para abrir tracker o review.
+ */
+const STATUS_FILTERS = [
+  { value: null, label: "All" },
+  { value: "REVIEW", label: "Pending Review" },
+  { value: "PROCESSING", label: "Processing" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "REJECTED", label: "Rejected" },
+];
+
+const DocumentList = ({ onSelect, selectedId }) => {
+  const { t } = useTranslation();
+  const [statusFilter, setStatusFilter] = useState(null);
+  const { data: documents, isLoading, error } = useDocuments(statusFilter);
+  const deleteMutation = useDeleteDocument();
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHead title={t("ingest.documents", "Documents")} />
+        <CardBody>
+          <p className="text-sm" style={{ color: "var(--text3)" }}>{t("common.loading", "Loading…")}</p>
+        </CardBody>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardHead title={t("ingest.documents", "Documents")} />
+        <CardBody>
+          <Badge variant="red">Error: {error.message}</Badge>
+        </CardBody>
+      </Card>
+    );
+  }
+
+  const rows = documents ?? [];
+
+  return (
+    <Card style={{ overflowX: "auto" }}>
+      <CardHead title={t("ingest.documents", "Documents")} right={<Badge variant="dim">{rows.length}</Badge>} />
+      <CardBody>
+        {/* Status filter tabs */}
+        <div className="flex gap-1 mb-4 flex-wrap">
+          {STATUS_FILTERS.map((f) => (
+            <button
+              key={f.value ?? "all"}
+              type="button"
+              className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+                statusFilter === f.value
+                  ? "text-white"
+                  : "hover:bg-white/10"
+              }`}
+              style={
+                statusFilter === f.value
+                  ? { background: "var(--blue, #3b82f6)" }
+                  : { color: "var(--text2)", border: "1px solid var(--border)" }
+              }
+              onClick={() => setStatusFilter(f.value)}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {rows.length === 0 ? (
+          <p className="text-sm" style={{ color: "var(--text3)" }}>{t("ingest.noDocs", "No documents yet. Upload one above.")}</p>
+        ) : (
+          <table className="w-full">
+            <thead>
+              <tr>
+                <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>Filename</th>
+                <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Type</th>
+                <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Status</th>
+                <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>Date</th>
+                <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((doc) => {
+                const isActive = doc.id === selectedId;
+                const isProcessing = ["PROCESSING", "EXTRACTED", "LLM_PROCESSING"].includes(doc.status);
+                const isReviewable = doc.status === "REVIEW";
+
+                return (
+                  <tr
+                    key={doc.id}
+                    className={`border-t cursor-pointer transition-colors ${isActive ? "bg-blue-500/10" : "hover:bg-white/5"}`}
+                    style={{ borderColor: "var(--border)" }}
+                    onClick={() => onSelect?.(doc)}
+                  >
+                    <td className="py-2 text-sm">{doc.originalFilename}</td>
+                    <td className="py-2 text-center">
+                      <Badge variant="blue">{doc.documentType}</Badge>
+                    </td>
+                    <td className="py-2 text-center">
+                      <Badge variant={STATUS_VARIANT[doc.status] || "dim"}>{doc.status}</Badge>
+                    </td>
+                    <td className="py-2 text-xs" style={{ color: "var(--text2)" }}>{formatDate(doc.createdAt)}</td>
+                    <td className="py-2 text-center flex items-center justify-center gap-1">
+                      {isProcessing && (
+                        <button type="button" className="dash-btn dash-btn-o text-xs" onClick={(e) => { e.stopPropagation(); onSelect?.(doc); }}>
+                          Track
+                        </button>
+                      )}
+                      {isReviewable && (
+                        <button type="button" className="dash-btn dash-btn-g text-xs" onClick={(e) => { e.stopPropagation(); onSelect?.(doc); }}>
+                          Review
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="dash-btn text-xs"
+                        style={{ background: "var(--red)", color: "#fff" }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteTarget(doc);
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </CardBody>
+
+      {/* Delete confirmation popup */}
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title={t("ingest.deleteTitle", "Delete Document")}
+        message={t("ingest.deleteMessage", "Are you sure you want to delete this document? All associated files will be permanently removed.")}
+        loading={deleteMutation.isPending}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          deleteMutation.mutate(deleteTarget.id, {
+            onSuccess: () => setDeleteTarget(null),
+          });
+        }}
+      />
+    </Card>
+  );
+};
+
+DocumentList.propTypes = {
+  onSelect: PropTypes.func,
+  selectedId: PropTypes.string,
+};
+
+export default DocumentList;
