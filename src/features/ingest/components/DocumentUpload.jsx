@@ -65,6 +65,19 @@ const DocumentUpload = ({ onDocumentCreated }) => {
 
   const error = upload.error || process.error;
 
+  /* Detecta si el error es de validación de calidad (pre-upload rejection). */
+  const qualityError = (() => {
+    if (!upload.error) return null;
+    const msg = upload.error.message || "";
+    const ext = upload.error.extensions;
+    if (ext?.qualityScore !== undefined) return ext;
+    /* El graphqlClient wrappea el error; intentamos parsear del mensaje original. */
+    if (msg.toLowerCase().includes("quality")) {
+      return { qualityScore: ext?.qualityScore, issues: ext?.issues };
+    }
+    return null;
+  })();
+
   return (
     <Card>
       <CardHead title={t("ingest.upload", "Upload & Process Document")} />
@@ -124,8 +137,30 @@ const DocumentUpload = ({ onDocumentCreated }) => {
           )}
         </div>
 
-        {/* Error */}
-        {error && (
+        {/* Quality validation warning */}
+        {qualityError && (
+          <div className="mt-3 p-4 rounded-md" style={{ background: "rgba(245,158,11,.1)", border: "1px solid rgba(245,158,11,.4)" }}>
+            <div className="flex items-center gap-2 mb-2">
+              <Badge variant="gold">Poor Quality</Badge>
+              <span className="text-xs font-semibold" style={{ color: "var(--text1)" }}>
+                Quality: {qualityError.qualityScore ?? "?"}/100
+              </span>
+            </div>
+            <p className="text-xs mb-2" style={{ color: "var(--text2)" }}>
+              {t("ingest.qualityRejected", "This document was rejected due to low quality. Please try with a clearer scan.")}
+            </p>
+            {qualityError.issues?.length > 0 && (
+              <ul className="list-disc list-inside text-xs" style={{ color: "var(--text2)" }}>
+                {qualityError.issues.map((issue, i) => (
+                  <li key={i}>{issue}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {/* Generic error (non-quality) */}
+        {error && !qualityError && (
           <div className="mt-3 p-3 rounded-md" style={{ background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)" }}>
             <span style={{ color: "var(--red)", fontSize: 12 }}>⚠ {error.message}</span>
           </div>

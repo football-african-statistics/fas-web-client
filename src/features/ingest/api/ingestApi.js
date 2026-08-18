@@ -88,7 +88,10 @@ export async function uploadDocument(file, documentType) {
   const payload = await res.json();
 
   if (payload.errors?.length) {
-    throw new Error(payload.errors[0]?.message ?? "Error al subir documento");
+    const gqlError = payload.errors[0];
+    const err = new Error(gqlError.message ?? "Error al subir documento");
+    err.extensions = gqlError.extensions ?? null;
+    throw err;
   }
 
   return { id: payload.data.ingestionUpload.documentId, status: payload.data.ingestionUpload.status };

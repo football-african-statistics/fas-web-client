@@ -49,7 +49,8 @@ const ProgressTracker = ({ documentId }) => {
   const { progress, error, isConnected } = useDocumentProgress(documentId);
 
   const currentStatus = progress?.status ?? "UPLOADED";
-  const isFailed = currentStatus === "EXTRACTED"; // partial error — has OCR but LLM failed
+  const isFailed = currentStatus === "FAILED" || currentStatus === "POOR_QUALITY";
+  const isPartialError = currentStatus === "EXTRACTED"; // OCR ok but LLM failed
 
   const activeIdx = PIPELINE_STEPS.findIndex((s) => s.key === currentStatus);
 
@@ -106,6 +107,32 @@ const ProgressTracker = ({ documentId }) => {
             <Badge variant="red">Failed</Badge>
             <p className="mt-1 text-xs" style={{ color: "var(--red)" }}>
               {progress?.error ?? error?.message ?? t("ingest.unknownError", "An unknown error occurred")}
+            </p>
+            {progress?.message && (
+              <p className="mt-1 text-xs" style={{ color: "var(--text2)" }}>{progress.message}</p>
+            )}
+          </div>
+        )}
+
+        {/* Poor quality warning */}
+        {currentStatus === "POOR_QUALITY" && (
+          <div className="mt-4 p-3 rounded-md" style={{ background: "rgba(245,158,11,.1)", border: "1px solid rgba(245,158,11,.4)" }}>
+            <Badge variant="gold">Poor Quality</Badge>
+            <p className="mt-1 text-xs" style={{ color: "var(--text2)" }}>
+              {progress?.message ?? t("ingest.poorQuality", "The document quality is too low for reliable extraction.")}
+            </p>
+            {progress?.error && (
+              <p className="mt-1 text-xs" style={{ color: "var(--text3)" }}>{progress.error}</p>
+            )}
+          </div>
+        )}
+
+        {/* Partial error — OCR ok but LLM failed */}
+        {isPartialError && (
+          <div className="mt-4 p-3 rounded-md" style={{ background: "rgba(245,158,11,.1)", border: "1px solid rgba(245,158,11,.4)" }}>
+            <Badge variant="gold">Partial Extraction</Badge>
+            <p className="mt-1 text-xs" style={{ color: "var(--text2)" }}>
+              {t("ingest.partialError", "OCR completed but data extraction failed. Raw text is available.")}
             </p>
           </div>
         )}

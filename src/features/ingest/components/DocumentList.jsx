@@ -13,6 +13,8 @@ const STATUS_VARIANT = {
   REVIEW: "gold",
   APPROVED: "green",
   REJECTED: "red",
+  POOR_QUALITY: "gold",
+  FAILED: "red",
 };
 
 const formatDate = (iso) => {
@@ -157,7 +159,7 @@ const DocumentList = ({ onSelect, selectedId }) => {
             <tbody>
               {rows.map((doc) => {
                 const isActive = doc.id === selectedId;
-                const isProcessing = ["PROCESSING", "EXTRACTED", "LLM_PROCESSING"].includes(doc.status);
+                const isProcessing = ["PROCESSING", "EXTRACTED", "LLM_PROCESSING", "UPLOADED"].includes(doc.status);
                 const isReviewable = doc.status === "REVIEW";
 
                 return (
