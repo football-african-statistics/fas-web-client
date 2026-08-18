@@ -15,7 +15,7 @@ import StadiumsAdmin from "../../locations/components/StadiumsAdmin";
 import ConfederationsAdmin from "../../governance/components/ConfederationsAdmin";
 import AssociationsAdmin from "../../governance/components/AssociationsAdmin";
 import FederationsAdmin from "../../governance/components/FederationsAdmin";
-import IngestAdmin from "../../ingest/components/IngestAdmin";
+import { Link } from "react-router-dom";
 import RecalcStats from "../../stats/components/RecalcStats";
 import TeamsAdmin from "../../teams/components/TeamsAdmin";
 import FeaturedTeamsAdmin from "../../teams/components/FeaturedTeamsAdmin";
@@ -80,8 +80,12 @@ const AdminDashboard = () => {
       <AssociationsAdmin />
       <FederationsAdmin />
 
-      {/* Ingesta de datos y OCR (mock). */}
-      <IngestAdmin />
+      {/* Ingesta de datos y OCR — módulo completo en /internal/control/ingest */}
+      <DashSection id="ingest" title={t("sections.ingest")} icon="📥">
+        <Link to="/internal/control/ingest" className="dash-btn dash-btn-g">
+          Open Document Ingestion (OCR)
+        </Link>
+      </DashSection>
 
       {/* Recálculo de estadísticas bajo demanda (mock). */}
       <RecalcStats />
