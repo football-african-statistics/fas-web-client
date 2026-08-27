@@ -11,10 +11,23 @@ import { useDocumentProgress } from "../hooks/useDocumentProgress";
 const PIPELINE_STEPS = [
   { key: "UPLOADED", label: "Uploaded" },
   { key: "PROCESSING", label: "Processing (OCR)" },
-  { key: "EXTRACTED", label: "Extracted" },
-  { key: "LLM_PROCESSING", label: "LLM Processing" },
+  { key: "EXTRACTED", label: "Text Extracted" },
+  { key: "LLM_PROCESSING", label: "Extracting Data" },
   { key: "REVIEW", label: "Ready for Review" },
 ];
+
+/** Orden numérico de cada status para comparación (incluye los terminales). */
+const STATUS_ORDER = {
+  UPLOADED: 0,
+  PROCESSING: 1,
+  EXTRACTED: 2,
+  LLM_PROCESSING: 3,
+  REVIEW: 4,
+  APPROVED: 5,
+  REJECTED: 5,
+  POOR_QUALITY: -1,
+  FAILED: -1,
+};
 
 const StepIcon = ({ state }) => {
   if (state === "completed") {
@@ -50,9 +63,14 @@ const ProgressTracker = ({ documentId }) => {
 
   const currentStatus = progress?.status ?? "UPLOADED";
   const isFailed = currentStatus === "FAILED" || currentStatus === "POOR_QUALITY";
-  const isPartialError = currentStatus === "EXTRACTED"; // OCR ok but LLM failed
+  const isPartialError = currentStatus === "EXTRACTED";
+  const isComplete = currentStatus === "APPROVED" || currentStatus === "REJECTED";
 
-  const activeIdx = PIPELINE_STEPS.findIndex((s) => s.key === currentStatus);
+  /* Find active index — use STATUS_ORDER for statuses that may skip steps. */
+  const currentOrder = STATUS_ORDER[currentStatus] ?? 0;
+  const activeIdx = isComplete
+    ? PIPELINE_STEPS.length /* all completed */
+    : PIPELINE_STEPS.findIndex((s) => STATUS_ORDER[s.key] >= currentOrder);
 
   return (
     <Card>
@@ -70,8 +88,11 @@ const ProgressTracker = ({ documentId }) => {
           {PIPELINE_STEPS.map((step, idx) => {
             let state = "pending";
             if (isFailed) {
-              state = idx <= activeIdx ? "completed" : "pending";
-              if (idx === activeIdx) state = "active";
+              /* Show steps up to where it failed as completed, current as active */
+              const failedAt = PIPELINE_STEPS.findIndex((s) => STATUS_ORDER[s.key] >= currentOrder);
+              state = idx < failedAt ? "completed" : idx === failedAt ? "active" : "pending";
+            } else if (isComplete) {
+              state = "completed";
             } else if (idx < activeIdx) {
               state = "completed";
             } else if (idx === activeIdx) {
