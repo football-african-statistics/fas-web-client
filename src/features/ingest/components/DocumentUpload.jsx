@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
@@ -14,50 +14,80 @@ const DOCUMENT_TYPES = [
 ];
 
 const ACCEPTED_FILES = "image/*,.pdf,.xlsx,.xls";
+const MAX_FILES = 10;
+const MAX_TOTAL_SIZE = 10 * 1024 * 1024; // 10 MB
 
 /**
- * Componente de upload de documentos para ingesta OCR.
- * Permite seleccionar tipo de documento, arrastrar/seleccionar archivo,
- * y ejecutar upload + procesamiento en secuencia.
+ * Componente de upload multi-archivo para ingesta OCR.
+ * Permite seleccionar múltiples páginas/imágenes de un mismo documento.
  */
 const DocumentUpload = ({ onDocumentCreated }) => {
   const { t } = useTranslation();
   const fileRef = useRef(null);
-  const [file, setFile] = useState(null);
+  const [files, setFiles] = useState([]);
   const [documentType, setDocumentType] = useState(DOCUMENT_TYPES[0].value);
   const [dragOver, setDragOver] = useState(false);
+  const [uploadResult, setUploadResult] = useState(null);
 
   const upload = useUploadDocument();
   const process = useProcessDocument();
 
   const isLoading = upload.isPending || process.isPending;
 
-  const handleFile = (f) => {
-    if (f) setFile(f);
+  /* Tamaño total y validación. */
+  const totalSize = useMemo(() => files.reduce((sum, f) => sum + f.size, 0), [files]);
+  const tooManyFiles = files.length > MAX_FILES;
+  const tooLarge = totalSize > MAX_TOTAL_SIZE;
+  const hasValidationError = tooManyFiles || tooLarge;
+
+  /** Agrega archivos evitando duplicados por nombre. */
+  const addFiles = (newFiles) => {
+    setFiles((prev) => {
+      const existing = new Set(prev.map((f) => f.name));
+      const unique = [...newFiles].filter((f) => !existing.has(f.name));
+      const merged = [...prev, ...unique].sort((a, b) => a.name.localeCompare(b.name));
+      return merged;
+    });
+    setUploadResult(null);
+    upload.reset();
+    process.reset();
+  };
+
+  const removeFile = (name) => {
+    setFiles((prev) => prev.filter((f) => f.name !== name));
   };
 
   const handleDrop = (e) => {
     e.preventDefault();
     setDragOver(false);
-    const dropped = e.dataTransfer?.files?.[0];
-    handleFile(dropped);
+    if (e.dataTransfer?.files?.length) {
+      addFiles(Array.from(e.dataTransfer.files));
+    }
+  };
+
+  const handleInputChange = (e) => {
+    if (e.target.files?.length) {
+      addFiles(Array.from(e.target.files));
+      e.target.value = "";
+    }
   };
 
   const handleSubmit = async () => {
-    if (!file) return;
+    if (files.length === 0 || hasValidationError) return;
     try {
-      const doc = await upload.mutateAsync({ file, documentType });
+      const doc = await upload.mutateAsync({ files, documentType });
+      setUploadResult(doc);
       await process.mutateAsync(doc.id);
       onDocumentCreated?.(doc.id);
-      setFile(null);
-      if (fileRef.current) fileRef.current.value = "";
+      setFiles([]);
     } catch {
-      /* errors are exposed via upload.error / process.error */
+      /* errors exposed via upload.error / process.error */
     }
   };
 
   const reset = () => {
-    setFile(null);
+    setFiles([]);
+    setUploadResult(null);
     upload.reset();
     process.reset();
     if (fileRef.current) fileRef.current.value = "";
@@ -68,12 +98,10 @@ const DocumentUpload = ({ onDocumentCreated }) => {
   /* Detecta si el error es de validación de calidad (pre-upload rejection). */
   const qualityError = (() => {
     if (!upload.error) return null;
-    const msg = upload.error.message || "";
     const ext = upload.error.extensions;
     if (ext?.qualityScore !== undefined) return ext;
-    /* El graphqlClient wrappea el error; intentamos parsear del mensaje original. */
-    if (msg.toLowerCase().includes("quality")) {
-      return { qualityScore: ext?.qualityScore, issues: ext?.issues };
+    if ((upload.error.message || "").toLowerCase().includes("quality")) {
+      return { qualityScore: ext?.qualityScore, issues: ext?.issues ?? ext?.qualityIssues };
     }
     return null;
   })();
@@ -110,32 +138,85 @@ const DocumentUpload = ({ onDocumentCreated }) => {
           onClick={() => fileRef.current?.click()}
           role="button"
           tabIndex={0}
-          aria-label={t("ingest.dropzone", "Drop file here or click to select")}
+          aria-label={t("ingest.dropzone", "Drop files here or click to select")}
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") fileRef.current?.click(); }}
         >
           <input
             ref={fileRef}
             type="file"
             accept={ACCEPTED_FILES}
+            multiple
             className="hidden"
-            onChange={(e) => handleFile(e.target.files?.[0])}
+            onChange={handleInputChange}
             disabled={isLoading}
           />
-          {file ? (
-            <div>
-              <span className="font-medium">{file.name}</span>
-              <span className="ml-2 text-xs" style={{ color: "var(--text3)" }}>
-                ({(file.size / 1024).toFixed(1)} KB)
+          <p style={{ color: "var(--text3)", fontSize: 13 }}>
+            {t("ingest.dropHint", "Drag & drop files here, or click to browse")}
+            <br />
+            <span className="text-xs">JPG, PNG, PDF, XLSX, XLS — max {MAX_FILES} files, {MAX_TOTAL_SIZE / 1024 / 1024}MB total</span>
+          </p>
+          <p className="text-xs mt-1" style={{ color: "var(--text3)" }}>
+            {t("ingest.multiHint", "You can upload multiple pages/images of the same document")}
+          </p>
+        </div>
+
+        {/* File list / thumbnails */}
+        {files.length > 0 && (
+          <div className="mt-3">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-xs font-medium" style={{ color: "var(--text1)" }}>
+                {files.length} file{files.length > 1 ? "s" : ""} selected
+              </span>
+              <span className="text-xs" style={{ color: "var(--text3)" }}>
+                ({(totalSize / 1024 / 1024).toFixed(2)} MB)
               </span>
             </div>
-          ) : (
-            <p style={{ color: "var(--text3)", fontSize: 13 }}>
-              {t("ingest.dropHint", "Drag & drop file here, or click to browse")}
-              <br />
-              <span className="text-xs">JPG, PNG, PDF, XLSX, XLS</span>
-            </p>
-          )}
-        </div>
+            <div className="flex flex-wrap gap-2">
+              {files.map((f) => (
+                <div
+                  key={f.name}
+                  className="flex items-center gap-1 px-2 py-1 rounded text-xs"
+                  style={{ background: "var(--card2)", border: "1px solid var(--border)" }}
+                >
+                  {f.type.startsWith("image/") ? (
+                    <img
+                      src={URL.createObjectURL(f)}
+                      alt={f.name}
+                      className="w-8 h-8 object-cover rounded"
+                    />
+                  ) : (
+                    <span className="w-8 h-8 flex items-center justify-center rounded" style={{ background: "var(--border)", fontSize: 10 }}>
+                      {f.name.split(".").pop()?.toUpperCase()}
+                    </span>
+                  )}
+                  <span className="max-w-[120px] truncate" title={f.name}>{f.name}</span>
+                  <button
+                    type="button"
+                    className="ml-1 text-xs font-bold hover:opacity-70"
+                    style={{ color: "var(--red)" }}
+                    onClick={(e) => { e.stopPropagation(); removeFile(f.name); }}
+                    disabled={isLoading}
+                    aria-label={`Remove ${f.name}`}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Validation errors */}
+        {tooManyFiles && (
+          <div className="mt-2 text-xs" style={{ color: "var(--red)" }}>
+            Too many files. Maximum is {MAX_FILES}.
+          </div>
+        )}
+        {tooLarge && (
+          <div className="mt-2 text-xs" style={{ color: "var(--red)" }}>
+            Total size exceeds {MAX_TOTAL_SIZE / 1024 / 1024}MB limit.
+          </div>
+        )}
 
         {/* Quality validation warning */}
         {qualityError && (
@@ -149,9 +230,9 @@ const DocumentUpload = ({ onDocumentCreated }) => {
             <p className="text-xs mb-2" style={{ color: "var(--text2)" }}>
               {t("ingest.qualityRejected", "This document was rejected due to low quality. Please try with a clearer scan.")}
             </p>
-            {qualityError.issues?.length > 0 && (
+            {(qualityError.issues ?? qualityError.qualityIssues)?.length > 0 && (
               <ul className="list-disc list-inside text-xs" style={{ color: "var(--text2)" }}>
-                {qualityError.issues.map((issue, i) => (
+                {(qualityError.issues ?? qualityError.qualityIssues).map((issue, i) => (
                   <li key={i}>{issue}</li>
                 ))}
               </ul>
@@ -171,22 +252,25 @@ const DocumentUpload = ({ onDocumentCreated }) => {
           <button
             type="button"
             className="dash-btn dash-btn-g"
-            disabled={!file || isLoading}
+            disabled={files.length === 0 || isLoading || hasValidationError}
             onClick={handleSubmit}
           >
             {isLoading ? t("ingest.processing", "Processing…") : t("ingest.uploadBtn", "Upload & Process")}
           </button>
-          {file && (
+          {files.length > 0 && (
             <button type="button" className="dash-btn dash-btn-o" onClick={reset} disabled={isLoading}>
               {t("common.cancel", "Cancel")}
             </button>
           )}
         </div>
 
-        {/* Status feedback */}
+        {/* Success feedback */}
         {upload.isSuccess && process.isSuccess && (
-          <div className="mt-3">
-            <Badge variant="green">{t("ingest.submitted", "Submitted for processing")}</Badge>
+          <div className="mt-3 flex items-center gap-2">
+            <Badge variant="green">Submitted</Badge>
+            <span className="text-xs" style={{ color: "var(--text2)" }}>
+              {uploadResult?.fileCount ?? files.length} file{(uploadResult?.fileCount ?? files.length) > 1 ? "s" : ""} uploaded successfully
+            </span>
           </div>
         )}
       </CardBody>
