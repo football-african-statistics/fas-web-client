@@ -65,6 +65,7 @@ import AcademyDashboard from "../features/dashboard/pages/AcademyDashboard";
 import AgentDashboard from "../features/dashboard/pages/AgentDashboard";
 
 import AdminDashboard from "../features/admin/pages/AdminDashboard";
+import IngestPage from "../features/ingest/pages/IngestPage";
 
 const Shell = () => (
   <Layout>
@@ -164,6 +165,7 @@ const AppRoutes = () => (
       }
     >
       <Route index element={<AdminDashboard />} />
+      <Route path="ingest" element={<IngestPage />} />
     </Route>
   </Routes>
 );
