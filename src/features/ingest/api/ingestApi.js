@@ -53,14 +53,18 @@ function fileToBase64(file) {
 }
 
 /**
- * Sube un archivo codificado en base64 al backend de ingesta.
+ * Sube múltiples archivos (páginas) codificados en base64 al backend de ingesta.
  *
- * @param {File} file — archivo a subir.
+ * @param {File[]} files — archivos a subir (ordenados por nombre).
  * @param {string} documentType — tipo de documento (enum DocumentType).
  * @returns {Promise<object>} datos del documento creado.
  */
-export async function uploadDocument(file, documentType) {
-  const base64 = await fileToBase64(file);
+export async function uploadDocument(files, documentType) {
+  /* Convertir todos los archivos a Data URI en paralelo. */
+  const dataUris = await Promise.all(files.map(fileToBase64));
+
+  /* Usar el nombre del primer archivo como filename principal. */
+  const filename = files[0]?.name ?? "document";
 
   const headers = { "Content-Type": "application/json" };
   const token = getIdToken();
@@ -74,8 +78,8 @@ export async function uploadDocument(file, documentType) {
       variables: {
         ingestionUploadInput: {
           documentType,
-          filename: file.name,
-          file: base64,
+          filename,
+          files: dataUris,
         },
       },
     }),
@@ -94,7 +98,12 @@ export async function uploadDocument(file, documentType) {
     throw err;
   }
 
-  return { id: payload.data.ingestionUpload.documentId, status: payload.data.ingestionUpload.status };
+  const result = payload.data.ingestionUpload;
+  return {
+    id: result.documentId,
+    status: result.status,
+    fileCount: dataUris.length,
+  };
 }
 
 /* ─── Queries / Mutations estándar ───────────────────────────────────────── */

@@ -31,7 +31,7 @@ export function useDocuments(status) {
 export function useUploadDocument() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ file, documentType }) => uploadDocument(file, documentType),
+    mutationFn: ({ files, documentType }) => uploadDocument(files, documentType),
     onSuccess: () => qc.invalidateQueries({ queryKey: DOCUMENTS_KEY }),
   });
 }
