@@ -149,9 +149,11 @@ const DocumentList = ({ onSelect, selectedId }) => {
           <table className="w-full">
             <thead>
               <tr>
+                <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>ID</th>
                 <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>Filename</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Type</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Status</th>
+                <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Quality</th>
                 <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>Date</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Actions</th>
               </tr>
@@ -169,12 +171,24 @@ const DocumentList = ({ onSelect, selectedId }) => {
                     style={{ borderColor: "var(--border)" }}
                     onClick={() => onSelect?.(doc)}
                   >
+                    <td className="py-2 text-xs font-mono" style={{ color: "var(--text3)" }}>{doc.id}</td>
                     <td className="py-2 text-sm">{doc.originalFilename}</td>
                     <td className="py-2 text-center">
                       <Badge variant="blue">{doc.documentType}</Badge>
                     </td>
                     <td className="py-2 text-center">
                       <Badge variant={STATUS_VARIANT[doc.status] || "dim"}>{doc.status}</Badge>
+                    </td>
+                    <td className="py-2 text-center">
+                      {doc.status === "POOR_QUALITY" ? (
+                        <Badge variant="gold">Poor</Badge>
+                      ) : doc.status === "APPROVED" ? (
+                        <span className="text-xs" style={{ color: "var(--green)" }}>✓ OK</span>
+                      ) : doc.status === "REVIEW" || doc.status === "EXTRACTED" ? (
+                        <span className="text-xs" style={{ color: "var(--text3)" }}>Pending</span>
+                      ) : (
+                        <span className="text-xs" style={{ color: "var(--text3)" }}>—</span>
+                      )}
                     </td>
                     <td className="py-2 text-xs" style={{ color: "var(--text2)" }}>{formatDate(doc.createdAt)}</td>
                     <td className="py-2 text-center flex items-center justify-center gap-1">
