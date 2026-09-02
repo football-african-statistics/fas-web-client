@@ -29,17 +29,26 @@ function getClient() {
 /**
  * Hook para consumir una subscription GraphQL.
  *
+ * Los updates se entregan por el callback `onNext` (no como estado interno),
+ * para evitar setState sincrónico dentro del effect. El hook expone solo el
+ * estado de conexión y el último error.
+ *
  * @param {string} query — documento GraphQL de subscription.
  * @param {object} [variables] — variables de la subscription.
- * @param {{ enabled?: boolean }} [options]
- * @returns {{ data: any, error: Error|null, isConnected: boolean }}
+ * @param {{ enabled?: boolean, onNext?: (data:any)=>void }} [options]
+ * @returns {{ error: Error|null, isConnected: boolean }}
  */
 export function useSubscription(query, variables = {}, options = {}) {
-  const { enabled = true } = options;
-  const [data, setData] = useState(null);
+  const { enabled = true, onNext } = options;
   const [error, setError] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   const unsubRef = useRef(null);
+  const onNextRef = useRef(onNext);
+
+  /* Mantener el callback fresco sin re-suscribir. */
+  useEffect(() => {
+    onNextRef.current = onNext;
+  }, [onNext]);
 
   /* Serializa variables para incluir en el dep array de forma estable. */
   const varsKey = JSON.stringify(variables);
@@ -49,7 +58,6 @@ export function useSubscription(query, variables = {}, options = {}) {
       unsubRef.current();
       unsubRef.current = null;
     }
-    setIsConnected(false);
   }, []);
 
   useEffect(() => {
@@ -60,31 +68,36 @@ export function useSubscription(query, variables = {}, options = {}) {
 
     const client = getClient();
     const parsedVars = JSON.parse(varsKey);
+    let active = true;
 
     unsubRef.current = client.subscribe(
       { query, variables: parsedVars },
       {
         next: (result) => {
-          setData(result.data);
+          if (!active) return;
           setIsConnected(true);
           if (result.errors?.length) {
             setError(new Error(result.errors[0].message));
           }
+          if (result.data) onNextRef.current?.(result.data);
         },
         error: (err) => {
+          if (!active) return;
           setError(err instanceof Error ? err : new Error(String(err)));
           setIsConnected(false);
         },
         complete: () => {
-          setIsConnected(false);
+          if (active) setIsConnected(false);
         },
       },
     );
 
-    setIsConnected(true);
-
-    return cleanup;
+    return () => {
+      active = false;
+      cleanup();
+      setIsConnected(false);
+    };
   }, [query, varsKey, enabled, cleanup]);
 
-  return { data, error, isConnected };
+  return { error, isConnected };
 }

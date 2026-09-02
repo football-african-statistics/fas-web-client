@@ -22,6 +22,20 @@ const INGESTION_PROGRESS = `subscription IngestionProgress($documentId: ID!) {
   }
 }`;
 
+/**
+ * La subscription de progreso emite strings más granulares que el enum
+ * canónico DocumentStatus (query). Los normalizamos al enum para que la UI
+ * (ProgressTracker, ReviewPanel) trabaje con un solo vocabulario.
+ */
+const STATUS_ALIASES = {
+  OCR_SUBMITTED: "PROCESSING",
+  OCR_COMPLETED: "EXTRACTED",
+  READY_FOR_REVIEW: "REVIEW",
+  FAILED: "POOR_QUALITY", // trato genérico de fallo terminal
+};
+
+const normalizeStatus = (status) => STATUS_ALIASES[status] ?? status;
+
 /** Orden para determinar si un status es más avanzado que otro. */
 const STATUS_ORDER = {
   UPLOADED: 0,
@@ -32,7 +46,6 @@ const STATUS_ORDER = {
   APPROVED: 5,
   REJECTED: 5,
   POOR_QUALITY: 99,
-  FAILED: 99,
 };
 
 /**
@@ -44,13 +57,15 @@ export function useDocumentProgress(documentId) {
   const fetchedRef = useRef(null);
 
   /** Solo actualiza si el nuevo status es más avanzado (o terminal). */
-  const updateProgress = useCallback((newData) => {
-    if (!newData) return;
+  const updateProgress = useCallback((raw) => {
+    if (!raw) return;
+    /* Normaliza el status entrante al enum canónico. */
+    const newData = { ...raw, status: normalizeStatus(raw.status) };
     setProgress((prev) => {
       if (!prev) return newData;
       const prevOrder = STATUS_ORDER[prev.status] ?? 0;
       const newOrder = STATUS_ORDER[newData.status] ?? 0;
-      /* Terminal states (FAILED, POOR_QUALITY) siempre ganan. */
+      /* Terminal states (POOR_QUALITY) siempre ganan. */
       if (newOrder >= 99) return newData;
       /* Solo avanzar, nunca retroceder. */
       return newOrder >= prevOrder ? newData : prev;
@@ -69,18 +84,18 @@ export function useDocumentProgress(documentId) {
       .catch(() => { /* la subscription se encargará */ });
   }, [documentId, updateProgress]);
 
-  const { data, error, isConnected } = useSubscription(
-    INGESTION_PROGRESS,
-    { documentId },
-    { enabled: !!documentId },
-  );
-
-  /* Cada vez que la subscription emite, intentamos avanzar. */
-  useEffect(() => {
+  /* La subscription entrega updates por callback; avanzamos el high watermark. */
+  const handleNext = useCallback((data) => {
     if (data?.ingestionDocumentProgress) {
       updateProgress(data.ingestionDocumentProgress);
     }
-  }, [data, updateProgress]);
+  }, [updateProgress]);
+
+  const { error, isConnected } = useSubscription(
+    INGESTION_PROGRESS,
+    { documentId },
+    { enabled: !!documentId, onNext: handleNext },
+  );
 
   return {
     progress,
