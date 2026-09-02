@@ -4,6 +4,129 @@ import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useReviewDocument } from "../hooks/useIngest";
+import EntitySearch from "./EntitySearch";
+import {
+  searchTeams,
+  searchReferees,
+  searchFederations,
+  createTeam,
+} from "../api/ingestApi";
+
+/* ─── Modelo declarativo de referencias por tipo de documento ────────────── */
+/*
+ * Cada referencia mapea un campo de texto del OCR a un UUID que el backend
+ * espera en resolvedReferences. `required` bloquea el approve hasta resolverla.
+ * `kind: "team"` activa el sub-flujo de federación al crear.
+ */
+const DOCUMENT_REQUIREMENTS = {
+  PLAYER_CV: {
+    references: [
+      { key: "currentClubId", label: "Current Club", kind: "team", source: "currentClub", required: true },
+    ],
+  },
+  SQUAD_LIST: {
+    references: [
+      { key: "teamId", label: "Team", kind: "team", source: "teamName", required: true },
+    ],
+  },
+  MATCH_SHEET: {
+    references: [
+      { key: "homeTeamId", label: "Home Team", kind: "team", source: "homeTeam", required: true },
+      { key: "awayTeamId", label: "Away Team", kind: "team", source: "awayTeam", required: true },
+      { key: "refereeId", label: "Referee", kind: "referee", source: "referee", required: false },
+    ],
+  },
+};
+
+const SEARCH_FN_BY_KIND = {
+  team: searchTeams,
+  referee: searchReferees,
+};
+
+/* ─── Normalización de extractedData ─────────────────────────────────────── */
+/*
+ * El OCR/LLM devuelve PLAYER_CV con los achievements como claves numéricas
+ * top-level ("0","1"...) y el histórico de clubes como `transfers`. La UI
+ * trabaja con arrays nombrados (`achievements`, `careerHistory`). Normalizamos
+ * al cargar y revertimos al aprobar para no alterar la forma que espera el backend.
+ */
+function normalizeExtracted(raw, documentType) {
+  if (documentType !== "PLAYER_CV") return { ...raw };
+
+  const named = {};
+  const numericAchievements = [];
+  for (const [key, value] of Object.entries(raw)) {
+    if (/^\d+$/.test(key)) {
+      numericAchievements.push(value); // { club, year, title }
+    } else {
+      named[key] = value;
+    }
+  }
+
+  return {
+    ...named,
+    careerHistory: raw.transfers ?? raw.careerHistory ?? [],
+    internationalCaps: raw.internationalCaps ?? [],
+    achievements: raw.achievements ?? numericAchievements,
+  };
+}
+
+/** Revierte la normalización antes de enviar correctedData al backend. */
+function denormalizeExtracted(data, documentType) {
+  if (documentType !== "PLAYER_CV") return data;
+
+  const { careerHistory, achievements, ...rest } = data;
+  const out = { ...rest };
+
+  /* careerHistory → transfers (nombre original del backend). */
+  out.transfers = careerHistory ?? [];
+
+  /* achievements → claves numéricas top-level "0","1"... */
+  (achievements ?? []).forEach((ach, i) => {
+    out[String(i)] = ach;
+  });
+
+  return out;
+}
+
+/* ─── Recolección de equipos para teamMap (PLAYER_CV) ────────────────────── */
+/*
+ * Los caps y achievements referencian equipos por UUID (FK). Recolectamos los
+ * nombres únicos que aparecen y marcamos su obligatoriedad:
+ *  - internationalCaps[].team (selección del jugador) → REQUERIDO (si no se
+ *    resuelve, el backend descarta ese cap)
+ *  - internationalCaps[].opponent (rival) → opcional
+ *  - achievements[].club → opcional
+ * Devuelve [{ name, required }] deduplicado (case-insensitive, se conserva la
+ * primera grafía vista).
+ */
+function collectTeamNames(data) {
+  const byKey = new Map(); // lowercased name → { name, required }
+
+  const add = (raw, required) => {
+    const name = String(raw ?? "").trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    const prev = byKey.get(key);
+    if (prev) {
+      if (required && !prev.required) prev.required = true;
+    } else {
+      byKey.set(key, { name, required });
+    }
+  };
+
+  (data.internationalCaps ?? []).forEach((cap) => {
+    add(cap.team, true);      // selección → requerida
+    add(cap.opponent, false); // rival → opcional
+  });
+  (data.achievements ?? []).forEach((ach) => add(ach.club, false));
+
+  /* Requeridos primero, luego alfabético. */
+  return [...byKey.values()].sort((a, b) => {
+    if (a.required !== b.required) return a.required ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+}
 
 /* ─── Shared components ──────────────────────────────────────────────────── */
 
@@ -86,6 +209,56 @@ const JsonEditor = ({ value, onChange }) => (
 );
 JsonEditor.propTypes = { value: PropTypes.string.isRequired, onChange: PropTypes.func.isRequired };
 
+/**
+ * Imagen del documento con fallback. Las URLs de S3/CloudFront pueden requerir
+ * firma; si fallan, mostramos un placeholder con enlace en vez de un ícono roto.
+ */
+const DocImage = ({ url, index }) => {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <div
+        className="rounded border w-full max-w-xs p-3 text-xs flex flex-col gap-1"
+        style={{ borderColor: "var(--border)", background: "var(--card2)", color: "var(--text3)" }}
+      >
+        <span>Image {index + 1} unavailable (access denied)</span>
+        <a href={url} target="_blank" rel="noreferrer" className="underline" style={{ color: "var(--blue, #3b82f6)" }}>
+          Open in new tab
+        </a>
+      </div>
+    );
+  }
+  return (
+    <img
+      src={url}
+      alt={`Photo ${index + 1}`}
+      className="rounded border w-full max-w-xs"
+      style={{ borderColor: "var(--border)" }}
+      onError={() => setFailed(true)}
+    />
+  );
+};
+DocImage.propTypes = { url: PropTypes.string.isRequired, index: PropTypes.number.isRequired };
+
+/** Galería de imágenes del documento con fallback y estado vacío. */
+const DocImageGallery = ({ imageUrls }) => {
+  if (!imageUrls || imageUrls.length === 0) {
+    return (
+      <div className="p-4 rounded text-xs" style={{ background: "var(--card2)", color: "var(--text3)" }}>
+        No photos available
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      {imageUrls.map((url, i) => (
+        <DocImage key={i} url={url} index={i} />
+      ))}
+    </div>
+  );
+};
+DocImageGallery.propTypes = { imageUrls: PropTypes.array };
+
 /* ─── PLAYER_CV Review ───────────────────────────────────────────────────── */
 
 const PLAYER_PROFILE_FIELDS = [
@@ -167,17 +340,7 @@ const PlayerCvReview = ({ data, onChange, imageUrls }) => {
       {tab === "profile" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Images */}
-          <div>
-            {imageUrls.length > 0 ? (
-              <div className="flex flex-col gap-2">
-                {imageUrls.map((url, i) => (
-                  <img key={i} src={url} alt={`Photo ${i + 1}`} className="rounded border w-full max-w-xs" style={{ borderColor: "var(--border)" }} />
-                ))}
-              </div>
-            ) : (
-              <div className="p-4 rounded text-xs" style={{ background: "var(--card2)", color: "var(--text3)" }}>No photos available</div>
-            )}
-          </div>
+          <DocImageGallery imageUrls={imageUrls} />
           {/* Form */}
           <DynamicForm fields={PLAYER_PROFILE_FIELDS} values={data} onChange={updateField} />
         </div>
@@ -333,17 +496,7 @@ const CoachProfileReview = ({ data, onChange, imageUrls }) => {
 
       {tab === "profile" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div>
-            {imageUrls.length > 0 ? (
-              <div className="flex flex-col gap-2">
-                {imageUrls.map((url, i) => (
-                  <img key={i} src={url} alt={`Photo ${i + 1}`} className="rounded border w-full max-w-xs" style={{ borderColor: "var(--border)" }} />
-                ))}
-              </div>
-            ) : (
-              <div className="p-4 rounded text-xs" style={{ background: "var(--card2)", color: "var(--text3)" }}>No photos available</div>
-            )}
-          </div>
+          <DocImageGallery imageUrls={imageUrls} />
           <DynamicForm fields={COACH_PROFILE_FIELDS} values={data} onChange={updateField} />
         </div>
       )}
@@ -367,6 +520,140 @@ const REFEREE_FIELDS = [
   { key: "city", label: "City" },
 ];
 
+/* ─── Reference resolution ───────────────────────────────────────────────── */
+
+/**
+ * Sub-form de federación para crear un equipo. El backend exige federationId,
+ * así que al crear un team el admin debe resolver primero su federación
+ * (solo reuse — no se crean federaciones desde el review).
+ */
+const TeamCreateForm = ({ federation, onFederation }) => (
+  <div className="mt-2 pl-2 border-l-2" style={{ borderColor: "var(--border)" }}>
+    <p className="text-xs mb-1" style={{ color: "var(--text3)" }}>
+      New teams require a federation. Search and select an existing one:
+    </p>
+    <EntitySearch
+      label="Federation"
+      initialName=""
+      searchFn={searchFederations}
+      getLabel={(f) => f.name}
+      value={federation}
+      onResolved={onFederation}
+      required
+      allowCreate={false}
+    />
+    {!federation && (
+      <p className="text-xs mt-1" style={{ color: "var(--gold, #f59e0b)" }}>
+        Select a federation to be able to create this team.
+      </p>
+    )}
+  </div>
+);
+TeamCreateForm.propTypes = { federation: PropTypes.object, onFederation: PropTypes.func.isRequired };
+
+/**
+ * Renderiza el panel de resolución de referencias según DOCUMENT_REQUIREMENTS.
+ * `resolved` es un mapa { [refKey]: resolution|null }. Al crear un team, la
+ * resolución lleva además `fields.federation` con la federación elegida.
+ */
+const ReferenceResolver = ({ references, extracted, resolved, onResolve }) => {
+  const setFederationFor = (refKey, federation) => {
+    const current = resolved[refKey];
+    if (!current) return;
+    onResolve(refKey, { ...current, fields: { ...(current.fields ?? {}), federation } });
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      {references.map((ref) => {
+        const resolution = resolved[ref.key] ?? null;
+        const isTeamCreate = ref.kind === "team" && resolution?.action === "create";
+
+        return (
+          <EntitySearch
+            key={ref.key}
+            label={ref.label}
+            initialName={extracted?.[ref.source] ?? ""}
+            searchFn={SEARCH_FN_BY_KIND[ref.kind]}
+            value={resolution}
+            required={ref.required}
+            allowCreate={ref.kind === "team"}
+            onResolved={(r) => onResolve(ref.key, r)}
+            createForm={
+              isTeamCreate ? (
+                <TeamCreateForm
+                  federation={resolution?.fields?.federation ?? null}
+                  onFederation={(fed) => setFederationFor(ref.key, fed)}
+                />
+              ) : null
+            }
+          />
+        );
+      })}
+    </div>
+  );
+};
+ReferenceResolver.propTypes = {
+  references: PropTypes.array.isRequired,
+  extracted: PropTypes.object.isRequired,
+  resolved: PropTypes.object.isRequired,
+  onResolve: PropTypes.func.isRequired,
+};
+
+/**
+ * Resuelve la lista consolidada de equipos que aparecen en caps/achievements.
+ * Cada nombre único se resuelve una sola vez (reuse o create con federación).
+ * `teamResolved` es un mapa { [lowerName]: resolution|null }.
+ */
+const TeamMapResolver = ({ teamNames, teamResolved, onResolve }) => {
+  const setFederationFor = (key, federation) => {
+    const current = teamResolved[key];
+    if (!current) return;
+    onResolve(key, { ...current, fields: { ...(current.fields ?? {}), federation } });
+  };
+
+  if (teamNames.length === 0) return null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-xs" style={{ color: "var(--text3)" }}>
+        These teams appear in caps &amp; achievements. National teams (marked required)
+        must be resolved or their caps will be dropped. Rivals and achievement clubs are optional.
+      </p>
+      {teamNames.map(({ name, required }) => {
+        const key = name.toLowerCase();
+        const resolution = teamResolved[key] ?? null;
+        const isCreate = resolution?.action === "create";
+        return (
+          <EntitySearch
+            key={key}
+            label={`${name}${required ? " (national team)" : ""}`}
+            initialName={name}
+            searchFn={searchTeams}
+            value={resolution}
+            required={required}
+            allowCreate
+            onResolved={(r) => onResolve(key, r)}
+            createForm={
+              isCreate ? (
+                <TeamCreateForm
+                  federation={resolution?.fields?.federation ?? null}
+                  onFederation={(fed) => setFederationFor(key, fed)}
+                />
+              ) : null
+            }
+          />
+        );
+      })}
+    </div>
+  );
+};
+TeamMapResolver.propTypes = {
+  teamNames: PropTypes.array.isRequired,
+  teamResolved: PropTypes.object.isRequired,
+  onResolve: PropTypes.func.isRequired,
+};
+
 /* ─── ReviewPanel ────────────────────────────────────────────────────────── */
 
 /**
@@ -379,25 +666,145 @@ const ReviewPanel = ({ document, onComplete }) => {
 
   const extracted = useMemo(() => {
     if (!document.extractedData) return {};
-    return typeof document.extractedData === "string"
+    const raw = typeof document.extractedData === "string"
       ? JSON.parse(document.extractedData)
       : document.extractedData;
-  }, [document.extractedData]);
+    return normalizeExtracted(raw, document.documentType);
+  }, [document.extractedData, document.documentType]);
 
   const [formData, setFormData] = useState(extracted);
   const [jsonText, setJsonText] = useState(() => JSON.stringify(extracted, null, 2));
   const [notes, setNotes] = useState("");
+  const [resolved, setResolved] = useState({}); // { [refKey]: resolution|null }
+  const [teamResolved, setTeamResolved] = useState({}); // { [lowerName]: resolution|null }
+  const [resolveError, setResolveError] = useState(null);
 
   const imageUrls = extracted?.imageUrls ?? [];
 
+  /* Referencias declaradas para este tipo de documento. */
+  const references = DOCUMENT_REQUIREMENTS[document.documentType]?.references ?? [];
+
+  /* Equipos únicos de caps/achievements (solo PLAYER_CV) para el teamMap. */
+  const teamNames = useMemo(
+    () => (document.documentType === "PLAYER_CV" ? collectTeamNames(formData) : []),
+    [document.documentType, formData],
+  );
+
+  const handleResolve = (refKey, resolution) => {
+    setResolved((prev) => ({ ...prev, [refKey]: resolution }));
+  };
+
+  const handleTeamResolve = (key, resolution) => {
+    setTeamResolved((prev) => ({ ...prev, [key]: resolution }));
+  };
+
+  /** Un team del teamMap está listo si es reuse con id, o create con federación. */
+  const isTeamReady = (key) => {
+    const r = teamResolved[key];
+    if (!r) return false;
+    if (r.action === "reuse") return !!r.id;
+    if (r.action === "create") return !!r.fields?.federation?.id;
+    return false;
+  };
+
+  /* Selecciones nacionales (required) sin resolver → bloquean approve. */
+  const missingTeams = teamNames.filter((tn) => tn.required && !isTeamReady(tn.name.toLowerCase()));
+
+  /**
+   * Una referencia está "lista" si:
+   *  - es reuse con id, o
+   *  - es create y (si es team) tiene federación elegida.
+   */
+  const isRefReady = (ref) => {
+    const r = resolved[ref.key];
+    if (!ref.required) return true; // opcionales nunca bloquean
+    if (!r) return false;
+    if (r.action === "reuse") return !!r.id;
+    if (r.action === "create") {
+      if (ref.kind === "team") return !!r.fields?.federation?.id;
+      return true;
+    }
+    return false;
+  };
+
+  const missingRefs = references.filter((ref) => ref.required && !isRefReady(ref));
+  const canApprove = missingRefs.length === 0 && missingTeams.length === 0;
+
+  /**
+   * Materializa las entidades marcadas como "create" y construye el mapa final
+   * de resolvedReferences (refKey → UUID). Los reuse pasan directo.
+   */
+  /** Resuelve una entrada (reuse/create) a un UUID de team, o null. */
+  const materializeTeam = async (r, name) => {
+    if (!r) return null;
+    if (r.action === "reuse" && r.id) return r.id;
+    if (r.action === "create") {
+      const federationId = r.fields?.federation?.id;
+      if (!federationId) return null;
+      const isNationalTeam = !!r.fields?.isNationalTeam;
+      const created = await createTeam({ name: r.name ?? name, federationId, isNationalTeam });
+      return created?.id ?? null;
+    }
+    return null;
+  };
+
+  const buildResolvedReferences = async () => {
+    const out = {};
+
+    /* Referencias singulares (currentClubId, etc.). */
+    for (const ref of references) {
+      const r = resolved[ref.key];
+      if (!r) continue;
+      if (ref.kind === "team") {
+        const id = await materializeTeam(r, extracted?.[ref.source]);
+        if (id) out[ref.key] = id;
+      } else if (r.action === "reuse" && r.id) {
+        out[ref.key] = r.id; // referee reuse-only
+      }
+    }
+
+    /* teamMap: nombre (tal cual en el cap) → UUID. */
+    if (teamNames.length > 0) {
+      const teamMap = {};
+      for (const { name } of teamNames) {
+        const key = name.toLowerCase();
+        const id = await materializeTeam(teamResolved[key], name);
+        if (id) teamMap[name] = id;
+      }
+      if (Object.keys(teamMap).length > 0) {
+        out.teamMap = JSON.stringify(teamMap);
+      }
+    }
+
+    return out;
+  };
+
   const handleApprove = async () => {
-    await review.mutateAsync({ documentId: document.id, decision: "APPROVED", notes });
-    onComplete?.();
+    setResolveError(null);
+    if (!canApprove) return;
+    try {
+      const resolvedReferences = await buildResolvedReferences();
+      await review.mutateAsync({
+        documentId: document.id,
+        decision: "APPROVED",
+        notes,
+        correctedData: denormalizeExtracted(formData, document.documentType),
+        resolvedReferences,
+      });
+      onComplete?.();
+    } catch (e) {
+      setResolveError(e.message || "Failed to resolve references or approve.");
+    }
   };
 
   const handleReject = async () => {
-    await review.mutateAsync({ documentId: document.id, decision: "REJECTED", notes });
-    onComplete?.();
+    setResolveError(null);
+    try {
+      await review.mutateAsync({ documentId: document.id, decision: "REJECTED", notes });
+      onComplete?.();
+    } catch (e) {
+      setResolveError(e.message || "Failed to reject.");
+    }
   };
 
   /* Render the type-specific review UI. */
@@ -435,6 +842,52 @@ const ReviewPanel = ({ document, onComplete }) => {
         {/* Type-specific review */}
         {renderTypeReview()}
 
+        {/* Reference resolution */}
+        {references.length > 0 && (
+          <div className="mt-6 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
+            <div className="flex items-center gap-2 mb-3">
+              <h4 className="text-sm font-semibold" style={{ color: "var(--text1)" }}>
+                {t("ingest.references", "Resolve References")}
+              </h4>
+              {missingRefs.length > 0 ? (
+                <Badge variant="gold">{missingRefs.length} required pending</Badge>
+              ) : (
+                <Badge variant="green">All required resolved</Badge>
+              )}
+            </div>
+            <p className="text-xs mb-4" style={{ color: "var(--text3)" }}>
+              {t("ingest.referencesHint", "Link each entity to an existing record, or create a new one. Required references must be resolved before approving.")}
+            </p>
+            <ReferenceResolver
+              references={references}
+              extracted={extracted}
+              resolved={resolved}
+              onResolve={handleResolve}
+            />
+          </div>
+        )}
+
+        {/* Team map — equipos en caps & achievements (PLAYER_CV) */}
+        {teamNames.length > 0 && (
+          <div className="mt-6 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
+            <div className="flex items-center gap-2 mb-3">
+              <h4 className="text-sm font-semibold" style={{ color: "var(--text1)" }}>
+                {t("ingest.teamMap", "Teams in Caps & Achievements")}
+              </h4>
+              {missingTeams.length > 0 ? (
+                <Badge variant="gold">{missingTeams.length} national team(s) pending</Badge>
+              ) : (
+                <Badge variant="green">All required resolved</Badge>
+              )}
+            </div>
+            <TeamMapResolver
+              teamNames={teamNames}
+              teamResolved={teamResolved}
+              onResolve={handleTeamResolve}
+            />
+          </div>
+        )}
+
         {/* OCR raw text (collapsible, for reference) */}
         {document.ocrRawText && (
           <details className="mt-4">
@@ -459,9 +912,26 @@ const ReviewPanel = ({ document, onComplete }) => {
           />
         </div>
 
+        {/* Blocking hint when required refs/teams are missing */}
+        {!canApprove && (
+          <div className="mt-4 p-2 rounded text-xs" style={{ background: "rgba(245,158,11,.1)", border: "1px solid rgba(245,158,11,.3)", color: "var(--text2)" }}>
+            Resolve before approving:{" "}
+            {[
+              ...missingRefs.map((r) => r.label),
+              ...missingTeams.map((tn) => `${tn.name} (national team)`),
+            ].join(", ")}.
+          </div>
+        )}
+
         {/* Actions */}
         <div className="flex gap-3 mt-4">
-          <button type="button" className="dash-btn dash-btn-g" onClick={handleApprove} disabled={review.isPending}>
+          <button
+            type="button"
+            className="dash-btn dash-btn-g"
+            onClick={handleApprove}
+            disabled={review.isPending || !canApprove}
+            title={!canApprove ? "Resolve required references first" : undefined}
+          >
             {review.isPending ? "…" : t("ingest.approve", "Approve")}
           </button>
           <button type="button" className="dash-btn" style={{ background: "var(--red)", color: "#fff" }} onClick={handleReject} disabled={review.isPending}>
@@ -469,9 +939,9 @@ const ReviewPanel = ({ document, onComplete }) => {
           </button>
         </div>
 
-        {review.error && (
+        {(review.error || resolveError) && (
           <div className="mt-3">
-            <Badge variant="red">Error: {review.error.message}</Badge>
+            <Badge variant="red">Error: {resolveError || review.error?.message}</Badge>
           </div>
         )}
       </CardBody>
