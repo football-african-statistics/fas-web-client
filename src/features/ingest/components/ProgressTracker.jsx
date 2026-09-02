@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
@@ -57,14 +58,22 @@ StepIcon.propTypes = { state: PropTypes.oneOf(["completed", "active", "pending"]
  * ProgressTracker — stepper vertical con estados del pipeline de ingesta.
  * Se conecta por subscription al documentId para actualizaciones en tiempo real.
  */
-const ProgressTracker = ({ documentId }) => {
+const ProgressTracker = ({ documentId, onStatusChange }) => {
   const { t } = useTranslation();
   const { progress, error, isConnected } = useDocumentProgress(documentId);
 
   const currentStatus = progress?.status ?? "UPLOADED";
-  const isFailed = currentStatus === "FAILED" || currentStatus === "POOR_QUALITY";
-  const isPartialError = currentStatus === "EXTRACTED";
+  const isFailed = currentStatus === "POOR_QUALITY";
   const isComplete = currentStatus === "APPROVED" || currentStatus === "REJECTED";
+
+  /* Notifica al padre cada vez que el status normalizado cambia. */
+  const lastNotified = useRef(null);
+  useEffect(() => {
+    if (progress?.status && progress.status !== lastNotified.current) {
+      lastNotified.current = progress.status;
+      onStatusChange?.(progress.status);
+    }
+  }, [progress?.status, onStatusChange]);
 
   /* Find active index — use STATUS_ORDER for statuses that may skip steps. */
   const currentOrder = STATUS_ORDER[currentStatus] ?? 0;
@@ -148,16 +157,6 @@ const ProgressTracker = ({ documentId }) => {
           </div>
         )}
 
-        {/* Partial error — OCR ok but LLM failed */}
-        {isPartialError && (
-          <div className="mt-4 p-3 rounded-md" style={{ background: "rgba(245,158,11,.1)", border: "1px solid rgba(245,158,11,.4)" }}>
-            <Badge variant="gold">Partial Extraction</Badge>
-            <p className="mt-1 text-xs" style={{ color: "var(--text2)" }}>
-              {t("ingest.partialError", "OCR completed but data extraction failed. Raw text is available.")}
-            </p>
-          </div>
-        )}
-
         {/* Connection error (no data yet) */}
         {error && !progress && (
           <div className="mt-4 p-3 rounded-md" style={{ background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)" }}>
@@ -169,6 +168,9 @@ const ProgressTracker = ({ documentId }) => {
   );
 };
 
-ProgressTracker.propTypes = { documentId: PropTypes.string.isRequired };
+ProgressTracker.propTypes = {
+  documentId: PropTypes.string.isRequired,
+  onStatusChange: PropTypes.func,
+};
 
 export default ProgressTracker;

@@ -4,6 +4,7 @@ import DocumentUpload from "../components/DocumentUpload";
 import DocumentList from "../components/DocumentList";
 import ProgressTracker from "../components/ProgressTracker";
 import ReviewPanel from "../components/ReviewPanel";
+import { fetchDocument } from "../api/ingestApi";
 
 /**
  * Página contenedora del módulo de ingesta OCR.
@@ -32,6 +33,24 @@ const IngestPage = () => {
     setSelectedDoc(null);
   }, []);
 
+  /**
+   * El ProgressTracker reporta cambios de status en vivo. Cuando el doc llega a
+   * un estado terminal (REVIEW / APPROVED / REJECTED / POOR_QUALITY), recargamos
+   * el documento completo (con extractedData) para poder abrir el ReviewPanel.
+   */
+  const handleStatusChange = useCallback(async (status) => {
+    if (!["REVIEW", "APPROVED", "REJECTED", "POOR_QUALITY"].includes(status)) return;
+    setSelectedDoc((prev) => {
+      if (!prev?.id) return prev;
+      /* Refetch en segundo plano para traer extractedData completo. */
+      fetchDocument(prev.id)
+        .then((fresh) => { if (fresh) setSelectedDoc(fresh); })
+        .catch(() => { /* el usuario puede refrescar manualmente */ });
+      /* Actualización optimista del status mientras llega el refetch. */
+      return { ...prev, status };
+    });
+  }, []);
+
   const showTracker = selectedDoc && PROCESSING_STATES.includes(selectedDoc.status);
   const showReview = selectedDoc && selectedDoc.status === "REVIEW";
 
@@ -45,7 +64,7 @@ const IngestPage = () => {
       <DocumentUpload onDocumentCreated={handleDocumentCreated} />
 
       {/* Panel contextual */}
-      {showTracker && <ProgressTracker documentId={selectedDoc.id} />}
+      {showTracker && <ProgressTracker documentId={selectedDoc.id} onStatusChange={handleStatusChange} />}
       {showReview && <ReviewPanel document={selectedDoc} onComplete={handleReviewComplete} />}
 
       {/* Lista de documentos */}
