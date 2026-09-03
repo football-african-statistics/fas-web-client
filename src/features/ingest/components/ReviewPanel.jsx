@@ -24,11 +24,6 @@ const DOCUMENT_REQUIREMENTS = {
       { key: "currentClubId", label: "Current Club", kind: "team", source: "currentClub", required: true },
     ],
   },
-  SQUAD_LIST: {
-    references: [
-      { key: "teamId", label: "Team", kind: "team", source: "teamName", required: true },
-    ],
-  },
   MATCH_SHEET: {
     references: [
       { key: "homeTeamId", label: "Home Team", kind: "team", source: "homeTeam", required: true },
@@ -37,6 +32,30 @@ const DOCUMENT_REQUIREMENTS = {
     ],
   },
 };
+
+/**
+ * Devuelve la lista de referencias a resolver para un documento.
+ * Estático para PLAYER_CV/MATCH_SHEET; dinámico para SQUAD_LIST porque su
+ * extractedData puede venir con uno o dos equipos:
+ *  - un equipo:  { teamName, players }        → teamId
+ *  - dos equipos:{ homeTeam:{teamName}, awayTeam:{teamName} } → homeTeamId + awayTeamId
+ */
+function resolveReferences(documentType, data) {
+  if (documentType === "SQUAD_LIST") {
+    if (data?.homeTeam || data?.awayTeam) {
+      return [
+        { key: "homeTeamId", label: "Home Team", kind: "team", initialName: data?.homeTeam?.teamName ?? "", required: true },
+        { key: "awayTeamId", label: "Away Team", kind: "team", initialName: data?.awayTeam?.teamName ?? "", required: true },
+      ];
+    }
+    return [
+      { key: "teamId", label: "Team", kind: "team", initialName: data?.teamName ?? "", required: true },
+    ];
+  }
+  const refs = DOCUMENT_REQUIREMENTS[documentType]?.references ?? [];
+  /* Resolver initialName desde `source` para los tipos estáticos. */
+  return refs.map((r) => ({ ...r, initialName: r.initialName ?? data?.[r.source] ?? "" }));
+}
 
 const SEARCH_FN_BY_KIND = {
   team: searchTeams,
@@ -71,21 +90,40 @@ function normalizeExtracted(raw, documentType) {
   };
 }
 
-/** Revierte la normalización antes de enviar correctedData al backend. */
+/**
+ * Prepara el correctedData antes de enviarlo al backend.
+ * El backend espera `achievements` como ARRAY (no claves numéricas), `transfers`
+ * como array, e IGNORA las imageUrls (presigned efímeras — no persistir).
+ */
 function denormalizeExtracted(data, documentType) {
-  if (documentType !== "PLAYER_CV") return data;
+  if (documentType !== "PLAYER_CV") return stripEphemeralImages(data);
 
   const { careerHistory, achievements, ...rest } = data;
-  const out = { ...rest };
 
-  /* careerHistory → transfers (nombre original del backend). */
-  out.transfers = careerHistory ?? [];
+  /* Descartar imageUrls (efímeras) y cualquier clave numérica residual. */
+  const cleaned = {};
+  for (const [key, value] of Object.entries(rest)) {
+    if (key === "imageUrls") continue;
+    if (/^\d+$/.test(key)) continue;
+    cleaned[key] = value;
+  }
 
-  /* achievements → claves numéricas top-level "0","1"... */
-  (achievements ?? []).forEach((ach, i) => {
-    out[String(i)] = ach;
-  });
+  return {
+    ...cleaned,
+    transfers: careerHistory ?? [],
+    internationalCaps: data.internationalCaps ?? [],
+    achievements: achievements ?? [], // array, no claves numéricas
+  };
+}
 
+/** Quita imageUrls efímeras de cualquier correctedData (tipos no PLAYER_CV). */
+function stripEphemeralImages(data) {
+  if (!data || typeof data !== "object") return data;
+  const out = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (key === "imageUrls") continue;
+    out[key] = value;
+  }
   return out;
 }
 
@@ -213,8 +251,9 @@ JsonEditor.propTypes = { value: PropTypes.string.isRequired, onChange: PropTypes
  * Imagen del documento con fallback. Las URLs de S3/CloudFront pueden requerir
  * firma; si fallan, mostramos un placeholder con enlace en vez de un ícono roto.
  */
-const DocImage = ({ url, index }) => {
+const DocImage = ({ url, index, selectable, selected, onSelect }) => {
   const [failed, setFailed] = useState(false);
+
   if (failed) {
     return (
       <div
@@ -228,20 +267,41 @@ const DocImage = ({ url, index }) => {
       </div>
     );
   }
+
   return (
-    <img
-      src={url}
-      alt={`Photo ${index + 1}`}
-      className="rounded border w-full max-w-xs"
-      style={{ borderColor: "var(--border)" }}
-      onError={() => setFailed(true)}
-    />
+    <div className="max-w-xs">
+      <img
+        src={url}
+        alt={`Photo ${index + 1}`}
+        className="rounded border w-full"
+        style={{ borderColor: selected ? "var(--green)" : "var(--border)", borderWidth: selected ? 2 : 1 }}
+        onError={() => setFailed(true)}
+      />
+      {selectable && (
+        <button
+          type="button"
+          className={`dash-btn text-xs mt-1 w-full ${selected ? "dash-btn-g" : "dash-btn-o"}`}
+          onClick={onSelect}
+        >
+          {selected ? "✓ Profile photo" : "Use as profile photo"}
+        </button>
+      )}
+    </div>
   );
 };
-DocImage.propTypes = { url: PropTypes.string.isRequired, index: PropTypes.number.isRequired };
+DocImage.propTypes = {
+  url: PropTypes.string.isRequired,
+  index: PropTypes.number.isRequired,
+  selectable: PropTypes.bool,
+  selected: PropTypes.bool,
+  onSelect: PropTypes.func,
+};
 
-/** Galería de imágenes del documento con fallback y estado vacío. */
-const DocImageGallery = ({ imageUrls }) => {
+/**
+ * Galería de imágenes del documento. Si se pasan `imageKeys` + `onSelectProfile`,
+ * cada imagen puede elegirse como foto de perfil (profileImageKey).
+ */
+const DocImageGallery = ({ imageUrls, imageKeys, profileImageKey, onSelectProfile }) => {
   if (!imageUrls || imageUrls.length === 0) {
     return (
       <div className="p-4 rounded text-xs" style={{ background: "var(--card2)", color: "var(--text3)" }}>
@@ -249,15 +309,31 @@ const DocImageGallery = ({ imageUrls }) => {
       </div>
     );
   }
+  const selectable = typeof onSelectProfile === "function" && Array.isArray(imageKeys);
   return (
-    <div className="flex flex-col gap-2">
-      {imageUrls.map((url, i) => (
-        <DocImage key={i} url={url} index={i} />
-      ))}
+    <div className="flex flex-col gap-3">
+      {imageUrls.map((url, i) => {
+        const key = imageKeys?.[i];
+        return (
+          <DocImage
+            key={key ?? i}
+            url={url}
+            index={i}
+            selectable={selectable && !!key}
+            selected={selectable && key === profileImageKey}
+            onSelect={() => onSelectProfile(key)}
+          />
+        );
+      })}
     </div>
   );
 };
-DocImageGallery.propTypes = { imageUrls: PropTypes.array };
+DocImageGallery.propTypes = {
+  imageUrls: PropTypes.array,
+  imageKeys: PropTypes.array,
+  profileImageKey: PropTypes.string,
+  onSelectProfile: PropTypes.func,
+};
 
 /* ─── PLAYER_CV Review ───────────────────────────────────────────────────── */
 
@@ -267,6 +343,7 @@ const PLAYER_PROFILE_FIELDS = [
   { key: "dateOfBirth", label: "Date of Birth", type: "date" },
   { key: "nationality", label: "Nationality" },
   { key: "position", label: "Position" },
+  { key: "shirtNumber", label: "Shirt Number", type: "number" },
   { key: "heightCm", label: "Height (cm)", type: "number" },
   { key: "weightKg", label: "Weight (kg)", type: "number" },
   { key: "preferredFoot", label: "Preferred Foot" },
@@ -296,6 +373,124 @@ const ACHIEVEMENTS_COLUMNS = [
   { key: "year", label: "Year", type: "number" },
   { key: "club", label: "Club" },
 ];
+
+/* ─── Player attributes ──────────────────────────────────────────────────── */
+
+const ATTRIBUTE_CATEGORIES = [
+  { key: "TECHNICAL", label: "Technical", scored: true },
+  { key: "FITNESS", label: "Fitness", scored: false },
+  { key: "PSYCHE", label: "Psyche", scored: false },
+  { key: "QUALITY", label: "Quality", scored: false },
+];
+
+/** Deriva un code UPPER_SNAKE_CASE desde el displayName. */
+const toCode = (name) => String(name ?? "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+
+/** Convierte un code UPPER_SNAKE_CASE en un label legible ("FREE_KICKS" → "Free Kicks"). */
+const prettifyCode = (code) => {
+  if (!code) return "";
+  return String(code)
+    .toLowerCase()
+    .split("_")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+};
+
+/**
+ * Editor de atributos del jugador, agrupados por categoría.
+ * - TECHNICAL: displayName + input numérico (scoreValue 0–100).
+ * - FITNESS/PSYCHE/QUALITY: chips de presencia (sin puntaje).
+ * `attributes` es un array [{ code, displayName, category, scoreValue }].
+ */
+const AttributesEditor = ({ attributes, onChange }) => {
+  /* Normaliza el label: el backend puede usar displayName, name o solo code. */
+  const labelOf = (a) => a.displayName ?? a.name ?? prettifyCode(a.code) ?? "";
+
+  const list = (attributes ?? []).map((a) => ({ ...a, displayName: labelOf(a) }));
+
+  const updateItem = (idx, patch) => {
+    const arr = [...list];
+    arr[idx] = { ...arr[idx], ...patch };
+    onChange(arr);
+  };
+  const removeItem = (idx) => onChange(list.filter((_, i) => i !== idx));
+  const addItem = (category) => {
+    const scored = category === "TECHNICAL";
+    onChange([...list, { code: "", displayName: "", category, scoreValue: scored ? 0 : null }]);
+  };
+
+  const byCategory = (cat) =>
+    list.map((a, i) => ({ a, i })).filter(({ a }) => a.category === cat);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {ATTRIBUTE_CATEGORIES.map(({ key, label, scored }) => {
+        const items = byCategory(key);
+        return (
+          <div key={key}>
+            <div className="flex items-center gap-2 mb-2">
+              <h4 className="text-sm font-semibold" style={{ color: "var(--text1)" }}>{label}</h4>
+              <button type="button" className="dash-btn dash-btn-o text-xs" onClick={() => addItem(key)}>+ Add</button>
+            </div>
+
+            {items.length === 0 && (
+              <p className="text-xs" style={{ color: "var(--text3)" }}>None.</p>
+            )}
+
+            {scored ? (
+              <div className="flex flex-col gap-2">
+                {items.map(({ a, i }) => (
+                  <div key={a.code || i} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      className="dash-input flex-1 text-xs"
+                      style={{ textAlign: "left" }}
+                      placeholder="Attribute name"
+                      value={a.displayName ?? ""}
+                      onChange={(e) => updateItem(i, { displayName: e.target.value, code: a.code || toCode(e.target.value) })}
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      className="dash-input text-xs"
+                      style={{ width: "5rem" }}
+                      placeholder="0-100"
+                      value={a.scoreValue ?? ""}
+                      onChange={(e) => updateItem(i, { scoreValue: e.target.value === "" ? null : Number(e.target.value) })}
+                    />
+                    <button type="button" className="text-xs" style={{ color: "var(--red)" }} onClick={() => removeItem(i)}>×</button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {items.map(({ a, i }) => (
+                  <div
+                    key={i}
+                    className="flex items-center gap-1 px-2 py-1 rounded text-xs"
+                    style={{ background: "var(--card2)", border: "1px solid var(--border)" }}
+                  >
+                    <input
+                      className="bg-transparent outline-none text-xs"
+                      style={{ color: "var(--text1)", width: `${Math.max(6, (a.displayName?.length ?? 8))}ch` }}
+                      placeholder="name"
+                      value={a.displayName ?? ""}
+                      onChange={(e) => updateItem(i, { displayName: e.target.value, code: a.code || toCode(e.target.value) })}
+                    />
+                    <button type="button" className="font-bold" style={{ color: "var(--red)" }} onClick={() => removeItem(i)}>×</button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+AttributesEditor.propTypes = { attributes: PropTypes.array, onChange: PropTypes.func.isRequired };
 
 const PlayerCvReview = ({ data, onChange, imageUrls }) => {
   const [tab, setTab] = useState("profile");
@@ -332,6 +527,7 @@ const PlayerCvReview = ({ data, onChange, imageUrls }) => {
           { key: "profile", label: "Profile" },
           { key: "career", label: "Career History" },
           { key: "international", label: "International & Achievements" },
+          { key: "attributes", label: "Attributes" },
         ]}
         active={tab}
         onSelect={setTab}
@@ -339,8 +535,18 @@ const PlayerCvReview = ({ data, onChange, imageUrls }) => {
 
       {tab === "profile" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Images */}
-          <DocImageGallery imageUrls={imageUrls} />
+          {/* Images — con selector de foto de perfil */}
+          <div>
+            <p className="text-xs mb-2" style={{ color: "var(--text3)" }}>
+              Select one image as the player&apos;s profile photo.
+            </p>
+            <DocImageGallery
+              imageUrls={imageUrls}
+              imageKeys={data.imageKeys}
+              profileImageKey={data.profileImageKey}
+              onSelectProfile={(key) => onChange({ ...data, profileImageKey: key })}
+            />
+          </div>
           {/* Form */}
           <DynamicForm fields={PLAYER_PROFILE_FIELDS} values={data} onChange={updateField} />
         </div>
@@ -367,6 +573,13 @@ const PlayerCvReview = ({ data, onChange, imageUrls }) => {
             <EditableTable columns={ACHIEVEMENTS_COLUMNS} rows={data.achievements ?? []} onChange={updateAch} onAdd={addAch} onRemove={removeAch} />
           </div>
         </div>
+      )}
+
+      {tab === "attributes" && (
+        <AttributesEditor
+          attributes={data.attributes ?? []}
+          onChange={(attributes) => onChange({ ...data, attributes })}
+        />
       )}
     </div>
   );
@@ -520,6 +733,87 @@ const REFEREE_FIELDS = [
   { key: "city", label: "City" },
 ];
 
+/* ─── SQUAD_LIST Review ──────────────────────────────────────────────────── */
+
+const SQUAD_PLAYER_COLUMNS = [
+  { key: "shirtNumber", label: "#", type: "number" },
+  { key: "name", label: "Player Name" },
+  { key: "role", label: "Role" },
+];
+
+/** Tabla editable de jugadores para un equipo del squad. */
+const SquadTeamPlayers = ({ title, coach, players, onChangePlayers, onChangeCoach }) => {
+  const updateRow = (idx, key, val) => {
+    const arr = [...(players ?? [])];
+    arr[idx] = { ...arr[idx], [key]: val };
+    onChangePlayers(arr);
+  };
+  const addRow = () => onChangePlayers([...(players ?? []), {}]);
+  const removeRow = (idx) => onChangePlayers((players ?? []).filter((_, i) => i !== idx));
+
+  return (
+    <div>
+      {title && <h4 className="text-sm font-semibold mb-2" style={{ color: "var(--text1)" }}>{title}</h4>}
+      {onChangeCoach && (
+        <div className="mb-3">
+          <label className="block text-xs mb-1" style={{ color: "var(--text3)" }}>Coach</label>
+          <input className="dash-input w-full max-w-xs" value={coach ?? ""} onChange={(e) => onChangeCoach(e.target.value)} />
+        </div>
+      )}
+      <EditableTable columns={SQUAD_PLAYER_COLUMNS} rows={players ?? []} onChange={updateRow} onAdd={addRow} onRemove={removeRow} />
+    </div>
+  );
+};
+SquadTeamPlayers.propTypes = {
+  title: PropTypes.string,
+  coach: PropTypes.string,
+  players: PropTypes.array,
+  onChangePlayers: PropTypes.func.isRequired,
+  onChangeCoach: PropTypes.func,
+};
+
+/**
+ * Review de SQUAD_LIST. Soporta dos formas:
+ *  - un equipo:  { teamName, coach, players }
+ *  - dos equipos:{ homeTeam:{teamName,coach,players}, awayTeam:{...} }
+ */
+const SquadListReview = ({ data, onChange }) => {
+  const twoTeams = !!(data?.homeTeam || data?.awayTeam);
+
+  if (twoTeams) {
+    const updateSide = (side, patch) => onChange({ ...data, [side]: { ...(data[side] ?? {}), ...patch } });
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <SquadTeamPlayers
+          title={data.homeTeam?.teamName || "Home Team"}
+          coach={data.homeTeam?.coach}
+          players={data.homeTeam?.players}
+          onChangePlayers={(players) => updateSide("homeTeam", { players })}
+          onChangeCoach={(coach) => updateSide("homeTeam", { coach })}
+        />
+        <SquadTeamPlayers
+          title={data.awayTeam?.teamName || "Away Team"}
+          coach={data.awayTeam?.coach}
+          players={data.awayTeam?.players}
+          onChangePlayers={(players) => updateSide("awayTeam", { players })}
+          onChangeCoach={(coach) => updateSide("awayTeam", { coach })}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <SquadTeamPlayers
+      title={data.teamName || "Team"}
+      coach={data.coach}
+      players={data.players}
+      onChangePlayers={(players) => onChange({ ...data, players })}
+      onChangeCoach={(coach) => onChange({ ...data, coach })}
+    />
+  );
+};
+SquadListReview.propTypes = { data: PropTypes.object.isRequired, onChange: PropTypes.func.isRequired };
+
 /* ─── Reference resolution ───────────────────────────────────────────────── */
 
 /**
@@ -556,7 +850,7 @@ TeamCreateForm.propTypes = { federation: PropTypes.object, onFederation: PropTyp
  * `resolved` es un mapa { [refKey]: resolution|null }. Al crear un team, la
  * resolución lleva además `fields.federation` con la federación elegida.
  */
-const ReferenceResolver = ({ references, extracted, resolved, onResolve }) => {
+const ReferenceResolver = ({ references, resolved, onResolve }) => {
   const setFederationFor = (refKey, federation) => {
     const current = resolved[refKey];
     if (!current) return;
@@ -573,7 +867,7 @@ const ReferenceResolver = ({ references, extracted, resolved, onResolve }) => {
           <EntitySearch
             key={ref.key}
             label={ref.label}
-            initialName={extracted?.[ref.source] ?? ""}
+            initialName={ref.initialName ?? ""}
             searchFn={SEARCH_FN_BY_KIND[ref.kind]}
             value={resolution}
             required={ref.required}
@@ -595,7 +889,6 @@ const ReferenceResolver = ({ references, extracted, resolved, onResolve }) => {
 };
 ReferenceResolver.propTypes = {
   references: PropTypes.array.isRequired,
-  extracted: PropTypes.object.isRequired,
   resolved: PropTypes.object.isRequired,
   onResolve: PropTypes.func.isRequired,
 };
@@ -681,8 +974,11 @@ const ReviewPanel = ({ document, onComplete }) => {
 
   const imageUrls = extracted?.imageUrls ?? [];
 
-  /* Referencias declaradas para este tipo de documento. */
-  const references = DOCUMENT_REQUIREMENTS[document.documentType]?.references ?? [];
+  /* Referencias a resolver (dinámicas para SQUAD_LIST de 1 o 2 equipos). */
+  const references = useMemo(
+    () => resolveReferences(document.documentType, formData),
+    [document.documentType, formData],
+  );
 
   /* Equipos únicos de caps/achievements (solo PLAYER_CV) para el teamMap. */
   const teamNames = useMemo(
@@ -756,7 +1052,7 @@ const ReviewPanel = ({ document, onComplete }) => {
       const r = resolved[ref.key];
       if (!r) continue;
       if (ref.kind === "team") {
-        const id = await materializeTeam(r, extracted?.[ref.source]);
+        const id = await materializeTeam(r, ref.initialName);
         if (id) out[ref.key] = id;
       } else if (r.action === "reuse" && r.id) {
         out[ref.key] = r.id; // referee reuse-only
@@ -784,11 +1080,23 @@ const ReviewPanel = ({ document, onComplete }) => {
     if (!canApprove) return;
     try {
       const resolvedReferences = await buildResolvedReferences();
+      const correctedData = denormalizeExtracted(formData, document.documentType);
+
+      /* Default: si no se eligió foto de perfil y hay imágenes, usar la primera. */
+      if (
+        document.documentType === "PLAYER_CV" &&
+        !correctedData.profileImageKey &&
+        Array.isArray(correctedData.imageKeys) &&
+        correctedData.imageKeys.length > 0
+      ) {
+        correctedData.profileImageKey = correctedData.imageKeys[0];
+      }
+
       await review.mutateAsync({
         documentId: document.id,
         decision: "APPROVED",
         notes,
-        correctedData: denormalizeExtracted(formData, document.documentType),
+        correctedData,
         resolvedReferences,
       });
       onComplete?.();
@@ -812,6 +1120,8 @@ const ReviewPanel = ({ document, onComplete }) => {
     switch (document.documentType) {
       case "PLAYER_CV":
         return <PlayerCvReview data={formData} onChange={setFormData} imageUrls={imageUrls} />;
+      case "SQUAD_LIST":
+        return <SquadListReview data={formData} onChange={setFormData} />;
       case "MATCH_SHEET":
         return <MatchSheetReview data={formData} onChange={setFormData} />;
       case "COACH_PROFILE":
@@ -860,7 +1170,6 @@ const ReviewPanel = ({ document, onComplete }) => {
             </p>
             <ReferenceResolver
               references={references}
-              extracted={extracted}
               resolved={resolved}
               onResolve={handleResolve}
             />
@@ -886,16 +1195,6 @@ const ReviewPanel = ({ document, onComplete }) => {
               onResolve={handleTeamResolve}
             />
           </div>
-        )}
-
-        {/* OCR raw text (collapsible, for reference) */}
-        {document.ocrRawText && (
-          <details className="mt-4">
-            <summary className="text-xs cursor-pointer" style={{ color: "var(--text3)" }}>Show OCR Raw Text</summary>
-            <pre className="mt-2 p-3 rounded text-xs whitespace-pre-wrap" style={{ background: "var(--card2)", color: "var(--text2)" }}>
-              {document.ocrRawText}
-            </pre>
-          </details>
         )}
 
         {/* Notes */}
