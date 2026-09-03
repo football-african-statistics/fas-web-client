@@ -1,10 +1,11 @@
 import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
 import DocumentUpload from "../components/DocumentUpload";
 import DocumentList from "../components/DocumentList";
 import ProgressTracker from "../components/ProgressTracker";
 import ReviewPanel from "../components/ReviewPanel";
-import { fetchDocument } from "../api/ingestApi";
+import { useDocument } from "../hooks/useIngest";
 
 /**
  * Página contenedora del módulo de ingesta OCR.
@@ -14,45 +15,52 @@ import { fetchDocument } from "../api/ingestApi";
  *  - DocumentList (tabla de documentos)
  *  - Panel contextual: ProgressTracker o ReviewPanel según status del doc seleccionado
  */
+const PROCESSING_STATES = ["UPLOADED", "PROCESSING", "EXTRACTED", "LLM_PROCESSING"];
+
 const IngestPage = () => {
   const { t } = useTranslation();
-  const [selectedDoc, setSelectedDoc] = useState(null);
+  const queryClient = useQueryClient();
+  /* Guardamos solo id + status; el documento completo (con imageUrls frescas)
+     lo trae useDocument con staleTime:0. */
+  const [selected, setSelected] = useState(null); // { id, status } | null
 
-  const PROCESSING_STATES = ["UPLOADED", "PROCESSING", "EXTRACTED", "LLM_PROCESSING"];
+  /* Consulta fresca del doc seleccionado — presigned URLs siempre vigentes. */
+  const { data: freshDoc } = useDocument(selected?.id ?? null);
+
+  /* El status efectivo: el del doc fresco si llegó, si no el optimista. */
+  const effectiveStatus = freshDoc?.status ?? selected?.status ?? null;
 
   const handleDocumentCreated = useCallback((docId) => {
-    /* Seleccionamos el doc recién creado para mostrar el tracker */
-    setSelectedDoc({ id: docId, status: "PROCESSING" });
+    setSelected({ id: docId, status: "PROCESSING" });
   }, []);
 
   const handleSelect = useCallback((doc) => {
-    setSelectedDoc(doc);
+    setSelected({ id: doc.id, status: doc.status });
   }, []);
 
   const handleReviewComplete = useCallback(() => {
-    setSelectedDoc(null);
+    setSelected(null);
   }, []);
 
   /**
-   * El ProgressTracker reporta cambios de status en vivo. Cuando el doc llega a
-   * un estado terminal (REVIEW / APPROVED / REJECTED / POOR_QUALITY), recargamos
-   * el documento completo (con extractedData) para poder abrir el ReviewPanel.
+   * El ProgressTracker reporta cambios de status en vivo. Al llegar a un estado
+   * terminal, invalidamos el query del documento para que useDocument traiga el
+   * extractedData con presigned URLs frescas.
    */
-  const handleStatusChange = useCallback(async (status) => {
-    if (!["REVIEW", "APPROVED", "REJECTED", "POOR_QUALITY"].includes(status)) return;
-    setSelectedDoc((prev) => {
-      if (!prev?.id) return prev;
-      /* Refetch en segundo plano para traer extractedData completo. */
-      fetchDocument(prev.id)
-        .then((fresh) => { if (fresh) setSelectedDoc(fresh); })
-        .catch(() => { /* el usuario puede refrescar manualmente */ });
-      /* Actualización optimista del status mientras llega el refetch. */
-      return { ...prev, status };
-    });
-  }, []);
+  const handleStatusChange = useCallback((status) => {
+    setSelected((prev) => (prev ? { ...prev, status } : prev));
+    if (["REVIEW", "APPROVED", "REJECTED", "POOR_QUALITY"].includes(status)) {
+      setSelected((prev) => {
+        if (prev?.id) {
+          queryClient.invalidateQueries({ queryKey: ["ingest", "document", prev.id] });
+        }
+        return prev;
+      });
+    }
+  }, [queryClient]);
 
-  const showTracker = selectedDoc && PROCESSING_STATES.includes(selectedDoc.status);
-  const showReview = selectedDoc && selectedDoc.status === "REVIEW";
+  const showTracker = selected && PROCESSING_STATES.includes(effectiveStatus);
+  const showReview = effectiveStatus === "REVIEW" && freshDoc;
 
   return (
     <div className="flex flex-col gap-5">
@@ -64,11 +72,11 @@ const IngestPage = () => {
       <DocumentUpload onDocumentCreated={handleDocumentCreated} />
 
       {/* Panel contextual */}
-      {showTracker && <ProgressTracker documentId={selectedDoc.id} onStatusChange={handleStatusChange} />}
-      {showReview && <ReviewPanel document={selectedDoc} onComplete={handleReviewComplete} />}
+      {showTracker && <ProgressTracker documentId={selected.id} onStatusChange={handleStatusChange} />}
+      {showReview && <ReviewPanel key={freshDoc.id} document={freshDoc} onComplete={handleReviewComplete} />}
 
       {/* Lista de documentos */}
-      <DocumentList onSelect={handleSelect} selectedId={selectedDoc?.id} />
+      <DocumentList onSelect={handleSelect} selectedId={selected?.id} />
     </div>
   );
 };

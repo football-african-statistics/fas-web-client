@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   uploadDocument,
   fetchDocuments,
+  fetchDocument,
   processDocument,
   reviewDocument,
   deleteDocument,
@@ -21,6 +22,26 @@ export function useDocuments(status) {
     queryKey: status ? [...DOCUMENTS_KEY, status] : DOCUMENTS_KEY,
     queryFn: () => fetchDocuments(status),
     staleTime: 30_000,
+  });
+}
+
+/**
+ * Obtiene un documento individual SIEMPRE fresco.
+ *
+ * Las imageUrls de extractedData son presigned URLs efímeras (~1h) que el
+ * backend genera al vuelo en cada consulta. Por eso este query usa staleTime:0
+ * y refetchOnMount para no servir URLs viejas/expiradas cacheadas.
+ *
+ * @param {string|null} id
+ */
+export function useDocument(id) {
+  return useQuery({
+    queryKey: ["ingest", "document", id],
+    queryFn: () => fetchDocument(id),
+    enabled: !!id,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
   });
 }
 
