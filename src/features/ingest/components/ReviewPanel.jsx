@@ -202,13 +202,31 @@ const EditableTable = ({ columns, rows, onChange, onAdd, onRemove }) => (
           {rows.map((row, rowIdx) => (
             <tr key={rowIdx} className="border-t" style={{ borderColor: "var(--border)" }}>
               {columns.map((col) => (
-                <td key={col.key} className="py-1 pr-2">
-                  <input
-                    type={col.type || "text"}
-                    className="dash-input w-full text-xs"
-                    value={row[col.key] ?? ""}
-                    onChange={(e) => onChange(rowIdx, col.key, col.type === "number" ? Number(e.target.value) : e.target.value)}
-                  />
+                <td key={col.key} className="py-1 pr-2 text-center">
+                  {col.type === "select" ? (
+                    <select
+                      className="dash-input w-full text-xs"
+                      value={row[col.key] ?? ""}
+                      onChange={(e) => onChange(rowIdx, col.key, e.target.value || null)}
+                    >
+                      {(col.options ?? []).map((opt) => (
+                        <option key={opt.value ?? "__empty"} value={opt.value ?? ""}>{opt.label}</option>
+                      ))}
+                    </select>
+                  ) : col.type === "checkbox" ? (
+                    <input
+                      type="checkbox"
+                      checked={!!row[col.key]}
+                      onChange={(e) => onChange(rowIdx, col.key, e.target.checked)}
+                    />
+                  ) : (
+                    <input
+                      type={col.type || "text"}
+                      className="dash-input w-full text-xs"
+                      value={row[col.key] ?? ""}
+                      onChange={(e) => onChange(rowIdx, col.key, col.type === "number" ? Number(e.target.value) : e.target.value)}
+                    />
+                  )}
                 </td>
               ))}
               <td className="py-1 text-center">
@@ -735,10 +753,27 @@ const REFEREE_FIELDS = [
 
 /* ─── SQUAD_LIST Review ──────────────────────────────────────────────────── */
 
+const POSITION_OPTIONS = [
+  { value: "", label: "—" },
+  { value: "GOALKEEPER", label: "Goalkeeper" },
+  { value: "DEFENDER", label: "Defender" },
+  { value: "MIDFIELDER", label: "Midfielder" },
+  { value: "FORWARD", label: "Forward" },
+];
+
+const ROLE_OPTIONS = [
+  { value: "", label: "—" },
+  { value: "T", label: "T (Starter)" },
+  { value: "R", label: "R (Sub)" },
+];
+
 const SQUAD_PLAYER_COLUMNS = [
   { key: "shirtNumber", label: "#", type: "number" },
   { key: "name", label: "Player Name" },
-  { key: "role", label: "Role" },
+  { key: "role", label: "Role", type: "select", options: ROLE_OPTIONS },
+  { key: "position", label: "Position", type: "select", options: POSITION_OPTIONS },
+  { key: "isGoalkeeper", label: "GK", type: "checkbox" },
+  { key: "dateOfBirth", label: "DOB", type: "date" },
 ];
 
 /** Tabla editable de jugadores para un equipo del squad. */
