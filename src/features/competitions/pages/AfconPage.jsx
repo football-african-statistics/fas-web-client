@@ -23,7 +23,7 @@ const AfconPage = () => {
   return (
   <div>
     <PageHero
-      style={{ background: "linear-gradient(135deg,#0a0618 0%,#120830 100%)" }}
+      style={{ background: "var(--bg2)" }}
       eyebrow={t("comp.afcon.eyebrow")}
       title="🏆 AFCON 2025"
       subtitle={t("comp.afcon.sub")}

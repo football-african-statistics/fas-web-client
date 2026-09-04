@@ -17,7 +17,7 @@ const MatchesPage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#02080f 0%,#06121c 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("matches.eyebrow", "Match Center")}
         title="📅 Fixtures & Results"
         subtitle={t("matches.sub", "Latest results and upcoming fixtures across African football.")}

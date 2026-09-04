@@ -6,6 +6,7 @@ import CountryPage from "../features/country/pages/CountryPage";
 import LeaguePage from "../features/league/pages/LeaguePage";
 import ClubPage from "../features/club/pages/ClubPage";
 import PlayerPage from "../features/player/pages/PlayerPage";
+import PlayersListPage from "../features/player/pages/PlayersListPage";
 import CoachPage from "../features/coach/pages/CoachPage";
 import AcademiesPage from "../features/academies/pages/AcademiesPage";
 
@@ -83,7 +84,8 @@ const AppRoutes = () => (
       <Route path="/country/:slug" element={<CountryPage />} />
       <Route path="/league" element={<LeaguePage />} />
       <Route path="/club" element={<ClubPage />} />
-      <Route path="/player" element={<PlayerPage />} />
+      <Route path="/player" element={<PlayersListPage />} />
+      <Route path="/player/:id" element={<PlayerPage />} />
       <Route path="/coach" element={<CoachPage />} />
       <Route path="/academies" element={<AcademiesPage />} />
 

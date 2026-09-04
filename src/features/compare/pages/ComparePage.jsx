@@ -69,7 +69,7 @@ const ComparePage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#0a0212 0%,#12041c 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("compare.eyebrow", "Compare")}
         title="⚖️ Player Comparison"
         subtitle={t("compare.sub", "Compare two players side by side.")}

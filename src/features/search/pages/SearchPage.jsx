@@ -47,7 +47,7 @@ const SearchPage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#02120a 0%,#04180e 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("search.eyebrow", "Search")}
         title="🔎 Search FAS"
         subtitle={t("search.sub", "Find countries, leagues, clubs, players, coaches, referees, agents and news.")}

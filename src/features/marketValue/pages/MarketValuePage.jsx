@@ -21,7 +21,7 @@ const MarketValuePage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#02080f 0%,#06120a 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("p5.mv.eyebrow")}
         title="📈 Market Value Rankings"
         subtitle={t("p5.mv.sub")}

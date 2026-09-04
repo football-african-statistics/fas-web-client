@@ -51,7 +51,7 @@ const RefereesDirectoryPage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#0f0f02 0%,#181804 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("directories.referees", "Referees")}
         title="🟨 Referees Directory"
         subtitle={t("directories.refereesSub", "Licensed referees across African competitions. Contact details for members.")}

@@ -1,4 +1,5 @@
 import { useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import DashboardTopbar from "../components/DashboardTopbar";
 import DashSection from "../components/DashSection";
@@ -10,18 +11,40 @@ import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { selectPlayers, selectClubs, selectLeagues, selectCountries } from "../../../app/slices/dataSlice";
+import { usePlayer } from "../../players/hooks/usePlayers";
+import { useTeams } from "../../teams/hooks/useTeams";
+import { useFederations } from "../../governance/hooks/useGovernance";
+import { getLinkedPlayerId } from "../../../lib/myPlayerLink";
+import { fullName, ageFromDob } from "../../../lib/entityFormat";
 
-/** Player self-service panel. The "My Club" section reflects the record a club
- *  registered for this account — the end of the Admin→Club→Player data chain. */
+/**
+ * Player self-service panel.
+ *
+ * Si la cuenta ya eligió su registro real ("Use as my profile" en /player/:id
+ * — ver myPlayerLink.js), este panel muestra TODOS los campos reales de ese
+ * jugador (API GraphQL). Si no ha elegido ninguno, cae al viejo mock por
+ * email (dataSlice) y muestra un aviso para ir a elegir su perfil real.
+ * Stats/matches/media/documents/billing siguen mock: el backend no tiene esas
+ * entidades.
+ */
 const PlayerDashboard = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
+
+  const linkedId = getLinkedPlayerId(user?.email);
+  const apiPlayer = usePlayer(linkedId);
+  const apiTeams = useTeams({ page: 1, limit: 300 });
+  const apiFederations = useFederations({ page: 1, limit: 300 });
+  const real = apiPlayer.data;
+  const realTeam = real ? apiTeams.data?.items?.find((tm) => tm.id === real.teamId) : null;
+  const realFederation = realTeam ? apiFederations.data?.items?.find((f) => f.id === realTeam.federationId) : null;
+
   const players = useSelector(selectPlayers);
   const clubs = useSelector(selectClubs);
   const leagues = useSelector(selectLeagues);
   const countries = useSelector(selectCountries);
 
-  const record = players.find((p) => p.accountEmail === user?.email) || null;
+  const record = !real ? players.find((p) => p.accountEmail === user?.email) || null : null;
   const club = record ? clubs.find((c) => c.id === record.clubId) : null;
   const league = club ? leagues.find((l) => l.id === club.leagueId) : null;
   const country = league ? countries.find((c) => c.id === league.countryId) : null;
@@ -30,8 +53,22 @@ const PlayerDashboard = () => {
     <>
       <DashboardTopbar title={t("dash.titles.player")} subtitle={user?.org} />
 
+      {!linkedId && (
+        <div className="wrap" style={{ paddingBottom: 0 }}>
+          <div className="dash-empty" style={{ border: "1px solid var(--gold-border)", background: "var(--gold-dim)" }}>
+            {t("dash.player.claimPrompt", "You haven't linked your real player profile yet.")}{" "}
+            <Link to="/player" style={{ color: "var(--gold)" }}>{t("dash.player.claimCta", "Find yourself in the Players directory")}</Link>
+          </div>
+        </div>
+      )}
+
       <DashSection id="overview" title={t("sections.overview")} icon="📊">
-        <DashStats items={[
+        <DashStats items={real ? [
+          { value: real.shirtNumber ?? "—", label: t("sections.profile") },
+          { value: real.position || "—", label: "Position", variant: "gold" },
+          { value: realTeam?.name ?? "—", label: t("sections.career"), variant: "blue" },
+          { value: real.isActive ? "Active" : "Inactive", label: "Status", variant: real.isActive ? "green" : "white" },
+        ] : [
           { value: record?.number ?? "—", label: t("sections.profile") },
           { value: record?.position ?? "—", label: "Position", variant: "gold" },
           { value: club?.name ?? "—", label: t("sections.career"), variant: "blue" },
@@ -45,19 +82,52 @@ const PlayerDashboard = () => {
           <div style={{ display: "flex", gap: 20, alignItems: "center" }}>
             <DashAvatar size={80}>{user?.avatar}</DashAvatar>
             <div>
-              <div style={{ fontFamily: "var(--head)", fontSize: 26, fontWeight: 900 }}>{record?.name || user?.name}</div>
+              <div style={{ fontFamily: "var(--head)", fontSize: 26, fontWeight: 900 }}>{real ? fullName(real) : (record?.name || user?.name)}</div>
               <div style={{ marginTop: 6, display: "flex", gap: 6 }}>
-                <Badge variant="green">{record?.position || "Forward"}</Badge>
-                <Badge variant="gold">Verified</Badge>
+                <Badge variant="green">{(real ? real.position : record?.position) || "Forward"}</Badge>
+                {real ? (
+                  <Badge variant={real.isActive ? "gold" : "dim"}>{real.isActive ? "Active" : "Inactive"}</Badge>
+                ) : (
+                  <Badge variant="gold">Verified</Badge>
+                )}
               </div>
             </div>
           </div>
+          {real && (
+            <div style={{ marginTop: 16 }}>
+              <DashInfoRow label={t("pages.player.kNationality")}>{real.nationality || "—"}</DashInfoRow>
+              <DashInfoRow label={t("pages.player.kDob")}>
+                {real.dateOfBirth ? `${String(real.dateOfBirth).slice(0, 10)}${ageFromDob(real.dateOfBirth) != null ? ` (Age ${ageFromDob(real.dateOfBirth)})` : ""}` : "—"}
+              </DashInfoRow>
+              <DashInfoRow label={t("pages.player.kHeight")}>{real.heightCm ? `${real.heightCm} cm` : "—"}</DashInfoRow>
+              <DashInfoRow label={t("pages.player.kWeight")}>{real.weightKg ? `${real.weightKg} kg` : "—"}</DashInfoRow>
+              <DashInfoRow label={t("pages.player.kFoot")}>{real.preferredFoot || "—"}</DashInfoRow>
+              <DashInfoRow label={t("pages.player.kDataTier", "Data Tier")}>{real.dataTier || "—"}</DashInfoRow>
+              <DashInfoRow label={t("pages.player.kMemberSince", "Registered")}>{real.createdAt ? String(real.createdAt).slice(0, 10) : "—"}</DashInfoRow>
+              <DashInfoRow label={t("dash.player.changeProfile", "Real profile")}>
+                <Link to="/player" style={{ color: "var(--blue)" }}>{t("dash.player.change", "Change")}</Link>
+              </DashInfoRow>
+            </div>
+          )}
         </CardBody></Card>
       </DashSection>
 
       <DashSection id="career" title={t("sections.career")} icon="🏟">
         <Card><CardBody>
-          {club ? (
+          {real ? (
+            realTeam ? (
+              <>
+                <div style={{ fontFamily: "var(--head)", fontSize: 22, fontWeight: 900 }}>{realTeam.name}</div>
+                <DashInfoRow label={t("sections.leagues")}>{realFederation?.name || "—"}</DashInfoRow>
+                <DashInfoRow label="National team">{realTeam.isNationalTeam ? "Yes" : "No"}</DashInfoRow>
+                <DashInfoRow label="Category">{realTeam.teamGender || "—"}</DashInfoRow>
+                <DashInfoRow label="Position">{real.position || "—"}</DashInfoRow>
+                <DashInfoRow label="#">{real.shirtNumber ?? "—"}</DashInfoRow>
+              </>
+            ) : (
+              <div className="dash-empty">{t("dash.player.freeAgent", "Free agent — not currently registered with a team.")}</div>
+            )
+          ) : club ? (
             <>
               <div style={{ fontFamily: "var(--head)", fontSize: 22, fontWeight: 900 }}>{club.crest} {club.name}</div>
               <DashInfoRow label={t("sections.leagues")}>{league?.name || "—"}</DashInfoRow>

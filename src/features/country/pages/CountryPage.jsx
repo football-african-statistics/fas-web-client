@@ -99,7 +99,7 @@ const CountryPage = () => {
 
   return (
     <div>
-      <div className="country-hero" style={{ background: "linear-gradient(135deg,#0a1a0a 0%,#060e06 100%)" }}>
+      <div className="country-hero" style={{ background: "var(--bg2)" }}>
         <div className="ch-inner">
           {country ? (
             <div

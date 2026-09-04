@@ -22,7 +22,7 @@ const AbroadPage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#060a18 0%,#0a1024 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("p5.ab.eyebrow")}
         title="🌍 African Players Abroad"
         subtitle={t("p5.ab.sub")}

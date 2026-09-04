@@ -3,6 +3,8 @@ import PropTypes from "prop-types";
 /**
  * Standard page hero header (design-system .page-hero / .page-inner).
  * Used by most interior pages (Membership, FAQ, Terms, Competitions, etc.).
+ * Callers that need a tinted banner pass `style={{ background: "var(--bg2)" }}`
+ * (or another token) so it follows the active theme like the rest of the page.
  */
 const PageHero = ({ eyebrow, title, subtitle, badges, style, children }) => (
   <div className="page-hero" style={style}>

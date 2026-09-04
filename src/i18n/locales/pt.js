@@ -2,6 +2,11 @@
 export default {
   language: "Idioma",
 
+  theme: {
+    toggleToLight: "Mudar para o modo claro",
+    toggleToDark: "Mudar para o modo escuro",
+  },
+
   topnav: {
     home: "Início",
     international: "Competições Internacionais",
@@ -43,6 +48,13 @@ export default {
       academy: "Painel da Academia",
       agent: "Painel do Agente",
       platform_admin: "🛡 Controle da Plataforma",
+    },
+    player: {
+      claimPrompt: "Você ainda não vinculou seu perfil real de jogador.",
+      claimCta: "Encontre-se no diretório de jogadores",
+      changeProfile: "Perfil real",
+      change: "Alterar",
+      freeAgent: "Agente livre — não registrado em nenhuma equipe no momento.",
     },
   },
 
@@ -404,6 +416,13 @@ export default {
       kMarital: "Estado Civil",
       kCaps: "Jogos pela Seleção Principal",
       kPrevClubs: "Clubes Anteriores",
+      kStatus: "Status",
+      kDataTier: "Nível de Dados",
+      kMemberSince: "Registrado",
+      claimAsMe: "Usar como meu perfil",
+      loading: "Carregando…",
+      notFound: "Jogador não encontrado.",
+      backToList: "Voltar aos jogadores",
       honours: "🏆 Conquistas",
       matchLog: "Registro de Jogos 2024/25",
       thDate: "Data",
@@ -411,6 +430,18 @@ export default {
       thMin: "Min",
       footer: "Mostrando 8 de 38 jogos · ",
       viewSeason: "Ver temporada completa →",
+    },
+
+    playersList: {
+      status: "Status",
+      active: "Ativo",
+      inactive: "Inativo",
+      freeAgent: "Agente livre",
+      loading: "Carregando…",
+      empty: "Ainda não há jogadores listados.",
+      prev: "Anterior",
+      next: "Próximo",
+      pageOf: "Página {{page}} de {{total}}",
     },
 
     coach: {

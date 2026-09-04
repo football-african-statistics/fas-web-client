@@ -2,6 +2,11 @@
 export default {
   language: "Langue",
 
+  theme: {
+    toggleToLight: "Passer au mode clair",
+    toggleToDark: "Passer au mode sombre",
+  },
+
   topnav: {
     home: "Accueil",
     international: "Compétitions Internationales",
@@ -135,6 +140,13 @@ export default {
       academy: "Tableau de bord Académie",
       agent: "Tableau de bord Agent",
       platform_admin: "🛡 Contrôle de la Plateforme",
+    },
+    player: {
+      claimPrompt: "Vous n'avez pas encore lié votre profil de joueur réel.",
+      claimCta: "Retrouvez-vous dans l'annuaire des joueurs",
+      changeProfile: "Profil réel",
+      change: "Changer",
+      freeAgent: "Agent libre — non enregistré dans une équipe actuellement.",
     },
   },
 
@@ -508,6 +520,13 @@ export default {
       kMarital: "Situation Familiale",
       kCaps: "Sélections en Équipe A",
       kPrevClubs: "Anciens Clubs",
+      kStatus: "Statut",
+      kDataTier: "Niveau de Données",
+      kMemberSince: "Enregistré",
+      claimAsMe: "Utiliser comme mon profil",
+      loading: "Chargement…",
+      notFound: "Joueur introuvable.",
+      backToList: "Retour aux joueurs",
       honours: "🏆 Palmarès",
       matchLog: "Journal des Matchs 2024/25",
       thDate: "Date",
@@ -515,6 +534,18 @@ export default {
       thMin: "Min",
       footer: "Affichage de 8 sur 38 matchs · ",
       viewSeason: "Voir toute la saison →",
+    },
+
+    playersList: {
+      status: "Statut",
+      active: "Actif",
+      inactive: "Inactif",
+      freeAgent: "Agent libre",
+      loading: "Chargement…",
+      empty: "Aucun joueur listé pour l'instant.",
+      prev: "Préc.",
+      next: "Suiv.",
+      pageOf: "Page {{page}} sur {{total}}",
     },
 
     coach: {

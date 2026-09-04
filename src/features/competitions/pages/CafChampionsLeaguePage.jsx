@@ -16,7 +16,7 @@ const CafChampionsLeaguePage = () => {
   return (
   <div>
     <PageHero
-      style={{ background: "linear-gradient(135deg,#0a0a02 0%,#141400 100%)" }}
+      style={{ background: "var(--bg2)" }}
       eyebrow={t("comp.cafCl.eyebrow")}
       title="⭐ CAF Champions League 2024/25"
       subtitle={t("comp.cafCl.sub")}

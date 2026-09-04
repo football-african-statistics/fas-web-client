@@ -13,7 +13,7 @@ const GROUP_KEY = { GK: "Goalkeepers", DEF: "Defenders", MID: "Midfielders", FWD
 const buildSquad = (roster) => {
   const obj = { Goalkeepers: [], Defenders: [], Midfielders: [], "Strikers / Wingers": [] };
   roster.forEach((p) => {
-    obj[GROUP_KEY[positionGroup(p.position)]].push({ n: p.shirtNumber ?? "", name: fullName(p), pos: p.position });
+    obj[GROUP_KEY[positionGroup(p.position)]].push({ n: p.shirtNumber ?? "", name: fullName(p), pos: p.position, id: p.id });
   });
   return obj;
 };
@@ -127,7 +127,7 @@ const ClubPage = () => {
                     <div
                       key={p.n}
                       className="player-row"
-                      onClick={p.star ? () => navigate("/player") : undefined}
+                      onClick={p.id ? () => navigate(`/player/${p.id}`) : undefined}
                       style={p.star ? { border: "1px solid var(--green-border)", borderRadius: 6, background: "rgba(0,212,106,.03)" } : undefined}
                     >
                       <span className={`pr-num ${p.star ? "green" : ""}`}>{p.n}</span>

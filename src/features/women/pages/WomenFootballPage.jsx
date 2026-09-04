@@ -26,7 +26,7 @@ const WomenFootballPage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#12021a 0%,#1c0428 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("women.eyebrow", "Women's Football")}
         title="⚽ Women's Football"
         subtitle={t("women.sub", "Leagues, clubs and players across African women's football.")}

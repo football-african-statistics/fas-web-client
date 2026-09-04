@@ -131,7 +131,7 @@
     left: 0;
     right: 0;
     flex-direction: column;
-    background: rgba(5, 12, 26, 0.99);
+    background: var(--nav-bg);
     backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--border);
     box-shadow: 0 16px 40px rgba(0, 0, 0, .5);

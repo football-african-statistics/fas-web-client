@@ -48,21 +48,22 @@
 }
 
 body {
-  background-color: #050c1a;
-  color: #ddeeff;
+  background-color: var(--bg);
+  color: var(--text);
   font-family: 'Barlow', system-ui, -apple-system, sans-serif;
   font-size: 14px;
   margin: 0;
   padding: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color .15s, color .15s;
 }
 
 /* Always-visible language selector */
 .lang-switcher {
-  background: #0c1628;
-  color: #ddeeff;
-  border: 1px solid #16253e;
+  background: var(--card2);
+  color: var(--text);
+  border: 1px solid var(--border);
   border-radius: 6px;
   font-family: 'Barlow', sans-serif;
   font-size: 11px;
@@ -72,21 +73,49 @@ body {
   outline: none;
   transition: border-color .15s;
 }
-.lang-switcher:hover { border-color: #6a8aad; }
-.lang-switcher:focus { border-color: #00d46a; }
+.lang-switcher:hover { border-color: var(--text2); }
+.lang-switcher:focus { border-color: var(--green); }
 
-/* Custom scrollbar for dark layout */
+/* Always-visible dark/light toggle, styled like .lang-switcher */
+.theme-switcher {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: var(--card2);
+  color: var(--text2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color .15s, color .15s;
+}
+.theme-switcher:hover { border-color: var(--text2); color: var(--text); }
+.theme-switcher:focus-visible { border-color: var(--green); }
+
+/* Country search box on the home globe (CountrySearch.jsx) */
+.country-search-input {
+  background: var(--card2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.country-search-input::placeholder {
+  color: var(--text3);
+}
+
+/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #050B14;
+  background: var(--bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: var(--border2);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: var(--text3);
 }

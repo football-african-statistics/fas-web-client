@@ -17,7 +17,7 @@ const TransfersPage = () => {
   return (
   <div>
     <PageHero
-      style={{ background: "linear-gradient(135deg,#080a02 0%,#0e1004 100%)" }}
+      style={{ background: "var(--bg2)" }}
       eyebrow={t("p5.tr.eyebrow")}
       title="🔄 African Transfer Centre"
       subtitle={t("p5.tr.sub")}

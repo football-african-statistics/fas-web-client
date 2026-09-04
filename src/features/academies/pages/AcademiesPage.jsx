@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import PageHero from "../../../components/molecules/PageHero";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 
@@ -31,18 +32,18 @@ const AcademiesPage = () => {
   const { t } = useTranslation();
   return (
   <div>
-    <div className="page-hero" style={{ background: "linear-gradient(135deg,#060e06 0%,#080e08 100%)" }}>
-      <div className="page-inner">
-        <div style={{ fontSize: 10, color: "var(--text3)", letterSpacing: ".8px", textTransform: "uppercase", marginBottom: 6 }}>{t("pages.academies.eyebrow")}</div>
-        <div style={{ fontFamily: "var(--head)", fontSize: 36, fontWeight: 900 }}>{t("pages.academies.title")}</div>
-        <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 4 }}>{t("pages.academies.sub")}</div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 14 }}>
-          {letters.map((l, i) => (
-            <div key={l} style={{ background: i === 0 ? "var(--green)" : "var(--card)", color: i === 0 ? "#000" : "var(--text2)", border: i === 0 ? "none" : "1px solid var(--border)", padding: "5px 13px", borderRadius: 6, fontSize: 11, fontWeight: i === 0 ? 800 : 700, cursor: "pointer" }}>{l}</div>
-          ))}
-        </div>
+    <PageHero
+      style={{ background: "var(--bg2)" }}
+      eyebrow={t("pages.academies.eyebrow")}
+      title={t("pages.academies.title")}
+      subtitle={t("pages.academies.sub")}
+    >
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 14 }}>
+        {letters.map((l, i) => (
+          <div key={l} style={{ background: i === 0 ? "var(--green)" : "var(--card)", color: i === 0 ? "#000" : "var(--text2)", border: i === 0 ? "none" : "1px solid var(--border)", padding: "5px 13px", borderRadius: 6, fontSize: 11, fontWeight: i === 0 ? 800 : 700, cursor: "pointer" }}>{l}</div>
+        ))}
       </div>
-    </div>
+    </PageHero>
 
     <div className="wrap">
       <div className="grid-2">

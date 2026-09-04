@@ -2,6 +2,11 @@
 export default {
   language: "اللغة",
 
+  theme: {
+    toggleToLight: "التبديل إلى الوضع الفاتح",
+    toggleToDark: "التبديل إلى الوضع الداكن",
+  },
+
   topnav: {
     home: "الرئيسية",
     international: "المسابقات الدولية",
@@ -135,6 +140,13 @@ export default {
       academy: "لوحة الأكاديمية",
       agent: "لوحة الوكيل",
       platform_admin: "🛡 التحكم بالمنصة",
+    },
+    player: {
+      claimPrompt: "لم تربط ملفك الحقيقي كلاعب بعد.",
+      claimCta: "ابحث عن نفسك في دليل اللاعبين",
+      changeProfile: "الملف الحقيقي",
+      change: "تغيير",
+      freeAgent: "لاعب حر — غير مسجّل حاليًا في أي فريق.",
     },
   },
 
@@ -508,6 +520,13 @@ export default {
       kMarital: "الحالة الاجتماعية",
       kCaps: "مباريات المنتخب الأول",
       kPrevClubs: "الأندية السابقة",
+      kStatus: "الحالة",
+      kDataTier: "مستوى البيانات",
+      kMemberSince: "تاريخ التسجيل",
+      claimAsMe: "استخدامه كملفي الشخصي",
+      loading: "جارٍ التحميل…",
+      notFound: "اللاعب غير موجود.",
+      backToList: "العودة إلى اللاعبين",
       honours: "🏆 الإنجازات",
       matchLog: "سجل المباريات 2024/25",
       thDate: "التاريخ",
@@ -515,6 +534,18 @@ export default {
       thMin: "دقيقة",
       footer: "عرض 8 من 38 مباراة · ",
       viewSeason: "عرض الموسم كاملًا →",
+    },
+
+    playersList: {
+      status: "الحالة",
+      active: "نشط",
+      inactive: "غير نشط",
+      freeAgent: "لاعب حر",
+      loading: "جارٍ التحميل…",
+      empty: "لا يوجد لاعبون مدرجون بعد.",
+      prev: "السابق",
+      next: "التالي",
+      pageOf: "صفحة {{page}} من {{total}}",
     },
 
     coach: {

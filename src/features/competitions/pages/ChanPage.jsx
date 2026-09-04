@@ -9,7 +9,7 @@ const ChanPage = () => {
   return (
   <div>
     <PageHero
-      style={{ background: "linear-gradient(135deg,#0a0616 0%,#080412 100%)" }}
+      style={{ background: "var(--bg2)" }}
       eyebrow={t("comp.chan.eyebrow")}
       title="🎖 CHAN — Championship of African Nations"
       subtitle={t("comp.chan.sub")}

@@ -13,7 +13,7 @@ const CafConfederationPage = () => {
   return (
   <div>
     <PageHero
-      style={{ background: "linear-gradient(135deg,#060a16 0%,#0a1020 100%)" }}
+      style={{ background: "var(--bg2)" }}
       eyebrow={t("comp.cafConf.eyebrow")}
       title="🌐 CAF Confederation Cup 2024/25"
       subtitle={t("comp.cafConf.sub")}

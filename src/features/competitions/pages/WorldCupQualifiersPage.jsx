@@ -22,7 +22,7 @@ const WorldCupQualifiersPage = () => {
   return (
   <div>
     <PageHero
-      style={{ background: "linear-gradient(135deg,#0a0010 0%,#060008 100%)" }}
+      style={{ background: "var(--bg2)" }}
       eyebrow={t("comp.wcq.eyebrow")}
       title="🌏 FIFA World Cup 2026 — CAF Qualifiers"
       subtitle={t("comp.wcq.sub")}

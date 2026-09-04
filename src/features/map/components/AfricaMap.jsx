@@ -181,10 +181,10 @@ const AfricaMap = () => {
 
   if (!countriesGeoJson.features.length) {
     return (
-      <div className="relative w-full h-full flex flex-col items-center justify-center bg-[#050B14] text-white/50 min-h-[500px]">
+      <div className="relative w-full h-full flex flex-col items-center justify-center min-h-[500px]" style={{ background: "var(--bg)", color: "var(--text3)" }}>
         <div className="flex flex-col items-center space-y-4">
           <div className="w-10 h-10 border-4 border-[#00D46A]/20 border-t-[#00D46A] rounded-full animate-spin"></div>
-          <span className="text-xs font-bold tracking-widest uppercase text-white/40">{t("map.loading")}</span>
+          <span className="text-xs font-bold tracking-widest uppercase" style={{ color: "var(--text2)" }}>{t("map.loading")}</span>
         </div>
       </div>
     );
@@ -193,10 +193,10 @@ const AfricaMap = () => {
   const polygonSlug = (d) => resolveCountry(d.properties, byIso)?.slug;
 
   return (
-    <div className="relative w-full h-full flex flex-col p-6 bg-[#050B14]" ref={containerRef}>
+    <div className="relative w-full h-full flex flex-col p-6" style={{ background: "var(--bg)" }} ref={containerRef}>
       {/* Título + búsqueda */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 z-10">
-        <h3 className="text-sm font-black text-white/55 tracking-wider uppercase flex items-center gap-2">
+        <h3 className="text-sm font-black tracking-wider uppercase flex items-center gap-2" style={{ color: "var(--text2)" }}>
           {t("map.selectCountry")}
           <span className="inline-flex items-center px-2 py-0.5 bg-[#00D46A]/10 text-[#00D46A] rounded text-[9px] font-bold">
             {t("map.globe3d")}
@@ -208,7 +208,7 @@ const AfricaMap = () => {
       </div>
 
       {/* Globo 3D */}
-      <div className="flex-1 flex items-center justify-center overflow-hidden rounded-xl bg-[#050b14]/50 border border-white/5 relative">
+      <div className="flex-1 flex items-center justify-center overflow-hidden rounded-xl relative" style={{ background: "var(--bg2)", border: "1px solid var(--border)" }}>
         <Globe
           ref={globeRef}
           width={dimensions.width}

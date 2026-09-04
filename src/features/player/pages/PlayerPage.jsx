@@ -1,11 +1,15 @@
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import StatBox from "../../../components/atoms/StatBox";
 import InfoList from "../../../components/molecules/InfoList";
-import { usePlayers } from "../../players/hooks/usePlayers";
+import { usePlayer } from "../../players/hooks/usePlayers";
 import { useTeams } from "../../teams/hooks/useTeams";
+import { useAuth } from "../../auth/hooks/useAuth";
+import { ROLES } from "../../auth/config/roles";
 import { fullName, ageFromDob } from "../../../lib/entityFormat";
+import { setLinkedPlayerId } from "../../../lib/myPlayerLink";
 
 const matches = [
   { n: 1, date: "Aug 19", comp: "Serie A · vs Hellas", min: "90'", g: "1", gV: "g", a: "0", yc: "—", rc: "—", rat: "9.1", ratV: "r-hi" },
@@ -20,47 +24,56 @@ const matches = [
 
 const PlayerPage = () => {
   const { t } = useTranslation();
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user, role, isAuthenticated } = useAuth();
+  const canClaim = isAuthenticated && role === ROLES.PLAYER;
 
-  // API-first: primer jugador; fallback al mock (Zambo Anguissa). El match log,
-  // honores y stats siguen mock (el backend aún no expone estadísticas).
-  const apiPlayers = usePlayers({ page: 1, limit: 100 });
+  // El match log y honores siguen mock (el backend aún no expone estadísticas
+  // de partidos); el resto del panel viene de la API real, por id.
+  const apiPlayer = usePlayer(id);
   const apiTeams = useTeams({ page: 1, limit: 300 });
-  const player = (apiPlayers.data?.items ?? [])[0];
-  const usingApi = Boolean(player);
-  const teamName = usingApi
+  const player = apiPlayer.data;
+  const teamName = player
     ? (apiTeams.data?.items ?? []).find((tm) => tm.id === player.teamId)?.name
     : null;
 
-  const heroName = usingApi ? fullName(player) : "André-Frank Zambo Anguissa";
-  const heroNumber = usingApi ? (player.shirtNumber ?? "—") : 99;
+  if (apiPlayer.isLoading) {
+    return <div className="wrap"><div className="dash-empty">{t("pages.player.loading", "Loading…")}</div></div>;
+  }
 
-  const profileRows = usingApi
-    ? [
-        { k: t("pages.player.kFullName"), v: fullName(player) },
-        { k: t("pages.player.kDob"), v: player.dateOfBirth ? `${String(player.dateOfBirth).slice(0, 10)}${ageFromDob(player.dateOfBirth) != null ? ` (Age ${ageFromDob(player.dateOfBirth)})` : ""}` : "—" },
-        { k: t("pages.player.kNationality"), v: player.nationality || "—" },
-        { k: t("pages.player.kPosition"), v: player.position || "—" },
-        { k: t("pages.player.kHeight"), v: player.heightCm ? `${player.heightCm} cm` : "—" },
-        { k: t("pages.player.kWeight"), v: player.weightKg ? `${player.weightKg} kg` : "—" },
-        { k: t("pages.player.kFoot"), v: player.preferredFoot || "—" },
-        { k: t("pages.player.kContract"), v: teamName || "Free agent", vClassName: teamName ? "green" : undefined },
-      ]
-    : [
-        { k: t("pages.player.kFullName"), v: "André-Frank Zambo Anguissa" },
-        { k: t("pages.player.kDob"), v: "November 16, 1995 (Age 28)" },
-        { k: t("pages.player.kPob"), v: "Yaoundé, Cameroon" },
-        { k: t("pages.player.kNationality"), v: "Cameroonian 🇨🇲" },
-        { k: t("pages.player.kNationality2"), v: "French 🇫🇷" },
-        { k: t("pages.player.kPosition"), v: "Central Midfielder" },
-        { k: t("pages.player.kHeight"), v: "1.83 m" },
-        { k: t("pages.player.kWeight"), v: "78 kg" },
-        { k: t("pages.player.kFoot"), v: "Right" },
-        { k: t("pages.player.kContract"), v: "SSC Napoli · Until Jun 2027" },
-        { k: t("pages.player.kAgent"), v: "Christophe Henrotay" },
-        { k: t("pages.player.kMarital"), v: "Married (2 children)" },
-        { k: t("pages.player.kCaps"), v: "72", vClassName: "green" },
-        { k: t("pages.player.kPrevClubs"), v: "Reims · Marseille · Villarreal · Fulham" },
-      ];
+  if (apiPlayer.isError || !player) {
+    return (
+      <div className="wrap">
+        <div className="dash-empty">
+          {t("pages.player.notFound", "Player not found.")}{" "}
+          <Link to="/player" style={{ color: "var(--green)" }}>{t("pages.player.backToList", "Back to players")}</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const heroName = fullName(player);
+  const heroNumber = player.shirtNumber ?? "—";
+
+  const profileRows = [
+    { k: t("pages.player.kFullName"), v: fullName(player) },
+    { k: t("pages.player.kDob"), v: player.dateOfBirth ? `${String(player.dateOfBirth).slice(0, 10)}${ageFromDob(player.dateOfBirth) != null ? ` (Age ${ageFromDob(player.dateOfBirth)})` : ""}` : "—" },
+    { k: t("pages.player.kNationality"), v: player.nationality || "—" },
+    { k: t("pages.player.kPosition"), v: player.position || "—" },
+    { k: t("pages.player.kHeight"), v: player.heightCm ? `${player.heightCm} cm` : "—" },
+    { k: t("pages.player.kWeight"), v: player.weightKg ? `${player.weightKg} kg` : "—" },
+    { k: t("pages.player.kFoot"), v: player.preferredFoot || "—" },
+    { k: t("pages.player.kContract"), v: teamName || "Free agent", vClassName: teamName ? "green" : undefined },
+    { k: t("pages.player.kStatus", "Status"), v: player.isActive ? t("pages.playersList.active", "Active") : t("pages.playersList.inactive", "Inactive"), vClassName: player.isActive ? "green" : undefined },
+    { k: t("pages.player.kDataTier", "Data Tier"), v: player.dataTier || "—" },
+    { k: t("pages.player.kMemberSince", "Registered"), v: player.createdAt ? String(player.createdAt).slice(0, 10) : "—" },
+  ];
+
+  const handleClaim = () => {
+    setLinkedPlayerId(user.email, id);
+    navigate("/dashboard/player");
+  };
 
   return (
   <div>
@@ -73,7 +86,7 @@ const PlayerPage = () => {
               {t("pages.player.eyebrow")}
             </div>
             <div className="pl-name">{heroName}</div>
-            <div className="pl-pos-badge">{usingApi ? player.position : t("pages.player.posBadge")}</div>
+            <div className="pl-pos-badge">{player.position || t("pages.player.posBadge")}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8 }}>
               <span style={{ fontSize: 18 }}>🇮🇹</span><span style={{ fontSize: 13, fontWeight: 600, color: "var(--text2)" }}>SSC Napoli</span>
               <span style={{ color: "var(--text3)" }}>|</span>
@@ -97,7 +110,14 @@ const PlayerPage = () => {
       <div className="grid-2">
         <div>
           <Card style={{ marginBottom: 14 }}>
-            <CardHead title={t("pages.player.profile")} />
+            <CardHead
+              title={t("pages.player.profile")}
+              right={canClaim && (
+                <button type="button" className="btn-explore" style={{ width: "auto", padding: "6px 14px", fontSize: 11 }} onClick={handleClaim}>
+                  {t("pages.player.claimAsMe", "Use as my profile")}
+                </button>
+              )}
+            />
             <CardBody>
               <InfoList rows={profileRows} />
             </CardBody>

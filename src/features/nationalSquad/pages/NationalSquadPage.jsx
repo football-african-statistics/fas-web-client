@@ -59,7 +59,7 @@ const NationalSquadPage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#0a1a0a 0%,#060e06 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("p5.sq.eyebrow")}
         title={usingApi ? `🦁 ${nationalTeam.name}` : "🦁 Cameroon — Indomitable Lions"}
         subtitle={t("p5.sq.sub")}

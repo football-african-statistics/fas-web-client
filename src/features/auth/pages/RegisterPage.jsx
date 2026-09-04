@@ -43,7 +43,7 @@ const RegisterPage = () => {
       </div>
       <div style={{ width: "100%", maxWidth: 880, display: "grid", gridTemplateColumns: "1fr 1fr", border: "1px solid var(--border)", borderRadius: 14, overflow: "hidden", background: "var(--card)" }}>
         {/* Brand panel */}
-        <div style={{ padding: 32, background: "linear-gradient(135deg,#02080f,#0a1830)", borderRight: "1px solid var(--border)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+        <div style={{ padding: 32, background: "var(--bg2)", borderRight: "1px solid var(--border)", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
           <div>
             <Link to="/" className="nav-logo" style={{ marginRight: 0 }}>FAS<span>·</span>AF</Link>
             <h1 style={{ fontFamily: "var(--head)", fontSize: 30, fontWeight: 900, lineHeight: 1, marginTop: 24 }}>

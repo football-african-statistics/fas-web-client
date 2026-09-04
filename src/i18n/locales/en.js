@@ -2,6 +2,11 @@
 export default {
   language: "Language",
 
+  theme: {
+    toggleToLight: "Switch to light mode",
+    toggleToDark: "Switch to dark mode",
+  },
+
   topnav: {
     home: "Home",
     international: "International Competitions",
@@ -135,6 +140,13 @@ export default {
       academy: "Academy Dashboard",
       agent: "Agent Dashboard",
       platform_admin: "🛡 Platform Control",
+    },
+    player: {
+      claimPrompt: "You haven't linked your real player profile yet.",
+      claimCta: "Find yourself in the Players directory",
+      changeProfile: "Real profile",
+      change: "Change",
+      freeAgent: "Free agent — not currently registered with a team.",
     },
   },
 
@@ -508,6 +520,13 @@ export default {
       kMarital: "Marital Status",
       kCaps: "Senior Int'l Caps",
       kPrevClubs: "Previous Clubs",
+      kStatus: "Status",
+      kDataTier: "Data Tier",
+      kMemberSince: "Registered",
+      claimAsMe: "Use as my profile",
+      loading: "Loading…",
+      notFound: "Player not found.",
+      backToList: "Back to players",
       honours: "🏆 Honours",
       matchLog: "2024/25 Match Log",
       thDate: "Date",
@@ -515,6 +534,18 @@ export default {
       thMin: "Min",
       footer: "Showing 8 of 38 matches · ",
       viewSeason: "View full season →",
+    },
+
+    playersList: {
+      status: "Status",
+      active: "Active",
+      inactive: "Inactive",
+      freeAgent: "Free agent",
+      loading: "Loading…",
+      empty: "No players listed yet.",
+      prev: "Prev",
+      next: "Next",
+      pageOf: "Page {{page}} of {{total}}",
     },
 
     coach: {

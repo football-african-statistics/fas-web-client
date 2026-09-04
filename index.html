@@ -5,6 +5,18 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>fas</title>
+    <script>
+      // Set data-theme before first paint to avoid a flash of the wrong
+      // theme; src/lib/theme.js keeps this in sync afterwards.
+      (function () {
+        try {
+          var stored = localStorage.getItem("fas.theme");
+          document.documentElement.setAttribute("data-theme", stored === "light" ? "light" : "dark");
+        } catch (e) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

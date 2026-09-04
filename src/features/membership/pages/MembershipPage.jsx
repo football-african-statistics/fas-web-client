@@ -101,7 +101,7 @@ const MembershipPage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#02080f 0%,#060c18 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={m("eyebrow")}
         title={m("title")}
         subtitle={m("sub")}
@@ -113,7 +113,7 @@ const MembershipPage = () => {
           <PlanCard onSubscribe={goCheckout} planCode="CLUBS"
             title={m("titleClubs")} titleClass="gold" subtitle={m("subClubs")} price="€500" priceColor="var(--gold)"
             features={clubFeatures} button={{ label: m("btnClubs"), variant: "g" }}
-            cardStyle={{ borderColor: "rgba(245,200,66,.4)", background: "linear-gradient(135deg,var(--card),#1a1400)" }} headBorder="rgba(245,200,66,.2)"
+            cardStyle={{ borderColor: "rgba(245,200,66,.4)", background: "linear-gradient(135deg,var(--card),var(--gold-dim))" }} headBorder="rgba(245,200,66,.2)"
           />
           <PlanCard onSubscribe={goCheckout} planCode="BETTING"
             title={m("titleBetting")} titleClass="gold" subtitle={m("subBetting")} price="€500" priceColor="var(--gold)"
@@ -125,7 +125,7 @@ const MembershipPage = () => {
             ]}
             note={<div style={{ marginTop: 10, padding: "8px 12px", background: "rgba(245,200,66,.07)", borderRadius: 6, border: "1px solid rgba(245,200,66,.2)", fontSize: 10, color: "var(--gold)" }}>{m("bettingNote")}</div>}
             button={{ label: m("btnBetting"), variant: "o", style: { borderColor: "var(--gold)", color: "var(--gold)" } }}
-            cardStyle={{ borderColor: "rgba(245,200,66,.4)", background: "linear-gradient(135deg,var(--card),#1a1400)" }} headBorder="rgba(245,200,66,.2)"
+            cardStyle={{ borderColor: "rgba(245,200,66,.4)", background: "linear-gradient(135deg,var(--card),var(--gold-dim))" }} headBorder="rgba(245,200,66,.2)"
           />
         </div>
 

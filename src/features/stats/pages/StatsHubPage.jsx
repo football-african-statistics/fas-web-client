@@ -40,7 +40,7 @@ const StatsHubPage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#02120f 0%,#041a16 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("statsHub.eyebrow", "Statistics")}
         title="📈 Continental Leaderboards"
         subtitle={t("statsHub.sub", "Top performers across African leagues this season.")}

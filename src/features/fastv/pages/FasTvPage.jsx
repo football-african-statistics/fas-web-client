@@ -38,7 +38,7 @@ const FasTvPage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#0a0202 0%,#180606 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("fastv.eyebrow", "FAS TV")}
         title="📺 FAS TV"
         subtitle={t("fastv.sub", "Match highlights, player reels and exclusive African football video.")}
@@ -49,7 +49,7 @@ const FasTvPage = () => {
           {/* Reproductor */}
           <div>
             <Card>
-              <div style={{ position: "relative", aspectRatio: "16 / 9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 72, background: "radial-gradient(circle at center, #241010, #0a0505)" }}>
+              <div style={{ position: "relative", aspectRatio: "16 / 9", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 72, background: "linear-gradient(135deg,var(--card),var(--card2))" }}>
                 <span>{current.thumb}</span>
                 <span style={{ position: "absolute", width: 68, height: 68, borderRadius: "50%", background: "rgba(230,57,70,.9)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, cursor: "pointer" }}>▶</span>
               </div>

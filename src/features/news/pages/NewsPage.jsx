@@ -42,7 +42,7 @@ const NewsPage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#0a0a02 0%,#0e0e04 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("p5.news.eyebrow")}
         title="📰 African Football News"
         subtitle={t("p5.news.sub")}
