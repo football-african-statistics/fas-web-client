@@ -8,6 +8,8 @@ import EntitySearch from "./EntitySearch";
 import {
   searchTeams,
   searchReferees,
+  searchStadiums,
+  searchPlayers,
   searchFederations,
   createTeam,
 } from "../api/ingestApi";
@@ -29,6 +31,7 @@ const DOCUMENT_REQUIREMENTS = {
       { key: "homeTeamId", label: "Home Team", kind: "team", source: "homeTeam", required: true },
       { key: "awayTeamId", label: "Away Team", kind: "team", source: "awayTeam", required: true },
       { key: "refereeId", label: "Referee", kind: "referee", source: "referee", required: false },
+      { key: "stadiumId", label: "Stadium", kind: "stadium", source: "venue", required: false },
     ],
   },
 };
@@ -60,6 +63,7 @@ function resolveReferences(documentType, data) {
 const SEARCH_FN_BY_KIND = {
   team: searchTeams,
   referee: searchReferees,
+  stadium: searchStadiums,
 };
 
 /* ─── Normalización de extractedData ─────────────────────────────────────── */
@@ -164,6 +168,35 @@ function collectTeamNames(data) {
     if (a.required !== b.required) return a.required ? -1 : 1;
     return a.name.localeCompare(b.name);
   });
+}
+
+/* ─── Recolección de jugadores para playerMap (MATCH_SHEET) ──────────────── */
+/*
+ * Los eventos y alineaciones referencian jugadores por nombre. El playerMap
+ * (nombre→UUID) es opcional: sin él, los eventos se omiten pero las alineaciones
+ * se guardan igual con el nombre. Recolectamos los nombres únicos de:
+ *  - homeLineup[].name, awayLineup[].name
+ *  - goals/yellowCards/redCards[].playerName
+ *  - substitutions[].playerIn, .playerOut
+ * Devuelve [{ name }] deduplicado (case-insensitive).
+ */
+function collectPlayerNames(data) {
+  const byKey = new Map();
+  const add = (raw) => {
+    const name = String(raw ?? "").trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    if (!byKey.has(key)) byKey.set(key, { name });
+  };
+
+  (data.homeLineup ?? []).forEach((p) => add(p.name));
+  (data.awayLineup ?? []).forEach((p) => add(p.name));
+  (data.goals ?? []).forEach((e) => add(e.playerName));
+  (data.yellowCards ?? []).forEach((e) => add(e.playerName));
+  (data.redCards ?? []).forEach((e) => add(e.playerName));
+  (data.substitutions ?? []).forEach((e) => { add(e.playerIn); add(e.playerOut); });
+
+  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /* ─── Shared components ──────────────────────────────────────────────────── */
@@ -610,22 +643,60 @@ const MATCH_META_FIELDS = [
   { key: "homeTeam", label: "Home Team" },
   { key: "awayTeam", label: "Away Team" },
   { key: "matchDate", label: "Match Date", type: "date" },
+  { key: "competition", label: "Competition (required to create the match)" },
   { key: "venue", label: "Venue" },
-  { key: "referee", label: "Referee" },
+  { key: "matchNumber", label: "Match Number", type: "number" },
   { key: "homeScore", label: "Home Score", type: "number" },
   { key: "awayScore", label: "Away Score", type: "number" },
+  { key: "homeCoach", label: "Home Coach" },
+  { key: "awayCoach", label: "Away Coach" },
+];
+
+/* Oficiales del partido (informativos — el backend no los persiste hoy). */
+const MATCH_OFFICIALS_FIELDS = [
+  { key: "referee", label: "Referee" },
+  { key: "assistantReferee1", label: "Assistant Referee 1" },
+  { key: "assistantReferee2", label: "Assistant Referee 2" },
+  { key: "fourthOfficial", label: "Fourth Official" },
+  { key: "matchCommissioner", label: "Match Commissioner" },
+];
+
+const MATCH_LINEUP_ROLE_OPTIONS = [
+  { value: "", label: "—" },
+  { value: "T", label: "T (Starter)" },
+  { value: "R", label: "R (Sub)" },
+  { value: "GK", label: "GK (Goalkeeper)" },
+  { value: "C", label: "C (Captain)" },
 ];
 
 const LINEUP_COLUMNS = [
   { key: "shirtNumber", label: "#", type: "number" },
   { key: "name", label: "Player Name" },
+  { key: "role", label: "Role", type: "select", options: MATCH_LINEUP_ROLE_OPTIONS },
 ];
 
-const EVENT_COLUMNS = [
+const TEAM_SIDE_OPTIONS = [
+  { value: "HOME", label: "Home" },
+  { value: "AWAY", label: "Away" },
+];
+
+const GOAL_COLUMNS = [
   { key: "minute", label: "Min", type: "number" },
-  { key: "type", label: "Type" },
-  { key: "player", label: "Player" },
-  { key: "team", label: "Team" },
+  { key: "playerName", label: "Player" },
+  { key: "team", label: "Team", type: "select", options: TEAM_SIDE_OPTIONS },
+];
+
+const CARD_COLUMNS = [
+  { key: "minute", label: "Min", type: "number" },
+  { key: "playerName", label: "Player" },
+  { key: "team", label: "Team", type: "select", options: TEAM_SIDE_OPTIONS },
+];
+
+const SUB_COLUMNS = [
+  { key: "minute", label: "Min", type: "number" },
+  { key: "playerIn", label: "In" },
+  { key: "playerOut", label: "Out" },
+  { key: "team", label: "Team", type: "select", options: TEAM_SIDE_OPTIONS },
 ];
 
 const MatchSheetReview = ({ data, onChange }) => {
@@ -657,7 +728,20 @@ const MatchSheetReview = ({ data, onChange }) => {
       />
 
       {tab === "meta" && (
-        <DynamicForm fields={MATCH_META_FIELDS} values={data} onChange={updateField} />
+        <div className="flex flex-col gap-6">
+          {!data.competition?.trim() && (
+            <div className="p-2 rounded text-xs" style={{ background: "rgba(245,158,11,.1)", border: "1px solid rgba(245,158,11,.3)", color: "var(--text2)" }}>
+              Competition is empty — the match won&apos;t be created without it. Fill it in to proceed.
+            </div>
+          )}
+          <DynamicForm fields={MATCH_META_FIELDS} values={data} onChange={updateField} />
+          <div>
+            <h4 className="text-sm font-semibold mb-2" style={{ color: "var(--text1)" }}>
+              Officials <span className="text-xs font-normal" style={{ color: "var(--text3)" }}>(informational — not persisted)</span>
+            </h4>
+            <DynamicForm fields={MATCH_OFFICIALS_FIELDS} values={data} onChange={updateField} />
+          </div>
+        </div>
       )}
 
       {tab === "lineups" && (
@@ -674,7 +758,24 @@ const MatchSheetReview = ({ data, onChange }) => {
       )}
 
       {tab === "events" && (
-        <EditableTable columns={EVENT_COLUMNS} {...makeTableHandlers("events")} />
+        <div className="flex flex-col gap-6">
+          <div>
+            <h4 className="text-sm font-semibold mb-2" style={{ color: "var(--text1)" }}>Goals</h4>
+            <EditableTable columns={GOAL_COLUMNS} {...makeTableHandlers("goals")} />
+          </div>
+          <div>
+            <h4 className="text-sm font-semibold mb-2" style={{ color: "var(--text1)" }}>Yellow Cards</h4>
+            <EditableTable columns={CARD_COLUMNS} {...makeTableHandlers("yellowCards")} />
+          </div>
+          <div>
+            <h4 className="text-sm font-semibold mb-2" style={{ color: "var(--text1)" }}>Red Cards</h4>
+            <EditableTable columns={CARD_COLUMNS} {...makeTableHandlers("redCards")} />
+          </div>
+          <div>
+            <h4 className="text-sm font-semibold mb-2" style={{ color: "var(--text1)" }}>Substitutions</h4>
+            <EditableTable columns={SUB_COLUMNS} {...makeTableHandlers("substitutions")} />
+          </div>
+        </div>
       )}
     </div>
   );
@@ -982,6 +1083,44 @@ TeamMapResolver.propTypes = {
   onResolve: PropTypes.func.isRequired,
 };
 
+/**
+ * Resuelve los jugadores del acta (lineups + eventos) para el playerMap.
+ * Es opcional y reuse-only: si un jugador no se resuelve, el backend lo crea
+ * por nombre (lineups) o descarta el evento (events). No bloquea el approve.
+ * `playerResolved` es { [lowerName]: resolution|null }.
+ */
+const PlayerMapResolver = ({ playerNames, playerResolved, onResolve }) => {
+  if (playerNames.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-xs" style={{ color: "var(--text3)" }}>
+        Optional: link players to existing records so events (goals, cards, subs)
+        attach to them. Unresolved players still appear in the lineup by name.
+      </p>
+      {playerNames.map(({ name }) => {
+        const key = name.toLowerCase();
+        return (
+          <EntitySearch
+            key={key}
+            label={name}
+            initialName={name}
+            searchFn={searchPlayers}
+            getLabel={(p) => `${p.firstName ?? ""} ${p.lastName ?? ""}`.trim() || p.id}
+            value={playerResolved[key] ?? null}
+            allowCreate={false}
+            onResolved={(r) => onResolve(key, r)}
+          />
+        );
+      })}
+    </div>
+  );
+};
+PlayerMapResolver.propTypes = {
+  playerNames: PropTypes.array.isRequired,
+  playerResolved: PropTypes.object.isRequired,
+  onResolve: PropTypes.func.isRequired,
+};
+
 /* ─── ReviewPanel ────────────────────────────────────────────────────────── */
 
 /**
@@ -1005,6 +1144,7 @@ const ReviewPanel = ({ document, onComplete }) => {
   const [notes, setNotes] = useState("");
   const [resolved, setResolved] = useState({}); // { [refKey]: resolution|null }
   const [teamResolved, setTeamResolved] = useState({}); // { [lowerName]: resolution|null }
+  const [playerResolved, setPlayerResolved] = useState({}); // { [lowerName]: resolution|null }
   const [resolveError, setResolveError] = useState(null);
 
   const imageUrls = extracted?.imageUrls ?? [];
@@ -1021,8 +1161,18 @@ const ReviewPanel = ({ document, onComplete }) => {
     [document.documentType, formData],
   );
 
+  /* Jugadores únicos de lineups/eventos (solo MATCH_SHEET) para el playerMap. */
+  const playerNames = useMemo(
+    () => (document.documentType === "MATCH_SHEET" ? collectPlayerNames(formData) : []),
+    [document.documentType, formData],
+  );
+
   const handleResolve = (refKey, resolution) => {
     setResolved((prev) => ({ ...prev, [refKey]: resolution }));
+  };
+
+  const handlePlayerResolve = (key, resolution) => {
+    setPlayerResolved((prev) => ({ ...prev, [key]: resolution }));
   };
 
   const handleTeamResolve = (key, resolution) => {
@@ -1104,6 +1254,18 @@ const ReviewPanel = ({ document, onComplete }) => {
       }
       if (Object.keys(teamMap).length > 0) {
         out.teamMap = JSON.stringify(teamMap);
+      }
+    }
+
+    /* playerMap: nombre (tal cual en lineup/evento) → UUID (reuse-only). */
+    if (playerNames.length > 0) {
+      const playerMap = {};
+      for (const { name } of playerNames) {
+        const r = playerResolved[name.toLowerCase()];
+        if (r?.action === "reuse" && r.id) playerMap[name] = r.id;
+      }
+      if (Object.keys(playerMap).length > 0) {
+        out.playerMap = JSON.stringify(playerMap);
       }
     }
 
@@ -1228,6 +1390,23 @@ const ReviewPanel = ({ document, onComplete }) => {
               teamNames={teamNames}
               teamResolved={teamResolved}
               onResolve={handleTeamResolve}
+            />
+          </div>
+        )}
+
+        {/* Player map — jugadores de lineups & eventos (MATCH_SHEET) */}
+        {playerNames.length > 0 && (
+          <div className="mt-6 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
+            <div className="flex items-center gap-2 mb-3">
+              <h4 className="text-sm font-semibold" style={{ color: "var(--text1)" }}>
+                {t("ingest.playerMap", "Players in Lineups & Events")}
+              </h4>
+              <Badge variant="dim">optional</Badge>
+            </div>
+            <PlayerMapResolver
+              playerNames={playerNames}
+              playerResolved={playerResolved}
+              onResolve={handlePlayerResolve}
             />
           </div>
         )}

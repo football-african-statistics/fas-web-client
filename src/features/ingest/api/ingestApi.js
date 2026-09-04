@@ -54,6 +54,10 @@ const SEARCH_REFEREES = `query SearchReferees($name: String!) {
   referees(name: $name) { items { id firstName lastName } meta { total } }
 }`;
 
+const SEARCH_STADIUMS = `query SearchStadiums($name: String!) {
+  stadiums(name: $name) { items { id name } meta { total } }
+}`;
+
 const SEARCH_FEDERATIONS = `query SearchFederations($name: String!) {
   federations(name: $name) { items { id name } meta { total } }
 }`;
@@ -209,6 +213,13 @@ export async function searchReferees(name) {
   if (!name?.trim()) return { items: [], total: 0 };
   const data = await graphqlRequest(SEARCH_REFEREES, { name }, { auth: true });
   return { items: data.referees?.items ?? [], total: data.referees?.meta?.total ?? 0 };
+}
+
+/** Busca estadios por nombre. */
+export async function searchStadiums(name) {
+  if (!name?.trim()) return { items: [], total: 0 };
+  const data = await graphqlRequest(SEARCH_STADIUMS, { name }, { auth: true });
+  return { items: data.stadiums?.items ?? [], total: data.stadiums?.meta?.total ?? 0 };
 }
 
 /** Busca federaciones por nombre. */
