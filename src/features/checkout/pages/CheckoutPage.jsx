@@ -1,14 +1,26 @@
+import { useState } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody } from "../../../components/atoms/Card";
 import { useCheckout } from "../hooks/useCheckout";
 import PaymentForm from "../components/PaymentForm";
 
+/** Obtiene la IP pública del cliente (el backend la exige). Fallback a "0.0.0.0". */
+async function resolveClientIp() {
+  try {
+    const res = await fetch("https://api.ipify.org?format=json");
+    const { ip } = await res.json();
+    return ip || "0.0.0.0";
+  } catch {
+    return "0.0.0.0";
+  }
+}
+
 /**
- * Checkout page reached from a membership plan's "subscribe" button. The plan
- * arrives via router state ({ plan: { name, price } }). Processes a MOCK payment
- * and routes to the success or failed view. Visiting it without a plan shows a
- * fallback with a link back to the plans.
+ * Checkout real: el plan llega por router state desde MembershipPage con
+ * { id, code, name, priceAnnual, priceMonthly }. El usuario elige billing period,
+ * completa sus datos y método de pago; se llama subscriptionCheckout y se
+ * redirige a Payit (redirectUrl). El invoiceNumber se guarda para el polling.
  */
 const CheckoutPage = () => {
   const { t } = useTranslation();
@@ -17,58 +29,136 @@ const CheckoutPage = () => {
   const checkout = useCheckout();
   const plan = location.state?.plan;
 
-  const pay = async (card) => {
+  const [billingPeriod, setBillingPeriod] = useState("ANNUAL");
+  const [error, setError] = useState(null);
+
+  const price = billingPeriod === "ANNUAL" ? plan?.priceAnnual : plan?.priceMonthly;
+  const priceLabel = price != null ? `€${price}` : plan?.price ?? "—";
+
+  const pay = async (billing) => {
+    setError(null);
+    if (!plan?.id) {
+      setError(t("checkout.noPlanId", "This plan is not available for purchase right now."));
+      return;
+    }
     try {
-      const order = await checkout.mutateAsync({ plan, card });
-      navigate("/checkout/success", { state: { order }, replace: true });
+      const ip = await resolveClientIp();
+      const result = await checkout.mutateAsync({
+        planId: plan.id,
+        billingPeriod,
+        ip,
+        ...billing,
+      });
+
+      if (result?.redirectUrl) {
+        /* Guardamos el invoice para el polling al volver, y redirigimos a Payit. */
+        sessionStorage.setItem("fas.checkout.invoice", result.invoiceNumber ?? "");
+        window.location.href = result.redirectUrl;
+        return;
+      }
+      /* Sin redirectUrl: ir directo a la página de estado con el invoice. */
+      navigate("/checkout/success", {
+        state: { invoiceNumber: result?.invoiceNumber, plan, billingPeriod },
+        replace: true,
+      });
     } catch (e) {
-      navigate("/checkout/failed", { state: { reason: e.message, plan }, replace: true });
+      navigate("/checkout/failed", {
+        state: { reason: e.message, plan },
+        replace: true,
+      });
     }
   };
 
+  if (!plan) {
+    return (
+      <div className="wrap" style={{ maxWidth: 760 }}>
+        <h1 style={{ fontFamily: "var(--head)", fontSize: 26, fontWeight: 900, margin: "8px 0 20px" }}>
+          {t("checkout.title", "Checkout")}
+        </h1>
+        <Card><CardBody>
+          <p style={{ color: "var(--text2)", fontSize: 13 }}>{t("checkout.noPlan", "No plan selected.")}</p>
+          <Link to="/membership" className="green" style={{ fontWeight: 700, fontSize: 13 }}>
+            {t("checkout.backToPlans", "Back to plans")}
+          </Link>
+        </CardBody></Card>
+      </div>
+    );
+  }
+
   return (
-    <div className="wrap" style={{ maxWidth: 760 }}>
+    <div className="wrap" style={{ maxWidth: 900 }}>
       <h1 style={{ fontFamily: "var(--head)", fontSize: 26, fontWeight: 900, margin: "8px 0 20px" }}>
-        {t("checkout.title")}
+        {t("checkout.title", "Checkout")}
       </h1>
 
-      {!plan ? (
-        <Card><CardBody>
-          <p style={{ color: "var(--text2)", fontSize: 13 }}>{t("checkout.noPlan")}</p>
-          <Link to="/membership" className="green" style={{ fontWeight: 700, fontSize: 13 }}>{t("checkout.backToPlans")}</Link>
-        </CardBody></Card>
-      ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.3fr", gap: 16, alignItems: "start" }}>
-          {/* Order summary */}
-          <Card>
-            <div className="card-head">
-              <div className="card-title">{t("checkout.summary")}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 16, alignItems: "start" }}>
+        {/* Order summary + billing period */}
+        <Card>
+          <div className="card-head"><div className="card-title">{t("checkout.summary", "Summary")}</div></div>
+          <CardBody>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 10 }}>
+              <span style={{ color: "var(--text2)" }}>{t("checkout.plan", "Plan")}</span>
+              <span style={{ fontWeight: 700 }}>{plan.name}</span>
             </div>
-            <CardBody>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 10 }}>
-                <span style={{ color: "var(--text2)" }}>{t("checkout.plan")}</span>
-                <span style={{ fontWeight: 700 }}>{plan.name}</span>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", paddingTop: 10, borderTop: "1px solid var(--border)" }}>
-                <span style={{ color: "var(--text2)", fontSize: 13 }}>{t("checkout.amount")}</span>
-                <span className="mn green" style={{ fontFamily: "var(--head)", fontSize: 26, fontWeight: 900 }}>{plan.price}</span>
-              </div>
-              <div style={{ fontSize: 10, color: "var(--text3)", textAlign: "right", marginTop: 2 }}>{t("checkout.oneOff")}</div>
-              <Link to="/membership" className="ik" style={{ display: "inline-block", marginTop: 16, color: "var(--text2)" }}>{t("checkout.backToPlans")}</Link>
-            </CardBody>
-          </Card>
 
-          {/* Payment */}
-          <Card>
-            <div className="card-head">
-              <div className="card-title">{t("checkout.payWith")}</div>
+            {/* Selector de periodo (annual/monthly) según precios del plan */}
+            <div className="flex flex-col gap-2 my-3">
+              {plan.priceAnnual != null && (
+                <label className="flex items-center justify-between gap-2 p-2 rounded cursor-pointer"
+                  style={{ border: `1px solid ${billingPeriod === "ANNUAL" ? "var(--green)" : "var(--border)"}` }}>
+                  <span className="flex items-center gap-2 text-sm">
+                    <input type="radio" checked={billingPeriod === "ANNUAL"} onChange={() => setBillingPeriod("ANNUAL")} />
+                    {t("checkout.annual", "Annual")}
+                  </span>
+                  <span className="mn" style={{ fontWeight: 700 }}>€{plan.priceAnnual}</span>
+                </label>
+              )}
+              {plan.priceMonthly != null && (
+                <label className="flex items-center justify-between gap-2 p-2 rounded cursor-pointer"
+                  style={{ border: `1px solid ${billingPeriod === "MONTHLY" ? "var(--green)" : "var(--border)"}` }}>
+                  <span className="flex items-center gap-2 text-sm">
+                    <input type="radio" checked={billingPeriod === "MONTHLY"} onChange={() => setBillingPeriod("MONTHLY")} />
+                    {t("checkout.monthly", "Monthly")}
+                  </span>
+                  <span className="mn" style={{ fontWeight: 700 }}>€{plan.priceMonthly}</span>
+                </label>
+              )}
             </div>
-            <CardBody>
-              <PaymentForm onSubmit={pay} loading={checkout.isPending} amount={plan.price} />
-            </CardBody>
-          </Card>
-        </div>
-      )}
+
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+              <span style={{ color: "var(--text2)", fontSize: 13 }}>{t("checkout.amount", "Total")}</span>
+              <span className="mn green" style={{ fontFamily: "var(--head)", fontSize: 26, fontWeight: 900 }}>{priceLabel}</span>
+            </div>
+
+            {plan.requiresVerification && (
+              <div className="mt-3 p-2 rounded text-xs" style={{ background: "rgba(245,158,11,.1)", border: "1px solid rgba(245,158,11,.3)", color: "var(--text2)" }}>
+                {t("checkout.requiresVerification", "This plan requires profile verification after purchase.")}
+              </div>
+            )}
+
+            <Link to="/membership" className="ik" style={{ display: "inline-block", marginTop: 16, color: "var(--text2)" }}>
+              {t("checkout.backToPlans", "Back to plans")}
+            </Link>
+          </CardBody>
+        </Card>
+
+        {/* Payment / billing form */}
+        <Card>
+          <div className="card-head"><div className="card-title">{t("checkout.payWith", "Your details & payment")}</div></div>
+          <CardBody>
+            {error && (
+              <div className="mb-3 p-2 rounded text-xs" style={{ background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)", color: "var(--red)" }}>
+                {error}
+              </div>
+            )}
+            <PaymentForm
+              onSubmit={pay}
+              loading={checkout.isPending}
+              submitLabel={t("checkout.pay", { amount: priceLabel, defaultValue: `Pay ${priceLabel}` })}
+            />
+          </CardBody>
+        </Card>
+      </div>
     </div>
   );
 };

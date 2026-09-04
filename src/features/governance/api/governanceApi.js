@@ -17,10 +17,12 @@ const CONFEDERATION_FIELDS = `
   createdAt
 `;
 
+/* NOTE: `countryCode` se omite temporalmente. Las federaciones sembradas lo
+   tienen en null, pero el schema lo declara String! (non-nullable), lo que hace
+   fallar toda la query. Reponer cuando el backend lo haga nullable o rellene los datos. */
 const FEDERATION_FIELDS = `
   id
   name
-  countryCode
   confederation { id name acronym }
   createdAt
 `;

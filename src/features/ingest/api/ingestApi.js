@@ -252,6 +252,11 @@ export async function createTeam(input) {
  * @param {{ firstName, lastName, dateOfBirth, nationality, position, teamId?, shirtNumber?, heightCm?, weightKg?, preferredFoot? }} input
  */
 export async function createPlayer(input) {
-  const data = await graphqlRequest(CREATE_PLAYER, { input }, { auth: true });
+  /* dateOfBirth → ISO-8601 completo (el scalar DateTime rechaza "YYYY-MM-DD"). */
+  const normalized = { ...input };
+  if (typeof normalized.dateOfBirth === "string" && /^\d{4}-\d{2}-\d{2}$/.test(normalized.dateOfBirth)) {
+    normalized.dateOfBirth = `${normalized.dateOfBirth}T00:00:00.000Z`;
+  }
+  const data = await graphqlRequest(CREATE_PLAYER, { input: normalized }, { auth: true });
   return data.playerCreate; // { id, firstName, lastName }
 }
