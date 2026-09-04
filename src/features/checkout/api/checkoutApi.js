@@ -1,42 +1,124 @@
 /**
- * MOCK de la pasarela de pago. El backend de pagos/suscripciones aún NO existe,
- * así que simulamos el procesamiento con una latencia y un resultado
- * determinista. Cuando el backend esté listo, sustituir `processPayment` por la
- * llamada real (misma forma: recibe { plan, card } y resuelve con un pedido o
- * rechaza con un error), sin tocar hooks ni vistas.
+ * Acceso a membership / suscripciones de la API GraphQL (membership-service).
+ * Documentos GraphQL + funciones de request (sin React).
  *
- * Regla mock para poder demostrar la vista de fallo: la tarjeta de prueba
- * `4000 0000 0000 0002` (convención Stripe de "tarjeta rechazada") hace fallar
- * el pago; cualquier otro número válido lo aprueba.
+ * Flujo público: ver planes → checkout → redirigir a Payit → poll de estado.
+ * subscriptionCheckout y paymentStatus son públicos (el usuario aún no está
+ * logueado al comprar). subscriptionProfileUser requiere auth (idToken).
  */
-const FAILURE_CARD = "4000000000000002";
-const LATENCY_MS = 1100;
+import { graphqlRequest } from "../../../lib/graphqlClient";
 
-const makeOrderId = () =>
-  `FAS-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 1e4)
-    .toString()
-    .padStart(4, "0")}`;
+/* ─────────────── Fragmentos de campos ─────────────── */
+
+const PLAN_FIELDS = `
+  id
+  code
+  name
+  priceAnnual
+  priceMonthly
+  requiresVerification
+  hasContactAccess
+  hasTransferAccess
+  category { id code displayName uiSortOrder }
+`;
+
+const PAGINATION_META = `total page limit`;
+
+/* ─────────────── Documentos ─────────────── */
+
+const PLANS_QUERY = `
+  query SubscriptionPlans($page: Int, $limit: Int) {
+    subscriptionPlans(page: $page, limit: $limit) {
+      items { ${PLAN_FIELDS} }
+      meta { ${PAGINATION_META} }
+    }
+  }
+`;
+
+const CATEGORIES_QUERY = `
+  query SubscriptionCategories($page: Int, $limit: Int) {
+    subscriptionCategories(page: $page, limit: $limit) {
+      items { id code displayName uiSortOrder }
+      meta { ${PAGINATION_META} }
+    }
+  }
+`;
+
+const CHECKOUT_MUTATION = `
+  mutation Checkout($input: CheckoutSubscriptionInput!) {
+    subscriptionCheckout(input: $input) {
+      invoiceNumber
+      status
+      redirectUrl
+      message
+    }
+  }
+`;
+
+const PAYMENT_STATUS_QUERY = `
+  query PaymentStatus($invoiceNumber: String!) {
+    paymentStatus(invoiceNumber: $invoiceNumber) {
+      invoiceNumber
+      paymentStatus
+      subscriptionStatus
+      amount
+      currency
+      paymentDate
+    }
+  }
+`;
+
+const USER_SUBSCRIPTION_QUERY = `
+  query SubscriptionProfileUser {
+    subscriptionProfileUser {
+      id
+      status
+      startDate
+      endDate
+      autoRenew
+      plan {
+        name
+        priceAnnual
+        priceMonthly
+        hasContactAccess
+        hasTransferAccess
+      }
+    }
+  }
+`;
+
+/* ─────────────── Requests ─────────────── */
+
+/** Lista paginada de planes de suscripción (público, solo activos). */
+export async function fetchPlans({ page = 1, limit = 50, signal } = {}) {
+  const data = await graphqlRequest(PLANS_QUERY, { page, limit }, { signal });
+  return data.subscriptionPlans;
+}
+
+/** Lista paginada de categorías de suscripción (público). */
+export async function fetchCategories({ page = 1, limit = 50, signal } = {}) {
+  const data = await graphqlRequest(CATEGORIES_QUERY, { page, limit }, { signal });
+  return data.subscriptionCategories;
+}
 
 /**
- * Procesa un pago (simulado).
- * @param {{ plan: { name: string, price: string }, card: { number: string } }} args
- * @returns {Promise<{ orderId: string, plan: object, amount: string, paidAt: string }>}
- *   resuelve si el pago "se aprueba"; rechaza con Error("payment_declined") si no.
+ * Inicia el checkout de una suscripción (público — crea el usuario al pagar).
+ * @param {object} input — CheckoutSubscriptionInput completo.
+ * @returns {Promise<{invoiceNumber, status, redirectUrl, message}>}
  */
-export function processPayment({ plan, card }) {
-  const digits = String(card?.number ?? "").replace(/\D/g, "");
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      if (digits === FAILURE_CARD) {
-        reject(new Error("payment_declined"));
-        return;
-      }
-      resolve({
-        orderId: makeOrderId(),
-        plan,
-        amount: plan?.price,
-        paidAt: new Date().toISOString(),
-      });
-    }, LATENCY_MS);
-  });
+export async function checkoutSubscription(input) {
+  const data = await graphqlRequest(CHECKOUT_MUTATION, { input });
+  return data.subscriptionCheckout;
+}
+
+/** Estado del pago por número de factura (público, para polling). */
+export async function fetchPaymentStatus(invoiceNumber, { signal } = {}) {
+  const data = await graphqlRequest(PAYMENT_STATUS_QUERY, { invoiceNumber }, { signal });
+  return data.paymentStatus;
+}
+
+/** Suscripción del usuario logueado (requiere auth). */
+export async function fetchUserSubscription({ signal } = {}) {
+  const data = await graphqlRequest(USER_SUBSCRIPTION_QUERY, {}, { auth: true, signal });
+  return data.subscriptionProfileUser;
 }
