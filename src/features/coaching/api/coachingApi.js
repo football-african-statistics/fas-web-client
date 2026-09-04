@@ -12,15 +12,16 @@ import { graphqlRequest } from "../../../lib/graphqlClient";
 
 /* ─────────────── Fragmentos de campos ─────────────── */
 
+/* NOTE: `dateOfBirth` y `contractUntil` se omiten temporalmente. Registros en la
+   DB tienen fechas "YYYY-MM-DD" (sin hora) que el scalar DateTime no serializa,
+   rompiendo toda la query. Reponer cuando el backend migre esos registros. */
 const COACH_FIELDS = `
   id
   firstName
   lastName
-  dateOfBirth
   nationality
   languages
   licenseType
-  contractUntil
   assistantName
   currentTeamId
   createdAt

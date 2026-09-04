@@ -9,11 +9,14 @@ import { graphqlRequest } from "../../../lib/graphqlClient";
 
 /* ─────────────── Fragmentos de campos ─────────────── */
 
+/* NOTE: `dateOfBirth` se omite temporalmente. Algunos registros en la DB tienen
+   la fecha guardada como "YYYY-MM-DD" (sin hora), que el scalar DateTime del
+   backend no puede serializar y hace fallar toda la query. Reponer este campo
+   cuando el backend migre esos registros a ISO-8601 completo. */
 const PLAYER_FIELDS = `
   id
   firstName
   lastName
-  dateOfBirth
   nationality
   position
   shirtNumber
@@ -74,12 +77,39 @@ export async function fetchPlayer(id, { signal } = {}) {
 }
 
 /**
+ * Normaliza una fecha a ISO-8601 completo (con hora) para el scalar DateTime.
+ * El backend rechaza "2000-01-01" (solo fecha); necesita "2000-01-01T00:00:00.000Z".
+ * Acepta "YYYY-MM-DD", Date, o ISO ya completo; devuelve undefined si es vacío.
+ */
+function toDateTime(value) {
+  if (!value) return undefined;
+  if (value instanceof Date) return value.toISOString();
+  const s = String(value).trim();
+  if (!s) return undefined;
+  /* Solo fecha (YYYY-MM-DD) → agregar hora UTC. */
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return `${s}T00:00:00.000Z`;
+  /* Cualquier otra cosa: intentar parsear a Date; si falla, pasar tal cual. */
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? s : d.toISOString();
+}
+
+/** Aplica la normalización de dateOfBirth al input del jugador. */
+function normalizePlayerInput(input) {
+  if (input?.dateOfBirth === undefined) return input;
+  const dob = toDateTime(input.dateOfBirth);
+  const out = { ...input };
+  if (dob === undefined) delete out.dateOfBirth;
+  else out.dateOfBirth = dob;
+  return out;
+}
+
+/**
  * Crea un jugador.
  * @param {{firstName: string, lastName: string, dateOfBirth: string, nationality: string, position: string, teamId?: string, shirtNumber?: number, heightCm?: number, weightKg?: number, preferredFoot?: string, dataTier?: string}} input
  * `firstName`, `lastName`, `dateOfBirth` (ISO), `nationality` y `position` son obligatorios.
  */
 export async function createPlayer(input) {
-  const data = await graphqlRequest(PLAYER_CREATE, { input }, { auth: true });
+  const data = await graphqlRequest(PLAYER_CREATE, { input: normalizePlayerInput(input) }, { auth: true });
   return data.playerCreate;
 }
 
@@ -91,7 +121,7 @@ export async function createPlayer(input) {
 export async function updatePlayer(id, input) {
   const data = await graphqlRequest(
     PLAYER_UPDATE,
-    { id, input: { id, ...input } },
+    { id, input: normalizePlayerInput({ id, ...input }) },
     { auth: true },
   );
   return data.playerUpdate;
