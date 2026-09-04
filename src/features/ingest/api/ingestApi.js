@@ -40,6 +40,42 @@ const DELETE_DOCUMENT = `mutation DeleteIngestionDocument($id: ID!) {
   ingestionDocumentDelete(id: $id)
 }`;
 
+/* ─── Búsquedas por nombre (para resolución de referencias) ──────────────── */
+
+const SEARCH_TEAMS = `query SearchTeams($name: String!) {
+  teams(name: $name) { items { id name federationId isNationalTeam } meta { total } }
+}`;
+
+const SEARCH_PLAYERS = `query SearchPlayers($name: String!) {
+  players(name: $name) { items { id firstName lastName nationality } meta { total } }
+}`;
+
+const SEARCH_REFEREES = `query SearchReferees($name: String!) {
+  referees(name: $name) { items { id firstName lastName } meta { total } }
+}`;
+
+const SEARCH_STADIUMS = `query SearchStadiums($name: String!) {
+  stadiums(name: $name) { items { id name } meta { total } }
+}`;
+
+const SEARCH_FEDERATIONS = `query SearchFederations($name: String!) {
+  federations(name: $name) { items { id name } meta { total } }
+}`;
+
+const SEARCH_COMPETITIONS = `query SearchCompetitions($name: String!) {
+  competitions(name: $name) { items { id name } meta { total } }
+}`;
+
+/* ─── Mutations de creación de entidades ─────────────────────────────────── */
+
+const CREATE_TEAM = `mutation TeamCreate($input: CreateTeamInput!) {
+  teamCreate(input: $input) { id name }
+}`;
+
+const CREATE_PLAYER = `mutation PlayerCreate($input: CreatePlayerInput!) {
+  playerCreate(input: $input) { id firstName lastName }
+}`;
+
 /* ─── Upload con base64 ───────────────────────────────────────────────────── */
 
 /** Convierte un File a string base64 con data URI (data:mime;base64,...). */
@@ -131,13 +167,22 @@ export async function processDocument(documentId) {
   return data.ingestionProcess; // boolean
 }
 
-/** Envía la revisión (APPROVED / REJECTED) de un documento. */
-export async function reviewDocument({ documentId, decision, notes }) {
-  const data = await graphqlRequest(
-    REVIEW_DOCUMENT,
-    { input: { documentId, decision, notes } },
-    { auth: true },
-  );
+/**
+ * Envía la revisión (APPROVED / REJECTED) de un documento.
+ * @param {object} args
+ * @param {string} args.documentId
+ * @param {"APPROVED"|"REJECTED"} args.decision
+ * @param {string} [args.notes]
+ * @param {object} [args.correctedData] — extractedData editado por el admin.
+ * @param {object} [args.resolvedReferences] — mapa referencia → UUID.
+ */
+export async function reviewDocument({ documentId, decision, notes, correctedData, resolvedReferences }) {
+  const input = { documentId, decision };
+  if (notes) input.notes = notes;
+  if (correctedData !== undefined) input.correctedData = correctedData;
+  if (resolvedReferences !== undefined) input.resolvedReferences = resolvedReferences;
+
+  const data = await graphqlRequest(REVIEW_DOCUMENT, { input }, { auth: true });
   return data.ingestionReview; // boolean
 }
 
@@ -145,4 +190,68 @@ export async function reviewDocument({ documentId, decision, notes }) {
 export async function deleteDocument(id) {
   const data = await graphqlRequest(DELETE_DOCUMENT, { id }, { auth: true });
   return data.ingestionDocumentDelete; // boolean
+}
+
+/* ─── Búsquedas: devuelven { items, total } ──────────────────────────────── */
+
+/** Busca equipos por nombre. */
+export async function searchTeams(name) {
+  if (!name?.trim()) return { items: [], total: 0 };
+  const data = await graphqlRequest(SEARCH_TEAMS, { name }, { auth: true });
+  return { items: data.teams?.items ?? [], total: data.teams?.meta?.total ?? 0 };
+}
+
+/** Busca jugadores por nombre (firstName OR lastName). */
+export async function searchPlayers(name) {
+  if (!name?.trim()) return { items: [], total: 0 };
+  const data = await graphqlRequest(SEARCH_PLAYERS, { name }, { auth: true });
+  return { items: data.players?.items ?? [], total: data.players?.meta?.total ?? 0 };
+}
+
+/** Busca árbitros por nombre. */
+export async function searchReferees(name) {
+  if (!name?.trim()) return { items: [], total: 0 };
+  const data = await graphqlRequest(SEARCH_REFEREES, { name }, { auth: true });
+  return { items: data.referees?.items ?? [], total: data.referees?.meta?.total ?? 0 };
+}
+
+/** Busca estadios por nombre. */
+export async function searchStadiums(name) {
+  if (!name?.trim()) return { items: [], total: 0 };
+  const data = await graphqlRequest(SEARCH_STADIUMS, { name }, { auth: true });
+  return { items: data.stadiums?.items ?? [], total: data.stadiums?.meta?.total ?? 0 };
+}
+
+/** Busca federaciones por nombre. */
+export async function searchFederations(name) {
+  if (!name?.trim()) return { items: [], total: 0 };
+  const data = await graphqlRequest(SEARCH_FEDERATIONS, { name }, { auth: true });
+  return { items: data.federations?.items ?? [], total: data.federations?.meta?.total ?? 0 };
+}
+
+/** Busca competiciones por nombre. */
+export async function searchCompetitions(name) {
+  if (!name?.trim()) return { items: [], total: 0 };
+  const data = await graphqlRequest(SEARCH_COMPETITIONS, { name }, { auth: true });
+  return { items: data.competitions?.items ?? [], total: data.competitions?.meta?.total ?? 0 };
+}
+
+/* ─── Creación de entidades ──────────────────────────────────────────────── */
+
+/**
+ * Crea un equipo. Requiere federationId (resolver la federación primero).
+ * @param {{ name: string, federationId: string, isNationalTeam?: boolean, teamGender?: string }} input
+ */
+export async function createTeam(input) {
+  const data = await graphqlRequest(CREATE_TEAM, { input }, { auth: true });
+  return data.teamCreate; // { id, name }
+}
+
+/**
+ * Crea un jugador.
+ * @param {{ firstName, lastName, dateOfBirth, nationality, position, teamId?, shirtNumber?, heightCm?, weightKg?, preferredFoot? }} input
+ */
+export async function createPlayer(input) {
+  const data = await graphqlRequest(CREATE_PLAYER, { input }, { auth: true });
+  return data.playerCreate; // { id, firstName, lastName }
 }
