@@ -15,23 +15,26 @@ academia, agente) y panel de administración interno, conectados a la API GraphQ
 
 ## Puesta en marcha
 
+El proyecto usa **pnpm** (versión fijada en `packageManager`; se activa con corepack).
+
 ```bash
-npm install
+corepack enable
+pnpm install
 cp .env.example .env      # VITE_API_URL=https://fas-dev.site/graphql
-npm run dev
+pnpm dev
 ```
 
 ## Scripts
 
-| Script                              | Qué hace                                                                        |
-| ----------------------------------- | ------------------------------------------------------------------------------- |
-| `npm run dev`                       | Servidor de desarrollo                                                          |
-| `npm run build` / `npm run preview` | Build de producción / previsualización                                          |
-| `npm test`                          | Tests unitarios (Vitest)                                                        |
-| `npm run test:coverage`             | Tests con cobertura                                                             |
-| `npm run lint`                      | ESLint                                                                          |
-| `npm run validate:graphql`          | Valida todos los documentos GraphQL del cliente contra el schema real de la API |
-| `npm run storybook`                 | Storybook en el puerto 6006                                                     |
+| Script                        | Qué hace                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| `pnpm dev`                    | Servidor de desarrollo                                                          |
+| `pnpm build` / `pnpm preview` | Build de producción / previsualización                                          |
+| `pnpm test`                   | Tests unitarios (Vitest)                                                        |
+| `pnpm test:coverage`          | Tests con cobertura                                                             |
+| `pnpm lint`                   | ESLint                                                                          |
+| `pnpm validate:graphql`       | Valida todos los documentos GraphQL del cliente contra el schema real de la API |
+| `pnpm storybook`              | Storybook en el puerto 6006                                                     |
 
 ## Estructura
 

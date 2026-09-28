@@ -2,7 +2,7 @@
 
 > Estado a **28 de septiembre de 2026**. El cliente web usa las **158 operaciones** que expone la API
 > (`https://fas-dev.site/graphql`) y sus **165 documentos GraphQL** validan contra el schema real
-> (`npm run validate:graphql`).
+> (`pnpm validate:graphql`).
 
 Índice
 
@@ -225,14 +225,14 @@ Los textos de sección están traducidos en los 5 idiomas (`src/i18n/locales/*.j
 | `src/features/locations/components/CrudPanel.jsx` | Ampliado (compatible): `onDelete` opcional (sin él no hay "Remove"), `toolbar` (p. ej. selector de partido) y `headerActions`. La columna *Actions* se oculta si no hay acciones. |
 | `src/features/matches/components/MatchPicker.jsx` | Selector de partido para los paneles "por partido". |
 | `src/test/graphqlMock.js` | Helper de tests: `mockGraphqlByOperation(graphqlRequest, { OperationName: data })` y `list(items)`. |
-| `scripts/validate-graphql.mjs` | Validador de documentos contra el schema real (`npm run validate:graphql`). |
+| `scripts/validate-graphql.mjs` | Validador de documentos contra el schema real (`pnpm validate:graphql`). |
 
 ---
 
 ## 6. Particularidades de la API real
 
 La documentación publicada (`https://fas-dev.site/docs/`) **no es fiable como fuente de verdad**; usar la
-introspección del endpoint (`npm run validate:graphql`).
+introspección del endpoint (`pnpm validate:graphql`).
 
 - **`*Update` solo reciben `input`** (con `id: String!` dentro). Se corrigieron **13 mutations** que enviaban el
   `id` aparte y fallaban: equipos, destacados, jugadores, entrenadores (+ historial, atributos y valoraciones),
@@ -278,10 +278,10 @@ peticiones está en [`reports/FAS-peticiones-backend-2026-09-28.pdf`](reports/FA
 ## 8. Tests y validación
 
 ```bash
-npm test                  # 125 archivos · 435 tests (unit)
-npm run lint
-npm run build
-npm run validate:graphql  # 165/165 documentos válidos contra el schema real
+pnpm test                 # 125 archivos · 435 tests (unit)
+pnpm lint
+pnpm build
+pnpm validate:graphql     # 165/165 documentos válidos contra el schema real
 ```
 
 - Tests de API: mockean `graphqlRequest` y comprueban variables, `auth` y la forma `{ input: { id, … } }`.
@@ -294,11 +294,11 @@ npm run validate:graphql  # 165/165 documentos válidos contra el schema real
 
 ## 9. Cómo añadir una integración nueva
 
-1. Comprobar la firma real de la operación (introspección o `npm run validate:graphql` tras escribirla).
+1. Comprobar la firma real de la operación (introspección o `pnpm validate:graphql` tras escribirla).
 2. Añadir el documento y la función en `api/<feature>Api.js` (lecturas sin `auth`, mutations con `auth: true`,
    `*Update` con el `id` dentro de `input`, fechas con `normalizeDates`).
 3. Añadir el hook en `hooks/use<Feature>.js` con su clave de caché e invalidaciones.
 4. UI: panel con `CrudPanel` para el admin (registrar sección en `AdminDashboard` + `dashboardNav` + i18n) y/o
    página pública API-first con fallback.
 5. Tests: API (`*.test.js`) y página/panel con `mockGraphqlByOperation`.
-6. `npm test && npm run lint && npm run validate:graphql`.
+6. `pnpm test && pnpm lint && pnpm validate:graphql`.

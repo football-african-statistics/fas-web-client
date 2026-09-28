@@ -30,7 +30,7 @@ contra el schema real. Detalle técnico en [API_INTEGRATION.md](API_INTEGRATION.
   `/match-event/:id`, con enlaces desde el admin, la ficha de partido y `CoachPage`.
 - Utilidades: `src/lib/dateTime.js`, `src/lib/entityLink.js`, `src/lib/myRefereeLink.js`,
   `RecordDetail`, `MatchPicker`, `src/test/graphqlMock.js`.
-- Script `npm run validate:graphql` (`scripts/validate-graphql.mjs`).
+- Script `pnpm validate:graphql` (`scripts/validate-graphql.mjs`); `graphql` pasa a ser devDependency explícita.
 - Traducciones de las nuevas secciones y acciones en los 5 idiomas.
 - Informe para backend: `reports/FAS-peticiones-backend-2026-09-28.pdf`.
 
@@ -47,6 +47,9 @@ contra el schema real. Detalle técnico en [API_INTEGRATION.md](API_INTEGRATION.
 - **Editar desde el admin fallaba en 13 entidades**: las mutations `*Update` enviaban el `id` como argumento
   aparte y la API solo acepta `input` con el `id` dentro (equipos, destacados, jugadores, entrenadores y su
   historial/atributos/valoraciones, países, ciudades, estadios, confederaciones, federaciones, asociaciones).
+- **CI y Docker rotos desde la migración a pnpm** (`5e83e4d`): `ci.yml` y el `Dockerfile` seguían usando
+  `npm ci` / `cache: npm` sin `package-lock.json`. Ahora usan pnpm (`pnpm/action-setup`, `cache: pnpm`,
+  `pnpm install --frozen-lockfile`, corepack en Docker) y la versión queda fijada en `packageManager` (`pnpm@10.34.5`).
 - `fetchPermissions` usaba `permissions(role:)`, que la API rechaza; ahora usa `rolePermissions(roleCode)`.
 
 ### Tests

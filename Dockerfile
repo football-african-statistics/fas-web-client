@@ -7,13 +7,16 @@ FROM node:22-alpine AS build
 
 WORKDIR /app
 
+# pnpm via corepack (version pinned by "packageManager" in package.json).
+RUN corepack enable
+
 # Install dependencies first so this layer is cached unless the lockfile changes.
-COPY package*.json ./
-RUN npm ci
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
 # Copy the rest of the source and build.
 COPY . .
-RUN npm run build
+RUN pnpm run build
 
 ###############################################################################
 # Stage 2 — serve the static bundle with nginx
