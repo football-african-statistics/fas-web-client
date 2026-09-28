@@ -6,6 +6,10 @@ import InfoList from "../../../components/molecules/InfoList";
 import { useTeams } from "../../teams/hooks/useTeams";
 import { usePlayers } from "../../players/hooks/usePlayers";
 import { fullName, positionGroup } from "../../../lib/entityFormat";
+import { useMatches } from "../../matches/hooks/useMatches";
+import { useMatchContext } from "../../matches/hooks/useMatchContext";
+import { teamFixtures } from "../../matches/utils/matchHelpers";
+import { useCurrentSeason, useTeamSeasonAverages } from "../../stats/hooks/useStats";
 
 const GROUP_KEY = { GK: "Goalkeepers", DEF: "Defenders", MID: "Midfielders", FWD: "Strikers / Wingers" };
 
@@ -60,6 +64,13 @@ const ClubPage = () => {
   const clubName = usingApi ? team.name : "Canon Yaoundé";
   const squadToRender = usingApi ? buildSquad(roster) : squad;
 
+  // Partidos y medias de temporada reales del equipo (solo en modo API).
+  const apiMatches = useMatches({ page: 1, limit: 200 });
+  const ctx = useMatchContext();
+  const { season } = useCurrentSeason();
+  const averages = useTeamSeasonAverages(usingApi ? season?.id : undefined, usingApi ? team.id : undefined).data;
+  const fixturesToRender = usingApi ? teamFixtures(apiMatches.data?.items, team.id, ctx.teamName) : fixtures;
+
   return (
     <div>
       <div className="club-hero">
@@ -103,8 +114,9 @@ const ClubPage = () => {
             <Card>
               <CardHead title={t("pages.club.recentFixtures")} />
               <div>
-                {fixtures.map((f, i) => (
-                  <div key={i} style={{ padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: i < fixtures.length - 1 ? "1px solid var(--border)" : "none" }}>
+                {fixturesToRender.length === 0 && <div className="dash-empty">{t("pages.club.noMatches", "No matches yet.")}</div>}
+                {fixturesToRender.map((f, i) => (
+                  <div key={i} onClick={f.id ? () => navigate(`/match/${f.id}`) : undefined} style={{ cursor: f.id ? "pointer" : undefined, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: i < fixturesToRender.length - 1 ? "1px solid var(--border)" : "none" }}>
                     <div>
                       <div style={{ fontSize: 10, color: f.next ? "var(--green)" : "var(--text3)" }}>{f.date}</div>
                       <div style={{ fontSize: 12, fontWeight: 600, marginTop: 2 }}>{f.match}</div>
@@ -114,6 +126,20 @@ const ClubPage = () => {
                 ))}
               </div>
             </Card>
+            {usingApi && averages && averages.matchesCounted > 0 && (
+              <Card style={{ marginTop: 14 }}>
+                <CardHead title={`${t("pages.club.seasonAverages", "Season averages")} · ${season?.name ?? ""}`} />
+                <CardBody>
+                  <InfoList rows={[
+                    { k: "Matches", v: String(averages.matchesCounted) },
+                    { k: "Possession", v: averages.avgPossession == null ? "—" : `${averages.avgPossession.toFixed(1)}%` },
+                    { k: "Shots", v: averages.avgTotalShots == null ? "—" : averages.avgTotalShots.toFixed(1) },
+                    { k: "Shots on target", v: averages.avgShotsOnTarget == null ? "—" : averages.avgShotsOnTarget.toFixed(1) },
+                    { k: "Corners", v: averages.avgCorners == null ? "—" : averages.avgCorners.toFixed(1) },
+                  ]} />
+                </CardBody>
+              </Card>
+            )}
           </div>
 
           <Card>

@@ -13,14 +13,17 @@ import {
   updateCoach,
   deleteCoach,
   fetchCoachHistories,
+  fetchCoachHistory,
   createCoachHistory,
   updateCoachHistory,
   deleteCoachHistory,
   fetchTacticalAttributes,
+  fetchTacticalAttribute,
   createTacticalAttribute,
   updateTacticalAttribute,
   deleteTacticalAttribute,
   fetchAttributeScores,
+  fetchAttributeScore,
   createAttributeScore,
   updateAttributeScore,
   deleteAttributeScore,
@@ -33,6 +36,9 @@ export const coachingKeys = {
   histories: (page, limit) => ["coachHistories", "list", { page, limit }],
   tacticalAttributes: (page, limit) => ["coachTacticalAttributes", "list", { page, limit }],
   attributeScores: (page, limit) => ["coachAttributeScores", "list", { page, limit }],
+  history: (id) => ["coachHistories", "detail", id],
+  tacticalAttribute: (id) => ["coachTacticalAttributes", "detail", id],
+  attributeScore: (id) => ["coachAttributeScores", "detail", id],
 };
 
 /* ─────────────── Entrenadores ─────────────── */
@@ -176,5 +182,31 @@ export function useDeleteAttributeScore() {
   return useMutation({
     mutationFn: deleteAttributeScore,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["coachAttributeScores"] }),
+  });
+}
+
+/* ─────────────── Detalle por id ─────────────── */
+
+export function useCoachHistory(id) {
+  return useQuery({
+    queryKey: coachingKeys.history(id),
+    queryFn: ({ signal }) => fetchCoachHistory(id, { signal }),
+    enabled: Boolean(id),
+  });
+}
+
+export function useTacticalAttribute(id) {
+  return useQuery({
+    queryKey: coachingKeys.tacticalAttribute(id),
+    queryFn: ({ signal }) => fetchTacticalAttribute(id, { signal }),
+    enabled: Boolean(id),
+  });
+}
+
+export function useAttributeScore(id) {
+  return useQuery({
+    queryKey: coachingKeys.attributeScore(id),
+    queryFn: ({ signal }) => fetchAttributeScore(id, { signal }),
+    enabled: Boolean(id),
   });
 }

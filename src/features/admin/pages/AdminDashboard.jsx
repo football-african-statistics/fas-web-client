@@ -15,6 +15,19 @@ import StadiumsAdmin from "../../locations/components/StadiumsAdmin";
 import ConfederationsAdmin from "../../governance/components/ConfederationsAdmin";
 import AssociationsAdmin from "../../governance/components/AssociationsAdmin";
 import FederationsAdmin from "../../governance/components/FederationsAdmin";
+import SeasonsAdmin from "../../competitions/components/SeasonsAdmin";
+import CompetitionsAdmin from "../../competitions/components/CompetitionsAdmin";
+import StagesAdmin from "../../competitions/components/StagesAdmin";
+import ScheduleGeneratorAdmin from "../../competitions/components/ScheduleGeneratorAdmin";
+import FixturesAdmin from "../../matches/components/FixturesAdmin";
+import MatchesAdmin from "../../matches/components/MatchesAdmin";
+import MatchEventsAdmin from "../../matches/components/MatchEventsAdmin";
+import MatchStatsAdmin from "../../matches/components/MatchStatsAdmin";
+import RefereeCrewAdmin from "../../officials/components/RefereeCrewAdmin";
+import RefereeEvaluationsAdmin from "../../officials/components/RefereeEvaluationsAdmin";
+import SubscriptionsAdmin from "../../plans/components/SubscriptionsAdmin";
+import RoleAssignment from "../components/RoleAssignment";
+import RolesCatalog from "../components/RolesCatalog";
 import { Link } from "react-router-dom";
 import RecalcStats from "../../stats/components/RecalcStats";
 import TeamsAdmin from "../../teams/components/TeamsAdmin";
@@ -56,8 +69,6 @@ const AdminDashboard = () => {
   const nameOfCountry = (id) => countries.find((c) => c.id === id)?.name || "—";
   const nameOfLeague = (id) => leagues.find((l) => l.id === id)?.name || "—";
 
-  const roleCounts = MOCK_USERS.reduce((acc, u) => { acc[u.role] = (acc[u.role] || 0) + 1; return acc; }, {});
-
   return (
     <>
       <DashboardTopbar title={t("dash.titles.platform_admin")} subtitle={t("dash.restrictedArea")} />
@@ -80,6 +91,18 @@ const AdminDashboard = () => {
       <AssociationsAdmin />
       <FederationsAdmin />
 
+      {/* Competiciones (temporadas → competiciones → fases) — cableadas a la API real. */}
+      <SeasonsAdmin />
+      <CompetitionsAdmin />
+      <StagesAdmin />
+      <ScheduleGeneratorAdmin />
+
+      {/* Calendario, partidos y estadísticas de partido — cableados a la API real. */}
+      <FixturesAdmin />
+      <MatchesAdmin />
+      <MatchEventsAdmin />
+      <MatchStatsAdmin />
+
       {/* Ingesta de datos y OCR — módulo completo en /internal/control/ingest */}
       <DashSection id="ingest" title={t("sections.ingest")} icon="📥">
         <Link to="/internal/control/ingest" className="dash-btn dash-btn-g">
@@ -98,6 +121,8 @@ const AdminDashboard = () => {
       <CoachHistoriesAdmin />
       <CoachAttributeScoresAdmin />
       <RefereesAdmin />
+      <RefereeCrewAdmin />
+      <RefereeEvaluationsAdmin />
       <FeaturedTeamsAdmin />
 
       {/* Multimedia (mock). */}
@@ -109,6 +134,7 @@ const AdminDashboard = () => {
       <CallUpsAdmin />
       <NewsAdmin />
       <PlansAdmin />
+      <SubscriptionsAdmin />
 
       <DashSection id="leagues" title={t("sections.leagues")} icon="📋">
         <Card><CardBody>
@@ -178,17 +204,12 @@ const AdminDashboard = () => {
             </tbody>
           </table>
         </Card>
+        <RoleAssignment />
       </DashSection>
 
       <DashSection id="roles" title={t("sections.rolesAccess")} icon="🔑"
         actions={<DashAction permission="roles:assign" variant="o">{t("actions.editPermissions")}</DashAction>}>
-        <Card><CardBody>
-          {Object.entries(roleCounts).map(([role, n]) => (
-            <DashInfoRow key={role} label={t(`roles.${role}`)}>
-              {n} account{n > 1 ? "s" : ""}
-            </DashInfoRow>
-          ))}
-        </CardBody></Card>
+        <RolesCatalog />
       </DashSection>
 
       <DashSection id="content" title={t("sections.content")} icon="🧹"

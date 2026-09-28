@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useRegister } from "../hooks/useRegister";
 import RegisterForm from "../components/RegisterForm";
+import { userExistsByEmail } from "../api/authApi";
 import ConfirmSignUpForm from "../components/ConfirmSignUpForm";
 import LanguageSwitcher from "../../../components/atoms/LanguageSwitcher";
 
@@ -70,6 +71,7 @@ const RegisterPage = () => {
           ) : (
             <>
               <RegisterForm
+                checkEmailTaken={userExistsByEmail}
                 onSubmit={register}
                 error={error}
                 loading={registering}

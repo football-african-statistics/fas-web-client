@@ -1,5 +1,5 @@
 /**
- * Acceso a equipos y equipos destacados de la API GraphQL.
+ * Acceso a equipos, equipos destacados y plantilla de selecciones de la API GraphQL.
  * Documentos GraphQL + funciones de request (sin React).
  *
  * Relaciones: Team -> Federation; FeaturedTeam -> Team + Confederation.
@@ -57,8 +57,8 @@ const TEAM_CREATE = `
 `;
 
 const TEAM_UPDATE = `
-  mutation TeamUpdate($id: ID!, $input: UpdateTeamInput!) {
-    teamUpdate(id: $id, input: $input) { ${TEAM_FIELDS} }
+  mutation TeamUpdate($input: UpdateTeamInput!) {
+    teamUpdate(input: $input) { ${TEAM_FIELDS} }
   }
 `;
 
@@ -91,14 +91,14 @@ export async function createTeam(input) {
 }
 
 /**
- * Actualiza un equipo (campos opcionales; el id va aparte y también dentro de
+ * Actualiza un equipo (campos opcionales; el id va dentro de
  * input, como exige UpdateTeamInput).
  * @param {{name?: string, federationId?: string, logoUrl?: string, isNationalTeam?: boolean, teamGender?: string}} input
  */
 export async function updateTeam(id, input) {
   const data = await graphqlRequest(
     TEAM_UPDATE,
-    { id, input: { id, ...input } },
+    { input: { id, ...input } },
     { auth: true },
   );
   return data.teamUpdate;
@@ -134,8 +134,8 @@ const FEATURED_TEAM_CREATE = `
 `;
 
 const FEATURED_TEAM_UPDATE = `
-  mutation FeaturedTeamUpdate($id: ID!, $input: UpdateFeaturedTeamInput!) {
-    featuredTeamUpdate(id: $id, input: $input) { ${FEATURED_TEAM_FIELDS} }
+  mutation FeaturedTeamUpdate($input: UpdateFeaturedTeamInput!) {
+    featuredTeamUpdate(input: $input) { ${FEATURED_TEAM_FIELDS} }
   }
 `;
 
@@ -170,13 +170,13 @@ export async function createFeaturedTeam(input) {
 /**
  * Actualiza un equipo destacado. UpdateFeaturedTeamInput solo admite
  * `featuredReason`, `endDate` e `isActive` (no se puede cambiar el equipo ni la
- * confederación). El id va aparte y también dentro de input.
+ * confederación). El id va dentro de input.
  * @param {{featuredReason?: string, endDate?: string, isActive?: boolean}} input
  */
 export async function updateFeaturedTeam(id, input) {
   const data = await graphqlRequest(
     FEATURED_TEAM_UPDATE,
-    { id, input: { id, ...input } },
+    { input: { id, ...input } },
     { auth: true },
   );
   return data.featuredTeamUpdate;
@@ -186,4 +186,34 @@ export async function updateFeaturedTeam(id, input) {
 export async function deleteFeaturedTeam(id) {
   const data = await graphqlRequest(FEATURED_TEAM_DELETE, { id }, { auth: true });
   return data.featuredTeamDelete;
+}
+
+/* ─────────────── Plantilla de selección nacional ─────────────── */
+
+const SQUAD_PLAYER_FIELDS = `playerId name shirtNumber position clubTeamId caps marketValue isCaptain`;
+
+const NATIONAL_TEAM_SQUAD_QUERY = `
+  query NationalTeamSquad($teamId: ID!) {
+    nationalTeamSquad(teamId: $teamId) {
+      teamId
+      teamName
+      fifaRanking
+      coach { coachId name nationality assistantName }
+      goalkeepers { ${SQUAD_PLAYER_FIELDS} }
+      defenders { ${SQUAD_PLAYER_FIELDS} }
+      midfielders { ${SQUAD_PLAYER_FIELDS} }
+      forwards { ${SQUAD_PLAYER_FIELDS} }
+      afconHistory { title year }
+    }
+  }
+`;
+
+/**
+ * Plantilla de una selección nacional (read model del backend): jugadores por
+ * línea con caps / valor de mercado / club, seleccionador, ranking FIFA e
+ * historial en la AFCON. Solo lectura.
+ */
+export async function fetchNationalTeamSquad(teamId, { signal } = {}) {
+  const data = await graphqlRequest(NATIONAL_TEAM_SQUAD_QUERY, { teamId }, { signal });
+  return data.nationalTeamSquad;
 }

@@ -14,6 +14,7 @@ import { selectPlayers, selectClubs, selectLeagues, selectCountries } from "../.
 import { usePlayer } from "../../players/hooks/usePlayers";
 import { useTeams } from "../../teams/hooks/useTeams";
 import { useFederations } from "../../governance/hooks/useGovernance";
+import { useCurrentSeason, usePlayerSeasonStats } from "../../stats/hooks/useStats";
 import { getLinkedPlayerId } from "../../../lib/myPlayerLink";
 import { fullName, ageFromDob } from "../../../lib/entityFormat";
 
@@ -24,8 +25,9 @@ import { fullName, ageFromDob } from "../../../lib/entityFormat";
  * — ver myPlayerLink.js), este panel muestra TODOS los campos reales de ese
  * jugador (API GraphQL). Si no ha elegido ninguno, cae al viejo mock por
  * email (dataSlice) y muestra un aviso para ir a elegir su perfil real.
- * Stats/matches/media/documents/billing siguen mock: el backend no tiene esas
- * entidades.
+ * Las estadísticas del perfil real son los totales de la temporada actual
+ * (playerSeasonStats). Match log/media/documents/billing siguen mock: el
+ * backend no expone esas entidades por jugador.
  */
 const PlayerDashboard = () => {
   const { t } = useTranslation();
@@ -36,6 +38,8 @@ const PlayerDashboard = () => {
   const apiTeams = useTeams({ page: 1, limit: 300 });
   const apiFederations = useFederations({ page: 1, limit: 300 });
   const real = apiPlayer.data;
+  const { season } = useCurrentSeason();
+  const seasonStats = usePlayerSeasonStats(season?.id, real?.id).data;
   const realTeam = real ? apiTeams.data?.items?.find((tm) => tm.id === real.teamId) : null;
   const realFederation = realTeam ? apiFederations.data?.items?.find((f) => f.id === realTeam.federationId) : null;
 
@@ -144,9 +148,22 @@ const PlayerDashboard = () => {
       <DashSection id="stats" title={t("sections.statistics")} icon="📈"
         actions={<DashAction permission="stats:edit">{t("actions.updateStats")}</DashAction>}>
         <Card><CardBody>
-          <DashInfoRow label="Minutes played">2,140</DashInfoRow>
-          <DashInfoRow label="Shots on target">38</DashInfoRow>
-          <DashInfoRow label="Pass accuracy">81%</DashInfoRow>
+          {real ? (
+            <>
+              <DashInfoRow label="Season">{season?.name ?? "—"}</DashInfoRow>
+              <DashInfoRow label="Appearances">{seasonStats?.appearances ?? 0}</DashInfoRow>
+              <DashInfoRow label="Minutes played">{(seasonStats?.totalMinutes ?? 0).toLocaleString("en-US")}</DashInfoRow>
+              <DashInfoRow label="Goals · Assists">{seasonStats?.totalGoals ?? 0} · {seasonStats?.totalAssists ?? 0}</DashInfoRow>
+              <DashInfoRow label="Shots on target">{seasonStats?.totalShotsOnTarget ?? 0}</DashInfoRow>
+              <DashInfoRow label="Cards">🟨 {seasonStats?.totalYellowCards ?? 0} · 🟥 {seasonStats?.totalRedCards ?? 0}</DashInfoRow>
+            </>
+          ) : (
+            <>
+              <DashInfoRow label="Minutes played">2,140</DashInfoRow>
+              <DashInfoRow label="Shots on target">38</DashInfoRow>
+              <DashInfoRow label="Pass accuracy">81%</DashInfoRow>
+            </>
+          )}
         </CardBody></Card>
       </DashSection>
 

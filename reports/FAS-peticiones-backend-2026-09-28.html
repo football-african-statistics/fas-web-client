@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>FAS Web — Peticiones para backend</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm; }
+  :root {
+    --ink: #1c2230; --muted: #5b6475; --soft: #8a93a3; --line: #e3e7ee;
+    --brand: #0f7a4a; --brand-soft: #e8f5ee; --gold: #b7791f; --gold-soft: #fdf4e3;
+    --red: #b83232; --red-soft: #fbeaea; --blue: #2459a8; --blue-soft: #eaf1fb;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.55; margin: 0; }
+  h1 { font-size: 23pt; margin: 0 0 4pt; letter-spacing: -.3pt; }
+  h2 { font-size: 14pt; margin: 22pt 0 6pt; color: var(--brand); break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 14pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 8pt; }
+  ul { margin: 0 0 8pt; padding-left: 16pt; }
+  li { margin-bottom: 3pt; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: #f2f4f7; padding: 0 3pt; border-radius: 3pt; }
+  .cover { border-bottom: 3pt solid var(--brand); padding-bottom: 12pt; margin-bottom: 14pt; }
+  .eyebrow { text-transform: uppercase; letter-spacing: 1.2pt; font-size: 8.5pt; color: var(--brand); font-weight: 700; }
+  .meta { color: var(--muted); font-size: 9.5pt; }
+  .intro { font-size: 11pt; }
+  .callout { background: var(--brand-soft); border-left: 3pt solid var(--brand); padding: 9pt 12pt; border-radius: 4pt; margin: 10pt 0 12pt; }
+  .callout.gold { background: var(--gold-soft); border-color: var(--gold); }
+  .summary { display: flex; gap: 8pt; margin: 12pt 0 4pt; }
+  .stat { flex: 1; border: 1pt solid var(--line); border-radius: 6pt; padding: 8pt 10pt; }
+  .stat b { display: block; font-size: 17pt; color: var(--brand); line-height: 1.1; }
+  .stat span { font-size: 8.5pt; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; break-inside: auto; }
+  th { text-align: left; background: #f5f7fa; color: var(--muted); font-weight: 600; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .4pt; }
+  th, td { padding: 6pt 8pt; border-bottom: 1pt solid var(--line); vertical-align: top; }
+  tr { break-inside: avoid; }
+  .chip { display: inline-block; font-size: 7.5pt; font-weight: 700; padding: 1pt 6pt; border-radius: 10pt; white-space: nowrap; }
+  .p1 { background: var(--red-soft); color: var(--red); }
+  .p2 { background: var(--gold-soft); color: var(--gold); }
+  .p3 { background: var(--blue-soft); color: var(--blue); }
+  .item { break-inside: avoid; border: 1pt solid var(--line); border-radius: 6pt; padding: 8pt 11pt; margin-bottom: 7pt; }
+  .item h4 { margin: 0 0 3pt; font-size: 10.5pt; display: flex; justify-content: space-between; gap: 8pt; }
+  .item p { margin: 0; color: var(--muted); font-size: 9.5pt; }
+  .closing { margin-top: 20pt; padding-top: 10pt; border-top: 1pt solid var(--line); }
+  .sign { margin-top: 10pt; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="eyebrow">FAS · Football African Statistics</div>
+  <h1>Lo que necesitamos de backend para completar la web</h1>
+  <div class="meta">Equipo web · 28 de septiembre de 2026 · API revisada: <code>https://fas-dev.site/graphql</code></div>
+</div>
+
+<p class="intro">¡Hola, equipo! 👋</p>
+<p class="intro">Primero, gracias: la API está en muy buena forma y nos ha permitido avanzar muchísimo. Estas semanas hemos conectado el cliente web a <b>todas</b> las operaciones que exponéis hoy. Competiciones, partidos, arbitraje, estadísticas, selecciones, roles y suscripciones ya tiran de datos reales.</p>
+<p class="intro">Os escribimos para contaros qué nos queda por delante. Casi todo lo que la web sigue mostrando con datos de ejemplo depende de algo que la API todavía no ofrece. Lo hemos ordenado por prioridad para que os sea fácil planificar. Aquí no hay nada urgente ni ninguna crítica, solo una lista clara para que avancemos juntos.</p>
+
+<div class="summary">
+  <div class="stat"><b>158</b><span>operaciones de la API en uso por la web</span></div>
+  <div class="stat"><b>165</b><span>consultas del cliente validadas contra el schema real</span></div>
+  <div class="stat"><b>8</b><span>entidades nuevas que desbloquean pantallas</span></div>
+</div>
+
+<h2>1. La documentación y la API real no coinciden del todo</h2>
+<p>Nos pasó varias veces que <code>fas-dev.site/docs</code> decía una cosa y la API desplegada otra, así que acabamos trabajando directamente con el schema (introspección). Nos ayudaría mucho que la documentación se regenerase desde el schema real, o saber cuál de las dos es la fuente oficial. Esto es lo que encontramos:</p>
+<table>
+  <tr><th style="width:32%">Qué</th><th>Detalle</th></tr>
+  <tr><td>Operaciones que existen pero no están documentadas</td><td><code>playerSeasonStats</code>, <code>playerMatchStatistics</code>, <code>playerMatchStatisticUpsert</code>. ¡Nos vinieron genial!</td></tr>
+  <tr><td>Documentada pero no disponible</td><td><code>matchLineupSetMinutes</code></td></tr>
+  <tr><td>Firma de los <code>*Update</code></td><td>Todos reciben solo <code>input</code>, con el <code>id</code> dentro. En los docs no quedaba claro y teníamos 13 llamadas mandando el <code>id</code> aparte. Ya lo corregimos en el cliente.</td></tr>
+  <tr><td><code>permissions</code></td><td>No acepta argumentos (devuelve el catálogo completo). Los permisos de un rol salen de <code>rolePermissions(roleCode)</code>.</td></tr>
+  <tr><td>Roles</td><td>Los docs hablan de <code>SUPER_ADMIN / ADMIN / EDITOR / VIEWER</code>, pero la API devuelve <code>CLUB_ADMIN, COACH, PREMIUM, PUBLIC, REFEREE, SUPER_ADMIN</code>.</td></tr>
+  <tr><td>URL de producción</td><td>¿Confirmáis que la definitiva es <code>https://api.fas-africa.com/graphql</code>?</td></tr>
+</table>
+
+<h2>2. Entidades nuevas que nos desbloquean pantallas</h2>
+<p>Son las piezas que más se notan en la web pública. Las ordenamos por el impacto que tienen para el usuario:</p>
+
+<div class="item"><h4>Noticias <span class="chip p1">Prioridad alta</span></h4>
+<p>Listado con filtro por categoría y país, detalle, y alta/edición/borrado desde el admin con estados borrador y publicado. Hoy <code>/news</code> y el panel de noticias son de ejemplo.</p></div>
+
+<div class="item"><h4>Transferencias <span class="chip p1">Prioridad alta</span></h4>
+<p>Jugador, club de origen y destino, fecha, importe, tipo (traspaso, cesión, libre) y estado. Desbloquea <code>/transfers</code> y esa parte de los paneles de club y agente.</p></div>
+
+<div class="item"><h4>Valor de mercado por jugador <span class="chip p1">Prioridad alta</span></h4>
+<p>Valor actual e histórico. Ahora solo aparece dentro de <code>nationalTeamSquad</code>. Desbloquea <code>/market-value</code>.</p></div>
+
+<div class="item"><h4>Tiempo real (GraphQL Subscriptions) <span class="chip p2">Prioridad media</span></h4>
+<p>Con <code>matchUpdated</code> (marcador y estado), <code>matchEventCreated</code> y <code>standingsUpdated(stageId)</code> nos bastaría para empezar. El cliente ya tiene preparado el WebSocket; hoy el "en directo" es una simulación.</p></div>
+
+<div class="item"><h4>Agentes <span class="chip p2">Prioridad media</span></h4>
+<p>Ficha (licencia, empresa, contacto, nacionalidad) y relación agente ↔ jugadores. Desbloquea <code>/agents</code> y el panel de agente.</p></div>
+
+<div class="item"><h4>Academias <span class="chip p2">Prioridad media</span></h4>
+<p>Ficha y relación con los jugadores formados. Desbloquea <code>/academies</code> y el panel de academia.</p></div>
+
+<div class="item"><h4>Multimedia <span class="chip p3">Prioridad baja</span></h4>
+<p>Subida de fotos y vídeos asociados a jugador, club o partido, más una cola de moderación. Desbloquea FAS TV y la sección de multimedia de los paneles.</p></div>
+
+<div class="item"><h4>Mensajes, ofertas y favoritos <span class="chip p3">Prioridad baja</span></h4>
+<p>Mensajería entre usuarios, ofertas y "seguir" entidades. Son las secciones de mensajes, ofertas y favoritos de los paneles.</p></div>
+
+<h2>3. Mejoras sobre lo que ya existe</h2>
+
+<h3>3.1 Relacionar cuentas de usuario con su ficha <span class="chip p1">Prioridad alta</span></h3>
+<p>Es probablemente lo que más valor aportaría. Ahora mismo <code>Player</code>, <code>Referee</code>, <code>Coach</code> y <code>Team</code> no tienen ningún campo que los una a una cuenta, así que en la web el propio usuario elige "su" ficha y lo guardamos en su navegador. Funciona, pero no es fiable ni sirve si cambia de dispositivo.</p>
+<p><b>Propuesta:</b> un <code>userId</code> (o una tabla de vínculo) en esas entidades, más queries del tipo <code>myPlayer</code>, <code>myReferee</code>, <code>myCoach</code> y <code>myTeams</code> para el usuario autenticado. Con esto, los paneles de jugador, árbitro, entrenador y club pasarían a ser 100 % reales.</p>
+
+<h3>3.2 Filtros por entidad padre <span class="chip p2">Prioridad media</span></h3>
+<p>Hoy descargamos listas enteras (entre 200 y 1000 registros) y filtramos en el navegador. Con estos filtros la web iría más rápida y aguantaría cuando haya muchos datos:</p>
+<table>
+  <tr><th style="width:38%">Query</th><th>Filtro que nos vendría bien</th></tr>
+  <tr><td><code>stages</code></td><td><code>competitionId</code></td></tr>
+  <tr><td><code>fixtures</code></td><td><code>stageId</code></td></tr>
+  <tr><td><code>matches</code></td><td><code>fixtureId</code>, <code>stageId</code>, <code>competitionId</code>, <code>teamId</code>, <code>status</code>, rango de fechas</td></tr>
+  <tr><td><code>matchEvents</code></td><td><code>matchId</code></td></tr>
+  <tr><td><code>players</code></td><td><code>teamId</code>, <code>nationality</code>, <code>position</code></td></tr>
+  <tr><td><code>coaches</code>, <code>referees</code></td><td>país / <code>nationality</code>, <code>federationId</code></td></tr>
+  <tr><td><code>coachHistories</code>, <code>coachAttributeScores</code></td><td><code>coachId</code> (y <code>attributeId</code> en las valoraciones)</td></tr>
+  <tr><td><code>teams</code></td><td><code>federationId</code>, <code>isNationalTeam</code>, país</td></tr>
+  <tr><td><code>competitions</code></td><td><code>seasonId</code></td></tr>
+</table>
+
+<h3>3.3 Nombres junto a los ids <span class="chip p2">Prioridad media</span></h3>
+<p><code>standings</code>, <code>topScorers</code>, <code>topMinutesPlayers</code>, <code>cupBracket</code> y <code>refereeMatchHistory</code> devuelven solo <code>teamId</code> o <code>playerId</code>, y para mostrar nombres tenemos que traernos todos los equipos y jugadores. Nos ayudaría que incluyeran el objeto relacionado (<code>team { id name logoUrl }</code>, <code>player { id firstName lastName }</code>) o tener <code>teamsByIds</code> / <code>playersByIds</code>.</p>
+
+<h3>3.4 Operaciones que echamos en falta</h3>
+<table>
+  <tr><th style="width:30%">Dónde</th><th>Qué nos falta</th><th style="width:15%">Prioridad</th></tr>
+  <tr><td>Eventos de partido</td><td>Editar y borrar. Si un gol se carga mal, ahora no hay forma de corregirlo.</td><td><span class="chip p1">Alta</span></td></tr>
+  <tr><td>Usuarios</td><td>Listado paginado (con filtro por rol o email) y suspender/reactivar cuentas. Hoy solo podemos asignar o quitar roles por email.</td><td><span class="chip p1">Alta</span></td></tr>
+  <tr><td>Alineaciones</td><td>Crear y editar (hoy solo lectura).</td><td><span class="chip p2">Media</span></td></tr>
+  <tr><td>Convocatorias de selección</td><td>Una mutation para publicarlas; <code>nationalTeamSquad</code> es solo lectura.</td><td><span class="chip p2">Media</span></td></tr>
+  <tr><td>Mi cuenta</td><td>Editar perfil, cambiar contraseña y activar/desactivar MFA desde la propia cuenta.</td><td><span class="chip p2">Media</span></td></tr>
+  <tr><td>Estadísticas</td><td>Ranking de asistencias por fase, forma (últimos 5 resultados) en <code>standings</code> y estadísticas consultables por jugador.</td><td><span class="chip p2">Media</span></td></tr>
+  <tr><td>Evaluaciones de árbitros</td><td>Editar y borrar.</td><td><span class="chip p3">Baja</span></td></tr>
+  <tr><td>Planes y categorías</td><td>Editar, borrar o activar/desactivar.</td><td><span class="chip p3">Baja</span></td></tr>
+  <tr><td>Búsqueda</td><td>Una búsqueda global (jugadores, equipos, competiciones, entrenadores).</td><td><span class="chip p3">Baja</span></td></tr>
+</table>
+
+<h2>4. Pequeños detalles que nos han dado guerra</h2>
+<ul>
+  <li><b>Selecciones nacionales:</b> <code>nationalTeamSquad</code> responde <code>BAD_REQUEST</code> si el equipo no tiene <code>isNationalTeam = true</code>, lo cual tiene sentido. Pero en dev ningún equipo está marcado como selección (ni siquiera "TOGO"), así que no podemos probar esa página.</li>
+  <li><b>Fechas antiguas:</b> hay registros con <code>dateOfBirth</code> (jugadores) y <code>dateOfBirth</code>/<code>contractUntil</code> (entrenadores) guardados como <code>"YYYY-MM-DD"</code>. El scalar <code>DateTime</code> no puede serializarlos y la query entera falla, así que de momento no pedimos esos campos. ¿Podríais migrarlos a ISO completo?</li>
+  <li><b>Tipos de fecha:</b> <code>CreateUserSubscriptionInput</code> usa <code>String</code> para las fechas mientras el resto usa <code>DateTime</code>. No es grave, pero unificarlo evitaría despistes.</li>
+  <li><b>Valores cerrados como texto libre:</b> <code>status</code>, <code>eventType</code>, <code>stageType</code>, <code>competitionType</code>, <code>role</code> y <code>gender</code> son <code>String</code>. Si pudieran ser enums (o al menos tener la lista documentada), evitaríamos errores. En concreto, ¿<code>gender</code> es siempre <code>MASCULINE</code>/<code>FEMININE</code>?</li>
+  <li><b>Cálculo de estadísticas:</b> ¿<code>standings</code>, <code>topScorers</code>, <code>playerSeasonStats</code> y <code>teamSeasonAverages</code> se recalculan solos al terminar un partido, o hay que lanzarlo? Si hace falta lanzarlo, una mutation nos vendría genial para el botón "Recalcular" del admin.</li>
+</ul>
+
+<h2>5. Datos de prueba en dev</h2>
+<div class="callout gold">
+  <p style="margin:0">Esto es lo que más nos ayudaría <b>ahora mismo</b>. Todo lo integrado está listo, pero dev tiene tan pocos datos que la web sigue mostrando contenido de ejemplo y no podemos enseñarlo funcionando de punta a punta.</p>
+</div>
+<ul>
+  <li>Una temporada activa, una liga nacional con fase de liga (<code>ROUND_ROBIN</code>) y alguna competición internacional con código que empiece por <code>AFCON-</code>, <code>CAF-CL-</code>, <code>CAF-CC-</code>, <code>CHAN-</code> o <code>WCQ-</code>. Así es como la web las encuentra.</li>
+  <li>Partidos terminados con goles y tarjetas, alineaciones, terna arbitral y estadísticas.</li>
+  <li>Algún equipo marcado como selección nacional, con jugadores.</li>
+  <li>Árbitros y entrenadores con evaluaciones y valoraciones.</li>
+  <li>Un usuario de prueba con suscripción activa, y credenciales <code>SUPER_ADMIN</code> para probar el admin.</li>
+</ul>
+
+<div class="closing">
+  <p>Gracias de nuevo por el trabajo en la API: se nota el cuidado. Si algo de esto no encaja con vuestros planes, o preferís otro enfoque, nos adaptamos sin problema. Encantados de montar una llamada corta para repasarlo juntos y priorizar.</p>
+  <p>Si os sirve, tenemos la lista completa de las consultas que hace la web, ya validada contra el schema, para compartirla con vosotros.</p>
+  <p class="sign">Un abrazo,<br>Equipo web de FAS</p>
+</div>
+
+</body>
+</html>

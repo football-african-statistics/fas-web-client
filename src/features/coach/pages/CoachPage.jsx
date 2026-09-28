@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
@@ -17,6 +18,7 @@ const career = [
 
 const CoachPage = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   // API-first: primer entrenador; fallback al mock (Marc Brys). La carrera sigue
   // mock; los atributos usan puntuaciones reales si existen para ese entrenador.
@@ -42,7 +44,7 @@ const CoachPage = () => {
   const realScores = usingApi
     ? (apiScores.data?.items ?? [])
         .filter((s) => s.coachId === coach.id)
-        .map((s) => ({ label: attrName(s.attributeId), val: s.scoreValue }))
+        .map((s) => ({ id: s.id, label: attrName(s.attributeId), val: s.scoreValue }))
     : [];
   const attributes = realScores.length > 0 ? realScores : mockAttributes;
 
@@ -127,7 +129,7 @@ const CoachPage = () => {
             <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
               <div style={{ fontSize: 10, color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".5px", marginBottom: 10 }}>{t("pages.coach.attributes")}</div>
               {attributes.map((a) => (
-                <div key={a.label} style={{ marginBottom: 9 }}>
+                <div key={a.id ?? a.label} style={{ marginBottom: 9, cursor: a.id ? "pointer" : undefined }} onClick={a.id ? () => navigate(`/coach-scores/${a.id}`) : undefined}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
                     <span style={{ fontSize: 11, color: "var(--text2)" }}>{a.label}</span>
                     <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--green)" }}>{a.val}</span>

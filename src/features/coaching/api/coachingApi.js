@@ -84,8 +84,8 @@ const COACH_CREATE = `
 `;
 
 const COACH_UPDATE = `
-  mutation CoachUpdate($id: ID!, $input: UpdateCoachInput!) {
-    coachUpdate(id: $id, input: $input) { ${COACH_FIELDS} }
+  mutation CoachUpdate($input: UpdateCoachInput!) {
+    coachUpdate(input: $input) { ${COACH_FIELDS} }
   }
 `;
 
@@ -117,11 +117,11 @@ export async function createCoach(input) {
   return data.coachCreate;
 }
 
-/** Actualiza un entrenador (id aparte y dentro de input, como exige UpdateCoachInput). */
+/** Actualiza un entrenador (el id va dentro de input, como exige UpdateCoachInput). */
 export async function updateCoach(id, input) {
   const data = await graphqlRequest(
     COACH_UPDATE,
-    { id, input: { id, ...input } },
+    { input: { id, ...input } },
     { auth: true },
   );
   return data.coachUpdate;
@@ -151,8 +151,8 @@ const COACH_HISTORY_CREATE = `
 `;
 
 const COACH_HISTORY_UPDATE = `
-  mutation CoachHistoryUpdate($id: ID!, $input: UpdateCoachHistoryInput!) {
-    coachHistoryUpdate(id: $id, input: $input) { ${COACH_HISTORY_FIELDS} }
+  mutation CoachHistoryUpdate($input: UpdateCoachHistoryInput!) {
+    coachHistoryUpdate(input: $input) { ${COACH_HISTORY_FIELDS} }
   }
 `;
 
@@ -163,6 +163,18 @@ const COACH_HISTORY_DELETE = `
 `;
 
 /** Lista paginada de historiales de entrenador. Devuelve { items, meta }. */
+const COACH_HISTORY_QUERY = `
+  query CoachHistory($id: ID!) {
+    coachHistory(id: $id) { ${COACH_HISTORY_FIELDS} }
+  }
+`;
+
+/** Una entrada de historial por id (null si no existe). */
+export async function fetchCoachHistory(id, { signal } = {}) {
+  const data = await graphqlRequest(COACH_HISTORY_QUERY, { id }, { signal });
+  return data.coachHistory;
+}
+
 export async function fetchCoachHistories({ page = 1, limit = 20, signal } = {}) {
   const data = await graphqlRequest(COACH_HISTORIES_QUERY, { page, limit }, { signal });
   return data.coachHistories;
@@ -177,11 +189,11 @@ export async function createCoachHistory(input) {
   return data.coachHistoryCreate;
 }
 
-/** Actualiza una entrada de historial (id aparte y dentro de input). */
+/** Actualiza una entrada de historial (el id va dentro de input). */
 export async function updateCoachHistory(id, input) {
   const data = await graphqlRequest(
     COACH_HISTORY_UPDATE,
-    { id, input: { id, ...input } },
+    { input: { id, ...input } },
     { auth: true },
   );
   return data.coachHistoryUpdate;
@@ -211,8 +223,8 @@ const TACTICAL_ATTRIBUTE_CREATE = `
 `;
 
 const TACTICAL_ATTRIBUTE_UPDATE = `
-  mutation CoachTacticalAttributeUpdate($id: ID!, $input: UpdateCoachTacticalAttributeInput!) {
-    coachTacticalAttributeUpdate(id: $id, input: $input) { ${TACTICAL_ATTRIBUTE_FIELDS} }
+  mutation CoachTacticalAttributeUpdate($input: UpdateCoachTacticalAttributeInput!) {
+    coachTacticalAttributeUpdate(input: $input) { ${TACTICAL_ATTRIBUTE_FIELDS} }
   }
 `;
 
@@ -223,6 +235,18 @@ const TACTICAL_ATTRIBUTE_DELETE = `
 `;
 
 /** Lista paginada del catálogo de atributos tácticos. Devuelve { items, meta }. */
+const TACTICAL_ATTRIBUTE_QUERY = `
+  query CoachTacticalAttribute($id: ID!) {
+    coachTacticalAttribute(id: $id) { ${TACTICAL_ATTRIBUTE_FIELDS} }
+  }
+`;
+
+/** Un atributo táctico por id (null si no existe). */
+export async function fetchTacticalAttribute(id, { signal } = {}) {
+  const data = await graphqlRequest(TACTICAL_ATTRIBUTE_QUERY, { id }, { signal });
+  return data.coachTacticalAttribute;
+}
+
 export async function fetchTacticalAttributes({ page = 1, limit = 20, signal } = {}) {
   const data = await graphqlRequest(TACTICAL_ATTRIBUTES_QUERY, { page, limit }, { signal });
   return data.coachTacticalAttributes;
@@ -237,11 +261,11 @@ export async function createTacticalAttribute(input) {
   return data.coachTacticalAttributeCreate;
 }
 
-/** Actualiza un atributo táctico (id aparte y dentro de input; admite `isActive`). */
+/** Actualiza un atributo táctico (el id va dentro de input; admite `isActive`). */
 export async function updateTacticalAttribute(id, input) {
   const data = await graphqlRequest(
     TACTICAL_ATTRIBUTE_UPDATE,
-    { id, input: { id, ...input } },
+    { input: { id, ...input } },
     { auth: true },
   );
   return data.coachTacticalAttributeUpdate;
@@ -271,8 +295,8 @@ const ATTRIBUTE_SCORE_CREATE = `
 `;
 
 const ATTRIBUTE_SCORE_UPDATE = `
-  mutation CoachAttributeScoreUpdate($id: ID!, $input: UpdateCoachAttributeScoreInput!) {
-    coachAttributeScoreUpdate(id: $id, input: $input) { ${ATTRIBUTE_SCORE_FIELDS} }
+  mutation CoachAttributeScoreUpdate($input: UpdateCoachAttributeScoreInput!) {
+    coachAttributeScoreUpdate(input: $input) { ${ATTRIBUTE_SCORE_FIELDS} }
   }
 `;
 
@@ -283,6 +307,18 @@ const ATTRIBUTE_SCORE_DELETE = `
 `;
 
 /** Lista paginada de puntuaciones de atributos. Devuelve { items, meta }. */
+const ATTRIBUTE_SCORE_QUERY = `
+  query CoachAttributeScore($id: ID!) {
+    coachAttributeScore(id: $id) { ${ATTRIBUTE_SCORE_FIELDS} }
+  }
+`;
+
+/** Una puntuación de atributo por id (null si no existe). */
+export async function fetchAttributeScore(id, { signal } = {}) {
+  const data = await graphqlRequest(ATTRIBUTE_SCORE_QUERY, { id }, { signal });
+  return data.coachAttributeScore;
+}
+
 export async function fetchAttributeScores({ page = 1, limit = 20, signal } = {}) {
   const data = await graphqlRequest(ATTRIBUTE_SCORES_QUERY, { page, limit }, { signal });
   return data.coachAttributeScores;
@@ -299,13 +335,13 @@ export async function createAttributeScore(input) {
 
 /**
  * Actualiza una puntuación de atributo. UpdateCoachAttributeScoreInput solo
- * admite `scoreValue` e `isCurrent` (id aparte y dentro de input).
+ * admite `scoreValue` e `isCurrent` (el id va dentro de input).
  * @param {{scoreValue?: number, isCurrent?: boolean}} input
  */
 export async function updateAttributeScore(id, input) {
   const data = await graphqlRequest(
     ATTRIBUTE_SCORE_UPDATE,
-    { id, input: { id, ...input } },
+    { input: { id, ...input } },
     { auth: true },
   );
   return data.coachAttributeScoreUpdate;

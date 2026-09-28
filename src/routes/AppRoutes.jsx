@@ -35,6 +35,10 @@ import NationalSquadPage from "../features/nationalSquad/pages/NationalSquadPage
 import FasTvPage from "../features/fastv/pages/FasTvPage";
 import MatchesPage from "../features/matches/pages/MatchesPage";
 import MatchDetailPage from "../features/matches/pages/MatchDetailPage";
+import MatchEventDetailPage from "../features/matches/pages/MatchEventDetailPage";
+import CoachHistoryDetailPage from "../features/coaching/pages/CoachHistoryDetailPage";
+import AttributeScoreDetailPage from "../features/coaching/pages/AttributeScoreDetailPage";
+import TacticalAttributeDetailPage from "../features/coaching/pages/TacticalAttributeDetailPage";
 import RefereesDirectoryPage from "../features/directories/pages/RefereesDirectoryPage";
 import AgentsDirectoryPage from "../features/directories/pages/AgentsDirectoryPage";
 import WomenFootballPage from "../features/women/pages/WomenFootballPage";
@@ -83,10 +87,14 @@ const AppRoutes = () => (
       <Route path="/country" element={<CountryPage />} />
       <Route path="/country/:slug" element={<CountryPage />} />
       <Route path="/league" element={<LeaguePage />} />
+      <Route path="/league/:competitionId" element={<LeaguePage />} />
       <Route path="/club" element={<ClubPage />} />
       <Route path="/player" element={<PlayersListPage />} />
       <Route path="/player/:id" element={<PlayerPage />} />
       <Route path="/coach" element={<CoachPage />} />
+      <Route path="/coach-history/:id" element={<CoachHistoryDetailPage />} />
+      <Route path="/coach-scores/:id" element={<AttributeScoreDetailPage />} />
+      <Route path="/tactical-attributes/:id" element={<TacticalAttributeDetailPage />} />
       <Route path="/academies" element={<AcademiesPage />} />
 
       <Route path="/international" element={<InternationalCompetitionsPage />} />
@@ -111,11 +119,13 @@ const AppRoutes = () => (
       <Route path="/market-value" element={<MarketValuePage />} />
       <Route path="/news" element={<NewsPage />} />
       <Route path="/national-squad" element={<NationalSquadPage />} />
+      <Route path="/national-squad/:teamId" element={<NationalSquadPage />} />
       <Route path="/fas-tv" element={<FasTvPage />} />
 
       {/* Match center + directorios públicos + herramientas */}
       <Route path="/matches" element={<MatchesPage />} />
       <Route path="/match/:id" element={<MatchDetailPage />} />
+      <Route path="/match-event/:id" element={<MatchEventDetailPage />} />
       <Route path="/referees" element={<RefereesDirectoryPage />} />
       <Route path="/agents" element={<AgentsDirectoryPage />} />
       <Route path="/women" element={<WomenFootballPage />} />

@@ -9,6 +9,13 @@ vi.mock("../../../lib/graphqlClient", async (orig) => ({
 }));
 import { graphqlRequest } from "../../../lib/graphqlClient";
 
+// La comprobación de email existente se aísla del resto de requests secuenciales.
+vi.mock("../api/authApi", async (orig) => ({
+  ...(await orig()),
+  userExistsByEmail: vi.fn(),
+}));
+import { userExistsByEmail } from "../api/authApi";
+
 // RegisterPage redirects to /login on success, so render it inside a tiny route
 // tree with a login marker we can assert against.
 const renderFlow = () =>
@@ -30,7 +37,18 @@ const submitSignUp = async () => {
 describe("RegisterPage", () => {
   beforeEach(() => {
     graphqlRequest.mockReset();
+    userExistsByEmail.mockReset();
+    userExistsByEmail.mockResolvedValue(false);
     localStorage.clear();
+  });
+
+  it("blocks sign-up when the email already has an account", async () => {
+    userExistsByEmail.mockResolvedValue(true);
+    renderFlow();
+    await submitSignUp();
+    expect(await screen.findByText("An account with this email already exists.")).toBeInTheDocument();
+    expect(userExistsByEmail).toHaveBeenCalledWith("new@fas.africa");
+    expect(graphqlRequest).not.toHaveBeenCalled();
   });
 
   it("renders the registration form", () => {

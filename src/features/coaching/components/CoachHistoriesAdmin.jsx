@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
 import {
@@ -62,6 +63,7 @@ const CoachHistoriesAdmin = () => {
         { key: "teamName", label: "Team" },
         { key: "role", label: "Role", render: (r) => r.role ?? "—" },
         { key: "years", label: "Years", align: "center", render: (r) => `${r.startYear}–${r.endYear ?? ""}` },
+        { key: "view", label: "", align: "right", render: (r) => <Link to={`/coach-history/${r.id}`} className="blue" style={{ fontSize: 12 }}>View</Link> },
       ]}
       toFormValues={(row) => ({
         coachId: row.coachId ?? "",

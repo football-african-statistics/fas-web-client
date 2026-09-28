@@ -38,6 +38,8 @@ const cleanValues = (values, fields) => {
  *   fields:  [{ name, label, type?, options?, required?, placeholder? }]
  *   columns: [{ key, label, render?(row), align? }]
  *   onCreate(values) / onUpdate(id, values) / onDelete(id) → Promesas.
+ *   onDelete es opcional: sin él no se muestra "Remove" (entidades sin delete).
+ *   toolbar: nodo opcional sobre el formulario (p. ej. selector de partido).
  */
 const CrudPanel = ({
   id,
@@ -60,6 +62,8 @@ const CrudPanel = ({
   page,
   totalPages,
   onPageChange,
+  toolbar,
+  headerActions,
 }) => {
   const hasPagination = Boolean(onPageChange) && totalPages > 1;
   const [editing, setEditing] = useState(null); // fila en edición o null (alta)
@@ -88,7 +92,8 @@ const CrudPanel = ({
 
   const handleDelete = async (row) => {
     setActionError(null);
-    if (!window.confirm(`Delete "${row.name}"? This cannot be undone.`)) return;
+    const label = row.name ?? "this record";
+    if (!window.confirm(`Delete "${label}"? This cannot be undone.`)) return;
     try {
       await onDelete(row.id);
       if (editing?.id === row.id) setEditing(null);
@@ -100,7 +105,8 @@ const CrudPanel = ({
   const alignClass = (a) => (a === "right" ? "r" : a === "center" ? "c" : undefined);
 
   return (
-    <DashSection id={id} title={title} icon={icon}>
+    <DashSection id={id} title={title} icon={icon} actions={headerActions}>
+      {toolbar}
       <Card><CardBody>
         <form onSubmit={handleSubmit(submit)} className="dash-form" noValidate>
           {fields.map((f) => {
@@ -164,7 +170,7 @@ const CrudPanel = ({
             <thead>
               <tr>
                 {columns.map((c) => <th key={c.key} className={alignClass(c.align)}>{c.label}</th>)}
-                <th className="r">Actions</th>
+                {(editable || onDelete) && <th className="r">Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -175,14 +181,16 @@ const CrudPanel = ({
                       {c.render ? c.render(row) : row[c.key]}
                     </td>
                   ))}
-                  <td className="r">
+                  {(editable || onDelete) && <td className="r">
                     <span style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end" }}>
                       {editable && (
                         <DashAction permission={permission} variant="o" onClick={() => setEditing(row)}>Edit</DashAction>
                       )}
-                      <DashAction permission={permission} variant="r" onClick={() => handleDelete(row)}>Remove</DashAction>
+                      {onDelete && (
+                        <DashAction permission={permission} variant="r" onClick={() => handleDelete(row)}>Remove</DashAction>
+                      )}
                     </span>
-                  </td>
+                  </td>}
                 </tr>
               ))}
             </tbody>
@@ -215,7 +223,7 @@ CrudPanel.propTypes = {
   loadError: PropTypes.string,
   onCreate: PropTypes.func.isRequired,
   onUpdate: PropTypes.func.isRequired,
-  onDelete: PropTypes.func.isRequired,
+  onDelete: PropTypes.func,
   toFormValues: PropTypes.func.isRequired,
   busy: PropTypes.bool,
   permission: PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)]),
@@ -225,6 +233,8 @@ CrudPanel.propTypes = {
   page: PropTypes.number,
   totalPages: PropTypes.number,
   onPageChange: PropTypes.func,
+  toolbar: PropTypes.node,
+  headerActions: PropTypes.node,
 };
 
 export default CrudPanel;

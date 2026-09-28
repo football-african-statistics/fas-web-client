@@ -9,9 +9,10 @@ import { REGISTRABLE_ROLES } from "../config/roles";
  * `onSubmit({ email, password, userType })`. The page owns the actual sign-up.
  * `userType` is the app role key (coach/player/…); the hook uppercases it for
  * the backend. `onChange` lets the page clear a stale server error as the user
- * types.
+ * types. `checkEmailTaken(email)` (optional, async) rejects emails that already
+ * have an account; if it throws, the email is accepted (fail-open).
  */
-const RegisterForm = ({ onSubmit, error, loading = false, onChange }) => {
+const RegisterForm = ({ onSubmit, error, loading = false, onChange, checkEmailTaken }) => {
   const { t } = useTranslation();
   const {
     register,
@@ -34,6 +35,14 @@ const RegisterForm = ({ onSubmit, error, loading = false, onChange }) => {
         {...register("email", {
           required: t("auth.emailRequired"),
           pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: t("auth.emailInvalid") },
+          validate: async (value) => {
+            if (!checkEmailTaken) return true;
+            try {
+              return (await checkEmailTaken(value.trim())) ? t("auth.emailTaken", "An account with this email already exists.") : true;
+            } catch {
+              return true;
+            }
+          },
         })}
       />
       {errors.email && <div className="red" style={{ fontSize: 11, marginTop: 4 }}>{errors.email.message}</div>}
@@ -85,6 +94,7 @@ RegisterForm.propTypes = {
   error: PropTypes.string,
   loading: PropTypes.bool,
   onChange: PropTypes.func,
+  checkEmailTaken: PropTypes.func,
 };
 
 export default RegisterForm;

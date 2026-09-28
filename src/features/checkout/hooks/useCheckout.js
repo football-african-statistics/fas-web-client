@@ -5,14 +5,21 @@
  * - useCheckout: mutation que inicia el pago y devuelve redirectUrl + invoiceNumber.
  * - usePaymentStatus: polling del estado del pago hasta COMPLETED / FAILED.
  * - useUserSubscription: suscripción del usuario logueado (requiere auth).
+ * - Admin: useCreatePlan / useCreateCategory / useUserSubscriptions /
+ *   useCreateUserSubscription / useRefundSubscription (SUPER_ADMIN).
  */
-import { useMutation, useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   fetchPlans,
   fetchCategories,
   checkoutSubscription,
   fetchPaymentStatus,
   fetchUserSubscription,
+  createPlan,
+  createCategory,
+  fetchUserSubscriptions,
+  createUserSubscription,
+  refundSubscription,
 } from "../api/checkoutApi";
 
 export const membershipKeys = {
@@ -20,6 +27,7 @@ export const membershipKeys = {
   categories: (page, limit) => ["membership", "categories", { page, limit }],
   paymentStatus: (invoiceNumber) => ["membership", "paymentStatus", invoiceNumber],
   userSubscription: () => ["membership", "userSubscription"],
+  userSubscriptions: (userId) => ["membership", "userSubscriptions", userId],
 };
 
 /** Estados terminales del pago — cuando se alcanzan, se detiene el polling. */
@@ -77,6 +85,49 @@ export function useUserSubscription({ enabled = true } = {}) {
     queryKey: membershipKeys.userSubscription(),
     queryFn: ({ signal }) => fetchUserSubscription({ signal }),
     enabled,
+  });
+}
+
+/* ─────────────── Administración ─────────────── */
+
+export function useCreatePlan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createPlan,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["membership", "plans"] }),
+  });
+}
+
+export function useCreateCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createCategory,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["membership", "categories"] }),
+  });
+}
+
+export function useUserSubscriptions(userId) {
+  return useQuery({
+    queryKey: membershipKeys.userSubscriptions(userId),
+    queryFn: ({ signal }) => fetchUserSubscriptions(userId, { limit: 50, signal }),
+    enabled: Boolean(userId),
+  });
+}
+
+export function useCreateUserSubscription() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createUserSubscription,
+    onSuccess: (_, input) => qc.invalidateQueries({ queryKey: membershipKeys.userSubscriptions(input.userId) }),
+  });
+}
+
+/** Reembolso: recibe { subscriptionId, reason, userId } (userId solo para invalidar). */
+export function useRefundSubscription() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ subscriptionId, reason }) => refundSubscription(subscriptionId, reason),
+    onSuccess: (_, { userId }) => qc.invalidateQueries({ queryKey: membershipKeys.userSubscriptions(userId) }),
   });
 }
 

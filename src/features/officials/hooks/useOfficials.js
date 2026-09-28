@@ -1,5 +1,6 @@
 /**
- * Hooks de react-query para árbitros (officialsApi.js).
+ * Hooks de react-query para árbitros, designaciones, evaluaciones e historial
+ * (officialsApi.js).
  *
  * Las mutations invalidan la lista al completarse, para que la UI se refresque
  * sin trabajo manual. Requieren estar autenticado (SUPER_ADMIN).
@@ -11,12 +12,24 @@ import {
   createReferee,
   updateReferee,
   deleteReferee,
+  fetchMatchRefereeCrew,
+  assignReferee,
+  removeRefereeAssignment,
+  publishRefereeCrew,
+  fetchRefereeEvaluations,
+  fetchRefereeEvaluationSummary,
+  fetchRefereeMatchHistory,
+  createRefereeEvaluation,
 } from "../api/officialsApi";
 
 /** Claves de cache de react-query para árbitros. */
 export const officialKeys = {
   referees: (page, limit) => ["referees", "list", { page, limit }],
   referee: (id) => ["referees", "detail", id],
+  crew: (matchId) => ["matchRefereeCrew", matchId],
+  evaluations: (refereeId) => ["refereeEvaluations", refereeId],
+  summary: (refereeId) => ["refereeEvaluationSummary", refereeId],
+  history: (refereeId) => ["refereeMatchHistory", refereeId],
 };
 
 export function useReferees({ page = 1, limit = 20 } = {}) {
@@ -56,5 +69,83 @@ export function useDeleteReferee() {
   return useMutation({
     mutationFn: deleteReferee,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["referees"] }),
+  });
+}
+
+/* ─────────────── Designaciones (terna por partido) ─────────────── */
+
+export function useMatchRefereeCrew(matchId) {
+  return useQuery({
+    queryKey: officialKeys.crew(matchId),
+    queryFn: ({ signal }) => fetchMatchRefereeCrew(matchId, { signal }),
+    enabled: Boolean(matchId),
+  });
+}
+
+/* Una designación cambia la terna del partido y el historial del árbitro. */
+const invalidateCrew = (qc, matchId) => {
+  qc.invalidateQueries({ queryKey: officialKeys.crew(matchId) });
+  qc.invalidateQueries({ queryKey: ["refereeMatchHistory"] });
+};
+
+export function useAssignReferee() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: assignReferee,
+    onSuccess: (_, input) => invalidateCrew(qc, input.matchId),
+  });
+}
+
+/** Quitar designación: recibe { id, matchId } (matchId solo para invalidar la terna). */
+export function useRemoveRefereeAssignment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }) => removeRefereeAssignment(id),
+    onSuccess: (_, { matchId }) => invalidateCrew(qc, matchId),
+  });
+}
+
+export function usePublishRefereeCrew() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: publishRefereeCrew,
+    onSuccess: (_, matchId) => invalidateCrew(qc, matchId),
+  });
+}
+
+/* ─────────────── Evaluaciones e historial ─────────────── */
+
+export function useRefereeEvaluations(refereeId) {
+  return useQuery({
+    queryKey: officialKeys.evaluations(refereeId),
+    queryFn: ({ signal }) => fetchRefereeEvaluations(refereeId, { signal }),
+    enabled: Boolean(refereeId),
+  });
+}
+
+export function useRefereeEvaluationSummary(refereeId) {
+  return useQuery({
+    queryKey: officialKeys.summary(refereeId),
+    queryFn: ({ signal }) => fetchRefereeEvaluationSummary(refereeId, { signal }),
+    enabled: Boolean(refereeId),
+  });
+}
+
+export function useRefereeMatchHistory(refereeId) {
+  return useQuery({
+    queryKey: officialKeys.history(refereeId),
+    queryFn: ({ signal }) => fetchRefereeMatchHistory(refereeId, { signal }),
+    enabled: Boolean(refereeId),
+  });
+}
+
+export function useCreateRefereeEvaluation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createRefereeEvaluation,
+    onSuccess: (_, input) => {
+      qc.invalidateQueries({ queryKey: officialKeys.evaluations(input.refereeId) });
+      qc.invalidateQueries({ queryKey: officialKeys.summary(input.refereeId) });
+    },
   });
 }

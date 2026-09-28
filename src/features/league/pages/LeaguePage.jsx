@@ -1,10 +1,20 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Breadcrumb from "../../../components/molecules/Breadcrumb";
 import { Card, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useLiveStandings } from "../../realtime/hooks/useLiveStandings";
+import {
+  useLeagueCompetition,
+  useStandings,
+  useTopScorers,
+  useTopMinutesPlayers,
+} from "../../competitions/hooks/useCompetitions";
+import { useTeamLookup, usePlayerLookup } from "../../competitions/hooks/useEntityLookup";
+import { toLeagueRow } from "../../competitions/utils/competitionHelpers";
+import { fullName } from "../../../lib/entityFormat";
 
+/* Contenido de demostración (MTN Elite One) mientras no haya una liga cargada en la API. */
 const INITIAL_STANDINGS = [
   { pos: 1, posV: "g", logo: "⚽", bg: "rgba(255,220,0,.1)", name: "Canon Yaoundé", star: true, p: 22, w: 15, d: 4, l: 3, gf: 42, ga: 18, gd: "+24", gdV: "g", form: ["W", "W", "D", "W", "W"], pts: 49, hl: true },
   { pos: 2, posV: "g", logo: "🔵", bg: "rgba(72,149,239,.1)", name: "Coton Sport Garoua", p: 22, w: 13, d: 5, l: 4, gf: 38, ga: 22, gd: "+16", gdV: "g", form: ["W", "L", "W", "W", "D"], pts: 44 },
@@ -34,22 +44,60 @@ const LeaguePage = () => {
   const navigate = useNavigate();
   const { t: tr } = useTranslation();
   // FAS-024 — la tabla se actualiza "en tiempo real" (mock) y resalta el cambio.
-  const { rows: standings, changed } = useLiveStandings(INITIAL_STANDINGS);
+  const { rows: liveRows, changed } = useLiveStandings(INITIAL_STANDINGS);
+
+  // API-first: liga de /league/:competitionId (o la primera liga nacional activa
+  // de primera división) con su fase de liga; fallback a la demo de Elite One.
+  const { competitionId } = useParams();
+  const { competition, stages } = useLeagueCompetition(competitionId);
+  const stage = stages.find((s) => s.stageType === "ROUND_ROBIN") ?? stages[0];
+  const apiStandings = useStandings(stage?.id);
+  const apiScorers = useTopScorers(stage?.id, { limit: 5 });
+  const apiMinutes = useTopMinutesPlayers(stage?.id, { limit: 3 });
+  const team = useTeamLookup();
+  const player = usePlayerLookup();
+  const usingApi = Boolean(competition) && (apiStandings.data?.length ?? 0) > 0;
+
+  const total = apiStandings.data?.length ?? 0;
+  const standings = usingApi
+    ? apiStandings.data.map((r) => toLeagueRow(r, {
+      teamName: team(r.teamId)?.name,
+      promotionSpots: stage.promotionSpots,
+      relegationSpots: stage.relegationSpots,
+      total,
+    }))
+    : liveRows;
+  const scorersToRender = usingApi
+    ? (apiScorers.data ?? []).map((s) => ({
+      r: s.position, gold: s.position === 1, flag: "⚽", playerId: s.playerId,
+      name: fullName(player(s.playerId)) || "—", team: team(s.teamId)?.name ?? "—", g: s.goals, dim: s.position > 1,
+    }))
+    : scorers;
+  const minutesToRender = usingApi
+    ? (apiMinutes.data ?? []).map((m) => ({
+      r: m.position, gold: m.position === 1, flag: "⏱",
+      name: fullName(player(m.playerId)) || "—", team: team(m.teamId)?.name ?? "—", v: m.minutes.toLocaleString("en-US"), dim: m.position > 1,
+    }))
+    : minutes;
   return (
     <div>
-      <Breadcrumb items={[{ label: "🇨🇲 Cameroon", to: "/country" }, { label: "MTN Elite One" }, { label: tr("pages.league.bcStandings") }]} />
+      <Breadcrumb items={[
+        usingApi ? { label: competition.countryCode ?? "—" } : { label: "🇨🇲 Cameroon", to: "/country" },
+        { label: usingApi ? competition.name : "MTN Elite One" },
+        { label: tr("pages.league.bcStandings") },
+      ]} />
       <div className="wrap">
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
           <div>
-            <div style={{ fontFamily: "var(--head)", fontSize: 22, fontWeight: 800 }}>{tr("pages.league.header")}</div>
-            <div style={{ fontSize: 11, color: "var(--text3)" }}>{tr("pages.league.sub")}</div>
+            <div style={{ fontFamily: "var(--head)", fontSize: 22, fontWeight: 800 }}>{usingApi ? competition.name : tr("pages.league.header")}</div>
+            <div style={{ fontSize: 11, color: "var(--text3)" }}>{usingApi ? stage.name : tr("pages.league.sub")}</div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          {!usingApi && <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10, fontWeight: 800, color: "var(--red)", textTransform: "uppercase", letterSpacing: ".5px" }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--red)", display: "inline-block" }} /> Live
             </span>
             <Badge variant="gold">MD 22</Badge>
-          </div>
+          </div>}
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 16 }}>
@@ -67,9 +115,9 @@ const LeaguePage = () => {
                 <tbody>
                   {standings.map((t) => (
                     <tr
-                      key={t.name}
+                      key={t.id ?? t.name}
                       className={t.hl ? "hl" : ""}
-                      style={t.name === changed ? { background: "rgba(0,212,106,.14)", transition: "background .4s" } : t.dim ? { opacity: 0.65 } : undefined}
+                      style={!usingApi && t.name === changed ? { background: "rgba(0,212,106,.14)", transition: "background .4s" } : t.dim ? { opacity: 0.65 } : undefined}
                       onClick={() => navigate("/club")}
                     >
                       <td><span className={`pos ${t.posV}`}>{t.pos}</span></td>
@@ -113,12 +161,12 @@ const LeaguePage = () => {
             <Card style={{ marginBottom: 12 }}>
               <CardHead title={tr("pages.league.topScorers")} />
               <div style={{ padding: "4px 14px" }}>
-                {scorers.map((s) => (
+                {scorersToRender.map((s) => (
                   <div className="scorer-row" key={s.r}>
                     <div className={`sc-rank ${s.gold ? "gold" : ""}`}>{s.r}</div>
                     <div className="av">{s.flag}</div>
                     <div className="sc-info">
-                      <div className="sc-name" style={{ cursor: "pointer" }} onClick={() => navigate("/player")}>{s.name}</div>
+                      <div className="sc-name" style={{ cursor: "pointer" }} onClick={() => navigate(s.playerId ? `/player/${s.playerId}` : "/player")}>{s.name}</div>
                       <div className="sc-team">{s.team}</div>
                     </div>
                     <div><div className={`sc-goals ${s.dim ? "dim" : ""}`}>{s.g}</div><div className="sc-sub">{tr("pages.league.goals")}</div></div>
@@ -129,7 +177,7 @@ const LeaguePage = () => {
             <Card>
               <CardHead title={tr("pages.league.mostMinutes")} />
               <div style={{ padding: "4px 14px" }}>
-                {minutes.map((m) => (
+                {minutesToRender.map((m) => (
                   <div className="scorer-row" key={m.r}>
                     <div className={`sc-rank ${m.gold ? "gold" : ""}`}>{m.r}</div>
                     <div className="av">{m.flag}</div>

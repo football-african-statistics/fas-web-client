@@ -7,39 +7,15 @@
  * rol PLAYER elige manualmente su registro desde /player (lista real) y esa
  * elección se persiste aquí, por email, para que "Mi Panel" la use.
  */
+import { createEntityLink } from "./entityLink";
 
-const STORAGE_KEY = "fas.myPlayer";
-
-const readMap = () => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-};
-
-const writeMap = (map) => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
-  } catch {
-    /* ignore quota / privacy-mode errors */
-  }
-};
+const link = createEntityLink("fas.myPlayer");
 
 /** Id del jugador real vinculado a este email, o null si no ha elegido ninguno. */
-export const getLinkedPlayerId = (email) => (email ? readMap()[email] ?? null : null);
+export const getLinkedPlayerId = link.get;
 
 /** Vincula `playerId` como el jugador real de `email`. */
-export const setLinkedPlayerId = (email, playerId) => {
-  if (!email) return;
-  writeMap({ ...readMap(), [email]: playerId });
-};
+export const setLinkedPlayerId = link.set;
 
 /** Quita el vínculo de `email` (para "cambiar de jugador"). */
-export const clearLinkedPlayerId = (email) => {
-  if (!email) return;
-  const map = readMap();
-  delete map[email];
-  writeMap(map);
-};
+export const clearLinkedPlayerId = link.clear;

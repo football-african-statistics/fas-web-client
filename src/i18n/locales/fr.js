@@ -218,6 +218,20 @@ export default {
     tacticalAttributes: "Attributs tactiques",
     coachHistory: "Historique des entraîneurs",
     coachScores: "Évaluations des entraîneurs",
+    seasons: "Saisons",
+    competitions: "Compétitions",
+    stages: "Phases de compétition",
+    fixtures: "Journées",
+    matches: "Matchs",
+    matchEvents: "Événements de match",
+    matchStats: "Statistiques d'équipe",
+    playerMatchStats: "Statistiques des joueurs",
+    refereeCrew: "Désignations arbitrales",
+    refereeEvaluations: "Évaluations des arbitres",
+    evaluations: "Évaluations",
+    scheduleGenerator: "Générateur de calendrier",
+    planCategories: "Catégories d'offres",
+    subscriptions: "Abonnements des utilisateurs",
   },
 
   actions: {
@@ -256,6 +270,9 @@ export default {
     addAssociation: "Ajouter une association",
     addFederation: "Ajouter une fédération",
     addLeague: "Ajouter une ligue",
+    addSeason: "Ajouter une saison",
+    addCompetition: "Ajouter une compétition",
+    addStage: "Ajouter une phase",
     addClub: "Ajouter un club",
     representPlayer: "Représenter un joueur",
     addAppointment: "Ajouter une désignation",
@@ -604,6 +621,10 @@ export default {
   comp: {
     group: "Groupe",
     thTeam: "Équipe",
+    loading: "Chargement…",
+    noStandings: "Classement pas encore disponible.",
+    noDraw: "Tirage pas encore disponible.",
+    tbd: "À déterminer",
 
     intl: {
       title: "Compétitions Internationales",

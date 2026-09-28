@@ -6,6 +6,7 @@
  * Las mutations CRUD requieren Bearer token (auth: true) y rol SUPER_ADMIN.
  */
 import { graphqlRequest } from "../../../lib/graphqlClient";
+import { toDateTime } from "../../../lib/dateTime";
 
 /* ─────────────── Fragmentos de campos ─────────────── */
 
@@ -53,8 +54,8 @@ const PLAYER_CREATE = `
 `;
 
 const PLAYER_UPDATE = `
-  mutation PlayerUpdate($id: ID!, $input: UpdatePlayerInput!) {
-    playerUpdate(id: $id, input: $input) { ${PLAYER_FIELDS} }
+  mutation PlayerUpdate($input: UpdatePlayerInput!) {
+    playerUpdate(input: $input) { ${PLAYER_FIELDS} }
   }
 `;
 
@@ -74,23 +75,6 @@ export async function fetchPlayers({ page = 1, limit = 20, signal } = {}) {
 export async function fetchPlayer(id, { signal } = {}) {
   const data = await graphqlRequest(PLAYER_QUERY, { id }, { signal });
   return data.player;
-}
-
-/**
- * Normaliza una fecha a ISO-8601 completo (con hora) para el scalar DateTime.
- * El backend rechaza "2000-01-01" (solo fecha); necesita "2000-01-01T00:00:00.000Z".
- * Acepta "YYYY-MM-DD", Date, o ISO ya completo; devuelve undefined si es vacío.
- */
-function toDateTime(value) {
-  if (!value) return undefined;
-  if (value instanceof Date) return value.toISOString();
-  const s = String(value).trim();
-  if (!s) return undefined;
-  /* Solo fecha (YYYY-MM-DD) → agregar hora UTC. */
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return `${s}T00:00:00.000Z`;
-  /* Cualquier otra cosa: intentar parsear a Date; si falla, pasar tal cual. */
-  const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? s : d.toISOString();
 }
 
 /** Aplica la normalización de dateOfBirth al input del jugador. */
@@ -114,14 +98,14 @@ export async function createPlayer(input) {
 }
 
 /**
- * Actualiza un jugador (campos opcionales; el id va aparte y también dentro de
+ * Actualiza un jugador (campos opcionales; el id va dentro de
  * input, como exige UpdatePlayerInput; admite además `isActive`).
  * @param {object} input
  */
 export async function updatePlayer(id, input) {
   const data = await graphqlRequest(
     PLAYER_UPDATE,
-    { id, input: normalizePlayerInput({ id, ...input }) },
+    { input: normalizePlayerInput({ id, ...input }) },
     { auth: true },
   );
   return data.playerUpdate;

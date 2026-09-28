@@ -1,29 +1,61 @@
-# React + Vite
+# FAS Web Client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Cliente web de **FAS — Football African Statistics**: web pública (competiciones, ligas, partidos,
+jugadores, entrenadores, selecciones, estadísticas), paneles por rol (jugador, entrenador, árbitro, club,
+academia, agente) y panel de administración interno, conectados a la API GraphQL de FAS.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React 19 + Vite · React Router 7
+- TanStack Query (datos de la API) · Redux Toolkit (auth mock y datos de demostración)
+- react-hook-form + zod · i18next (en, es, fr, pt, ar)
+- Tailwind CSS 4 + design system propio (`src/styles`)
+- Vitest + Testing Library · Storybook · ESLint + Prettier
+- Otras: axios, dayjs, graphql-ws, react-globe.gl / three
 
-## React Compiler
+## Puesta en marcha
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+El proyecto usa **pnpm** (versión fijada en `packageManager`; se activa con corepack).
 
-## Expanding the ESLint configuration
+```bash
+corepack enable
+pnpm install
+cp .env.example .env      # VITE_API_URL=https://fas-dev.site/graphql
+pnpm dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Scripts
 
-# dependencias instalados
+| Script                        | Qué hace                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| `pnpm dev`                    | Servidor de desarrollo                                                          |
+| `pnpm build` / `pnpm preview` | Build de producción / previsualización                                          |
+| `pnpm test`                   | Tests unitarios (Vitest)                                                        |
+| `pnpm test:coverage`          | Tests con cobertura                                                             |
+| `pnpm lint`                   | ESLint                                                                          |
+| `pnpm validate:graphql`       | Valida todos los documentos GraphQL del cliente contra el schema real de la API |
+| `pnpm storybook`              | Storybook en el puerto 6006                                                     |
 
-- eslint
-- prettier
-- axios
-- react-router-dom
-- react-hook-form
-- zod
-- dayjs
-- tailwindcss @tailwindcss/vite
-- react-redux @reduxjs/toolkit
-- react-query @tanstack/react-query
+## Estructura
+
+```
+src/
+  app/            store de Redux (auth y datos de demostración)
+  components/     atoms / molecules / organisms del design system
+  features/<x>/   api/ (GraphQL) · hooks/ (TanStack Query) · components/ · pages/ · utils/
+  lib/            cliente GraphQL, tokens, fechas, vínculos cuenta ↔ entidad
+  routes/         árbol de rutas (AppRoutes.jsx)
+  i18n/           traducciones
+  test/           utilidades de test
+scripts/          utilidades de desarrollo (validate-graphql.mjs)
+reports/          informes para cliente y equipos
+```
+
+## Documentación
+
+- **[Integración con la API GraphQL](API_INTEGRATION.md)**: arquitectura y patrones, qué operación usa
+  cada pantalla, panel de administración, particularidades de la API real, qué sigue en mock y cómo añadir
+  una integración nueva.
+- **[CHANGELOG](CHANGELOG.md)**: historial de cambios.
+- **[Peticiones para backend](reports/FAS-peticiones-backend-2026-09-28.pdf)**: lo que falta en la API para
+  completar la web.

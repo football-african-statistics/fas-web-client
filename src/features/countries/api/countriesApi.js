@@ -175,8 +175,8 @@ const COUNTRY_CREATE = `
 `;
 
 const COUNTRY_UPDATE = `
-  mutation CountryUpdate($id: ID!, $input: UpdateCountryInput!) {
-    countryUpdate(id: $id, input: $input) { ${COUNTRY_FIELDS} }
+  mutation CountryUpdate($input: UpdateCountryInput!) {
+    countryUpdate(input: $input) { ${COUNTRY_FIELDS} }
   }
 `;
 
@@ -193,14 +193,14 @@ export async function createCountry(input) {
 }
 
 /**
- * Actualiza un país (campos opcionales; el id va aparte y también dentro de
+ * Actualiza un país (campos opcionales; el id va dentro de
  * input, como exige UpdateCountryInput).
  * @param {{name?: string, isoCode?: string, cafMember?: boolean, continentId?: string}} input
  */
 export async function updateCountry(id, input) {
   const data = await graphqlRequest(
     COUNTRY_UPDATE,
-    { id, input: { id, ...input } },
+    { input: { id, ...input } },
     { auth: true },
   );
   return data.countryUpdate;
