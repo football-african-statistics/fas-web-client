@@ -52,8 +52,8 @@ const CITY_CREATE = `
 `;
 
 const CITY_UPDATE = `
-  mutation CityUpdate($id: ID!, $input: UpdateCityInput!) {
-    cityUpdate(id: $id, input: $input) { ${CITY_FIELDS} }
+  mutation CityUpdate($input: UpdateCityInput!) {
+    cityUpdate(input: $input) { ${CITY_FIELDS} }
   }
 `;
 
@@ -86,14 +86,14 @@ export async function createCity(input) {
 }
 
 /**
- * Actualiza una ciudad (campos opcionales; el id va aparte y también dentro de
+ * Actualiza una ciudad (campos opcionales; el id va dentro de
  * input, como exige UpdateCityInput).
  * @param {{name?: string, countryId?: string}} input
  */
 export async function updateCity(id, input) {
   const data = await graphqlRequest(
     CITY_UPDATE,
-    { id, input: { id, ...input } },
+    { input: { id, ...input } },
     { auth: true },
   );
   return data.cityUpdate;
@@ -129,8 +129,8 @@ const STADIUM_CREATE = `
 `;
 
 const STADIUM_UPDATE = `
-  mutation StadiumUpdate($id: ID!, $input: UpdateStadiumInput!) {
-    stadiumUpdate(id: $id, input: $input) { ${STADIUM_FIELDS} }
+  mutation StadiumUpdate($input: UpdateStadiumInput!) {
+    stadiumUpdate(input: $input) { ${STADIUM_FIELDS} }
   }
 `;
 
@@ -164,14 +164,14 @@ export async function createStadium(input) {
 }
 
 /**
- * Actualiza un estadio (campos opcionales; el id va aparte y también dentro de
+ * Actualiza un estadio (campos opcionales; el id va dentro de
  * input, como exige UpdateStadiumInput).
  * @param {{name?: string, cityId?: string, capacity?: number}} input
  */
 export async function updateStadium(id, input) {
   const data = await graphqlRequest(
     STADIUM_UPDATE,
-    { id, input: { id, ...input } },
+    { input: { id, ...input } },
     { auth: true },
   );
   return data.stadiumUpdate;

@@ -72,7 +72,7 @@ describe("AssociationsAdmin", () => {
     await waitFor(() => {
       const call = graphqlRequest.mock.calls.find((c) => c[0].includes("AssociationUpdate"));
       expect(call).toBeTruthy();
-      expect(call[1]).toMatchObject({ id: "a1", input: { id: "a1", name: "West African Football Union", code: "WAFU", confederationId: "cf1" } });
+      expect(call[1]).toEqual({ input: { id: "a1", name: "West African Football Union", code: "WAFU", confederationId: "cf1" } });
     });
   });
 });

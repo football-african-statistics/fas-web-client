@@ -3,7 +3,7 @@
  * Conviven con el auth mock (authSlice/useAuth); adóptalos cuando migres
  * el login a la API real.
  */
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   signUp,
   signUpConfirm,
@@ -14,6 +14,10 @@ import {
   forgotPassword,
   forgotPasswordConfirm,
   fetchPermissions,
+  fetchRoles,
+  fetchPermissionCatalog,
+  assignRoleByEmail,
+  removeRoleByEmail,
 } from "../api/authApi";
 import { clearTokens } from "../../../lib/authToken";
 
@@ -26,13 +30,33 @@ export const useVerifyMfaSetup = () => useMutation({ mutationFn: verifyMfaSetup 
 export const useForgotPassword = () => useMutation({ mutationFn: forgotPassword });
 export const useForgotPasswordConfirm = () => useMutation({ mutationFn: forgotPasswordConfirm });
 
-/** Permisos del rol indicado (requiere estar autenticado). */
+/** Códigos de permiso del rol indicado (rolePermissions). */
 export const usePermissions = (role) =>
   useQuery({
     queryKey: ["permissions", role],
     queryFn: ({ signal }) => fetchPermissions(role, { signal }),
     enabled: Boolean(role),
   });
+
+/** Roles de la plataforma. */
+export const useRoles = () =>
+  useQuery({ queryKey: ["roles"], queryFn: ({ signal }) => fetchRoles({ signal }) });
+
+/** Catálogo completo de permisos. */
+export const usePermissionCatalog = () =>
+  useQuery({ queryKey: ["permissionCatalog"], queryFn: ({ signal }) => fetchPermissionCatalog({ signal }) });
+
+/** Asignar rol por email (SUPER_ADMIN). */
+export const useAssignRole = () => {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: assignRoleByEmail, onSuccess: () => qc.invalidateQueries({ queryKey: ["roles"] }) });
+};
+
+/** Quitar rol por email (SUPER_ADMIN). */
+export const useRemoveRole = () => {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: removeRoleByEmail, onSuccess: () => qc.invalidateQueries({ queryKey: ["roles"] }) });
+};
 
 /** Limpia los tokens locales (logout del lado cliente). */
 export const useLogoutTokens = () => clearTokens;

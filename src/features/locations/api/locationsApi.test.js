@@ -34,11 +34,11 @@ describe("locationsApi", () => {
     expect(opts.auth).toBe(true);
   });
 
-  it("updateCity injects the id into the input (UpdateCityInput requires it)", async () => {
+  it("updateCity sends only input, with the id inside (UpdateCityInput requires it)", async () => {
     graphqlRequest.mockResolvedValueOnce({ cityUpdate: { id: "c1" } });
     await updateCity("c1", { name: "Douala" });
     const [, vars] = graphqlRequest.mock.calls[0];
-    expect(vars).toMatchObject({ id: "c1", input: { id: "c1", name: "Douala" } });
+    expect(vars).toEqual({ input: { id: "c1", name: "Douala" } });
   });
 
   it("createStadium forwards the optional capacity and requires auth", async () => {
@@ -49,11 +49,11 @@ describe("locationsApi", () => {
     expect(opts.auth).toBe(true);
   });
 
-  it("updateStadium injects the id into the input", async () => {
+  it("updateStadium sends only input, with the id inside", async () => {
     graphqlRequest.mockResolvedValueOnce({ stadiumUpdate: { id: "s1" } });
     await updateStadium("s1", { capacity: 60000 });
     const [, vars] = graphqlRequest.mock.calls[0];
-    expect(vars).toMatchObject({ id: "s1", input: { id: "s1", capacity: 60000 } });
+    expect(vars).toEqual({ input: { id: "s1", capacity: 60000 } });
   });
 
   it("deleteCity resolves the boolean result", async () => {

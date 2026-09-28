@@ -46,4 +46,28 @@ describe("CountryPage", () => {
     expect(screen.getByText("Egypt")).toBeInTheDocument();
     expect(screen.getByText("EG")).toBeInTheDocument();
   });
+
+  it("shows the country's real competitions as divisions (men / women) linking to the league page", async () => {
+    // Solo responde `competitions` filtrado por el ISO del país; el resto falla → fallback.
+    fetch.mockImplementation((_, init) => {
+      const { query, variables } = JSON.parse(init.body);
+      if (query.includes("query Competitions") && variables.countryCode === "MA") {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve({ data: { competitions: { items: [
+            { id: "c2", name: "Botola Pro 2", divisionLevel: 2, competitionType: "LEAGUE", gender: "MASCULINE", isActive: true },
+            { id: "c1", name: "Botola Pro", divisionLevel: 1, competitionType: "LEAGUE", gender: "MASCULINE", isActive: true },
+            { id: "c3", name: "Championnat Féminin", divisionLevel: 1, competitionType: "LEAGUE", gender: "FEMININE", isActive: true },
+          ], meta: { total: 3 } } } }),
+        });
+      }
+      return Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) });
+    });
+    renderAt("/country/morocco");
+    expect(await screen.findByText("Botola Pro")).toBeInTheDocument();
+    expect(screen.getByText("Botola Pro 2")).toBeInTheDocument();
+    expect(screen.getByText("Championnat Féminin")).toBeInTheDocument();
+    expect(screen.queryByText("MTN Elite One")).not.toBeInTheDocument();
+  });
 });

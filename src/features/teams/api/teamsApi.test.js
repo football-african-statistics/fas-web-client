@@ -35,11 +35,11 @@ describe("teamsApi", () => {
     expect(opts.auth).toBe(true);
   });
 
-  it("updateTeam injects the id into the input (UpdateTeamInput requires it)", async () => {
+  it("updateTeam sends only input, with the id inside (UpdateTeamInput requires it)", async () => {
     graphqlRequest.mockResolvedValueOnce({ teamUpdate: { id: "t1" } });
     await updateTeam("t1", { name: "New name" });
     const [, vars] = graphqlRequest.mock.calls[0];
-    expect(vars).toMatchObject({ id: "t1", input: { id: "t1", name: "New name" } });
+    expect(vars).toEqual({ input: { id: "t1", name: "New name" } });
   });
 
   it("deleteTeam resolves the boolean result", async () => {
@@ -62,10 +62,10 @@ describe("teamsApi", () => {
     expect(opts.auth).toBe(true);
   });
 
-  it("updateFeaturedTeam injects the id into the input", async () => {
+  it("updateFeaturedTeam sends only input, with the id inside", async () => {
     graphqlRequest.mockResolvedValueOnce({ featuredTeamUpdate: { id: "ft1" } });
     await updateFeaturedTeam("ft1", { isActive: false });
     const [, vars] = graphqlRequest.mock.calls[0];
-    expect(vars).toMatchObject({ id: "ft1", input: { id: "ft1", isActive: false } });
+    expect(vars).toEqual({ input: { id: "ft1", isActive: false } });
   });
 });

@@ -5,7 +5,20 @@ vi.mock("../../../lib/graphqlClient", async (orig) => ({
   graphqlRequest: vi.fn(),
 }));
 import { graphqlRequest } from "../../../lib/graphqlClient";
-import { fetchReferees, createReferee, updateReferee, deleteReferee } from "./officialsApi";
+import {
+  fetchReferees,
+  createReferee,
+  updateReferee,
+  deleteReferee,
+  fetchMatchRefereeCrew,
+  assignReferee,
+  removeRefereeAssignment,
+  publishRefereeCrew,
+  fetchRefereeEvaluations,
+  fetchRefereeEvaluationSummary,
+  fetchRefereeMatchHistory,
+  createRefereeEvaluation,
+} from "./officialsApi";
 
 describe("officialsApi", () => {
   beforeEach(() => graphqlRequest.mockReset());
@@ -46,5 +59,46 @@ describe("officialsApi", () => {
   it("deleteReferee resolves the boolean result", async () => {
     graphqlRequest.mockResolvedValueOnce({ refereeDelete: true });
     await expect(deleteReferee("r1")).resolves.toBe(true);
+  });
+
+  it("fetchMatchRefereeCrew is public and passes the matchId", async () => {
+    graphqlRequest.mockResolvedValueOnce({ matchRefereeCrew: [{ role: "MAIN" }] });
+    await expect(fetchMatchRefereeCrew("m1")).resolves.toEqual([{ role: "MAIN" }]);
+    const [, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(vars).toEqual({ matchId: "m1" });
+    expect(opts?.auth).toBeFalsy();
+  });
+
+  it("crew mutations require auth", async () => {
+    graphqlRequest.mockResolvedValueOnce({ refereeAssign: { id: "a1" } });
+    await assignReferee({ matchId: "m1", refereeId: "r1", role: "MAIN" });
+    expect(graphqlRequest.mock.calls[0][1].input).toEqual({ matchId: "m1", refereeId: "r1", role: "MAIN" });
+    expect(graphqlRequest.mock.calls[0][2].auth).toBe(true);
+
+    graphqlRequest.mockResolvedValueOnce({ refereeAssignmentRemove: true });
+    await expect(removeRefereeAssignment("a1")).resolves.toBe(true);
+    expect(graphqlRequest.mock.calls[1][2].auth).toBe(true);
+
+    graphqlRequest.mockResolvedValueOnce({ refereeCrewPublish: 3 });
+    await expect(publishRefereeCrew("m1")).resolves.toBe(3);
+    expect(graphqlRequest.mock.calls[2][1]).toEqual({ matchId: "m1" });
+  });
+
+  it("evaluation reads pass the refereeId and createRefereeEvaluation requires auth", async () => {
+    graphqlRequest.mockResolvedValueOnce({ refereeEvaluationSummary: { evaluationsCount: 2, avgOverall: 7.5 } });
+    await expect(fetchRefereeEvaluationSummary("r1")).resolves.toMatchObject({ avgOverall: 7.5 });
+    expect(graphqlRequest.mock.calls[0][1]).toEqual({ refereeId: "r1" });
+
+    graphqlRequest.mockResolvedValueOnce({ refereeEvaluations: [] });
+    await fetchRefereeEvaluations("r1");
+    graphqlRequest.mockResolvedValueOnce({ refereeMatchHistory: [] });
+    await fetchRefereeMatchHistory("r1");
+    expect(graphqlRequest.mock.calls[2][1]).toEqual({ refereeId: "r1" });
+
+    graphqlRequest.mockResolvedValueOnce({ refereeEvaluationCreate: { id: "e1" } });
+    const input = { refereeId: "r1", gameControl: 8, ruleApplication: 7, positioning: 8, communication: 9 };
+    await createRefereeEvaluation(input);
+    expect(graphqlRequest.mock.calls[3][1].input).toEqual(input);
+    expect(graphqlRequest.mock.calls[3][2].auth).toBe(true);
   });
 });

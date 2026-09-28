@@ -1,11 +1,12 @@
 /**
- * Acceso a árbitros de la API GraphQL.
+ * Acceso a árbitros, designaciones arbitrales (terna por partido), evaluaciones
+ * e historial de partidos de la API GraphQL.
  * Documentos GraphQL + funciones de request (sin React).
  *
  * Relación: Referee -> Federation.
  * Las mutations CRUD requieren Bearer token (auth: true) y rol SUPER_ADMIN.
- * OJO: `refereeUpdate` recibe SOLO `input` (con el id dentro), a diferencia de
- * las demás entidades que llevan un arg `id` aparte.
+ * `refereeUpdate` recibe SOLO `input` (con el id dentro), igual que el resto de
+ * mutations *Update del schema.
  */
 import { graphqlRequest } from "../../../lib/graphqlClient";
 
@@ -99,4 +100,159 @@ export async function updateReferee(id, input) {
 export async function deleteReferee(id) {
   const data = await graphqlRequest(REFEREE_DELETE, { id }, { auth: true });
   return data.refereeDelete;
+}
+
+/* ─────────────── Designaciones (terna por partido) ─────────────── */
+
+/** MatchRefereeAssignmentType.role */
+export const REFEREE_ROLES = ["MAIN", "ASSISTANT_1", "ASSISTANT_2", "FOURTH_OFFICIAL", "VAR", "AVAR"];
+
+const ASSIGNMENT_FIELDS = `
+  id
+  matchId
+  refereeId
+  refereeName
+  role
+  status
+  createdAt
+  updatedAt
+`;
+
+const MATCH_REFEREE_CREW_QUERY = `
+  query MatchRefereeCrew($matchId: ID!) {
+    matchRefereeCrew(matchId: $matchId) { ${ASSIGNMENT_FIELDS} }
+  }
+`;
+
+const REFEREE_ASSIGN = `
+  mutation RefereeAssign($input: AssignRefereeInput!) {
+    refereeAssign(input: $input) { ${ASSIGNMENT_FIELDS} }
+  }
+`;
+
+const REFEREE_ASSIGNMENT_REMOVE = `
+  mutation RefereeAssignmentRemove($id: ID!) {
+    refereeAssignmentRemove(id: $id)
+  }
+`;
+
+const REFEREE_CREW_PUBLISH = `
+  mutation RefereeCrewPublish($matchId: ID!) {
+    refereeCrewPublish(matchId: $matchId)
+  }
+`;
+
+/** Terna arbitral de un partido (una fila por rol). */
+export async function fetchMatchRefereeCrew(matchId, { signal } = {}) {
+  const data = await graphqlRequest(MATCH_REFEREE_CREW_QUERY, { matchId }, { signal });
+  return data.matchRefereeCrew;
+}
+
+/**
+ * Designa un árbitro a un partido en un rol (REFEREE_ROLES).
+ * @param {{matchId: string, role: string, refereeId?: string, refereeName?: string}} input
+ * `refereeId` para árbitros registrados; `refereeName` para externos sin ficha.
+ */
+export async function assignReferee(input) {
+  const data = await graphqlRequest(REFEREE_ASSIGN, { input }, { auth: true });
+  return data.refereeAssign;
+}
+
+/** Quita una designación. Devuelve Boolean. */
+export async function removeRefereeAssignment(id) {
+  const data = await graphqlRequest(REFEREE_ASSIGNMENT_REMOVE, { id }, { auth: true });
+  return data.refereeAssignmentRemove;
+}
+
+/** Publica la terna de un partido. Devuelve cuántas designaciones se publicaron. */
+export async function publishRefereeCrew(matchId) {
+  const data = await graphqlRequest(REFEREE_CREW_PUBLISH, { matchId }, { auth: true });
+  return data.refereeCrewPublish;
+}
+
+/* ─────────────── Evaluaciones e historial ─────────────── */
+
+const EVALUATION_FIELDS = `
+  id
+  refereeId
+  matchId
+  evaluatorId
+  gameControl
+  ruleApplication
+  positioning
+  communication
+  overallScore
+  physicalCondition
+  conflictedDecisions
+  reportNotes
+  dataTier
+  createdAt
+`;
+
+const REFEREE_EVALUATIONS_QUERY = `
+  query RefereeEvaluations($refereeId: ID!) {
+    refereeEvaluations(refereeId: $refereeId) { ${EVALUATION_FIELDS} }
+  }
+`;
+
+const REFEREE_EVALUATION_SUMMARY_QUERY = `
+  query RefereeEvaluationSummary($refereeId: ID!) {
+    refereeEvaluationSummary(refereeId: $refereeId) {
+      refereeId
+      evaluationsCount
+      avgGameControl
+      avgRuleApplication
+      avgPositioning
+      avgCommunication
+      avgOverall
+    }
+  }
+`;
+
+const REFEREE_MATCH_HISTORY_QUERY = `
+  query RefereeMatchHistory($refereeId: ID!) {
+    refereeMatchHistory(refereeId: $refereeId) {
+      matchId
+      role
+      homeTeamId
+      awayTeamId
+      kickOff
+      status
+      homeScore
+      awayScore
+    }
+  }
+`;
+
+const REFEREE_EVALUATION_CREATE = `
+  mutation RefereeEvaluationCreate($input: CreateRefereeEvaluationInput!) {
+    refereeEvaluationCreate(input: $input) { ${EVALUATION_FIELDS} }
+  }
+`;
+
+/** Evaluaciones de un árbitro. */
+export async function fetchRefereeEvaluations(refereeId, { signal } = {}) {
+  const data = await graphqlRequest(REFEREE_EVALUATIONS_QUERY, { refereeId }, { signal });
+  return data.refereeEvaluations;
+}
+
+/** Medias de las evaluaciones de un árbitro. */
+export async function fetchRefereeEvaluationSummary(refereeId, { signal } = {}) {
+  const data = await graphqlRequest(REFEREE_EVALUATION_SUMMARY_QUERY, { refereeId }, { signal });
+  return data.refereeEvaluationSummary;
+}
+
+/** Partidos dirigidos por un árbitro (con su rol en cada uno). */
+export async function fetchRefereeMatchHistory(refereeId, { signal } = {}) {
+  const data = await graphqlRequest(REFEREE_MATCH_HISTORY_QUERY, { refereeId }, { signal });
+  return data.refereeMatchHistory;
+}
+
+/**
+ * Registra una evaluación de árbitro (puntuaciones 1-10).
+ * @param {{refereeId: string, matchId?: string, gameControl: number, ruleApplication: number, positioning: number, communication: number, physicalCondition?: number, conflictedDecisions?: number, reportNotes?: string}} input
+ */
+export async function createRefereeEvaluation(input) {
+  const data = await graphqlRequest(REFEREE_EVALUATION_CREATE, { input }, { auth: true });
+  return data.refereeEvaluationCreate;
 }

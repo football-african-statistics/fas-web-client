@@ -218,6 +218,20 @@ export default {
     tacticalAttributes: "السمات التكتيكية",
     coachHistory: "سجل المدربين",
     coachScores: "تقييمات المدربين",
+    seasons: "المواسم",
+    competitions: "المسابقات",
+    stages: "مراحل المسابقة",
+    fixtures: "الجولات",
+    matches: "المباريات",
+    matchEvents: "أحداث المباراة",
+    matchStats: "إحصائيات الفريق",
+    playerMatchStats: "إحصائيات اللاعبين",
+    refereeCrew: "تعيينات الحكام",
+    refereeEvaluations: "تقييمات الحكام",
+    evaluations: "التقييمات",
+    scheduleGenerator: "مولّد الجداول",
+    planCategories: "فئات الخطط",
+    subscriptions: "اشتراكات المستخدمين",
   },
 
   actions: {
@@ -256,6 +270,9 @@ export default {
     addAssociation: "إضافة رابطة",
     addFederation: "إضافة اتحاد",
     addLeague: "إضافة دوري",
+    addSeason: "إضافة موسم",
+    addCompetition: "إضافة مسابقة",
+    addStage: "إضافة مرحلة",
     addClub: "إضافة نادٍ",
     representPlayer: "تمثيل لاعب",
     addAppointment: "إضافة تعيين",
@@ -604,6 +621,10 @@ export default {
   comp: {
     group: "المجموعة",
     thTeam: "الفريق",
+    loading: "جارٍ التحميل…",
+    noStandings: "الترتيب غير متاح بعد.",
+    noDraw: "القرعة غير متاحة بعد.",
+    tbd: "يحدد لاحقاً",
 
     intl: {
       title: "المسابقات الدولية",

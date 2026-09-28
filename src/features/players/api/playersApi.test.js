@@ -33,11 +33,11 @@ describe("playersApi", () => {
     expect(opts.auth).toBe(true);
   });
 
-  it("updatePlayer injects the id into the input (UpdatePlayerInput requires it)", async () => {
+  it("updatePlayer sends only input, with the id inside (UpdatePlayerInput requires it)", async () => {
     graphqlRequest.mockResolvedValueOnce({ playerUpdate: { id: "p1" } });
     await updatePlayer("p1", { shirtNumber: 19 });
     const [, vars] = graphqlRequest.mock.calls[0];
-    expect(vars).toMatchObject({ id: "p1", input: { id: "p1", shirtNumber: 19 } });
+    expect(vars).toEqual({ input: { id: "p1", shirtNumber: 19 } });
   });
 
   it("deletePlayer resolves the boolean result", async () => {
