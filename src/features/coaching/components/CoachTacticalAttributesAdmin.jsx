@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
 import {
@@ -48,6 +49,7 @@ const CoachTacticalAttributesAdmin = () => {
         { key: "code", label: "Code", render: (r) => <span className="mn">{r.code}</span> },
         { key: "displayName", label: "Name" },
         { key: "isActive", label: "Active", align: "center", render: (r) => (r.isActive ? "✓" : "—") },
+        { key: "view", label: "", align: "right", render: (r) => <Link to={`/tactical-attributes/${r.id}`} className="blue" style={{ fontSize: 12 }}>View</Link> },
       ]}
       toFormValues={(row) => ({
         code: row.code,

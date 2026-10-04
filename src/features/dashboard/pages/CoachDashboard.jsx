@@ -11,8 +11,20 @@ import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { selectPlayers, selectClubs, addPlayer, removePlayer } from "../../../app/slices/dataSlice";
+import { useMyCoach } from "../../coaching/hooks/useCoaching";
+import { usePlayers } from "../../players/hooks/usePlayers";
+import { useTeam } from "../../teams/hooks/useTeams";
+import { getIdToken } from "../../../lib/authToken";
+import { fullName } from "../../../lib/entityFormat";
 
-/** Coach panel: manage the squad of the club they are assigned to. */
+/**
+ * Coach panel: manage the squad of the club they are assigned to.
+ *
+ * Con sesión de la API, el perfil es la ficha de entrenador que el admin
+ * vinculó a la cuenta (myCoach) y la plantilla son los jugadores reales de su
+ * equipo actual (solo lectura). Sin ficha vinculada se usa el club de
+ * demostración por email (dataSlice). Resultados, rendimiento y licencias siguen mock.
+ */
 const CoachDashboard = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -20,16 +32,24 @@ const CoachDashboard = () => {
   const allPlayers = useSelector(selectPlayers);
   const clubs = useSelector(selectClubs);
 
+  const myCoach = useMyCoach({ enabled: Boolean(getIdToken()) });
+  const apiCoach = myCoach.data ?? null;
+  const apiTeam = useTeam(apiCoach?.currentTeamId).data;
+  const apiPlayers = usePlayers({ page: 1, limit: 1000 });
+  const apiSquad = apiCoach?.currentTeamId
+    ? (apiPlayers.data?.items ?? []).filter((p) => p.teamId === apiCoach.currentTeamId)
+    : [];
+
   const club = clubs.find((c) => c.coachEmail === user?.email) || null;
   const squad = club ? allPlayers.filter((p) => p.clubId === club.id) : [];
 
   return (
     <>
-      <DashboardTopbar title={t("dash.titles.coach")} subtitle={club ? club.name : user?.org} />
+      <DashboardTopbar title={t("dash.titles.coach")} subtitle={apiCoach ? (apiTeam?.name ?? user?.org) : (club ? club.name : user?.org)} />
 
       <DashSection id="overview" title={t("sections.overview")} icon="📊">
         <DashStats items={[
-          { value: squad.length, label: t("sections.squad") },
+          { value: apiCoach ? apiSquad.length : squad.length, label: t("sections.squad") },
           { value: "18", label: "Wins", variant: "green" },
           { value: "4", label: "Draws", variant: "gold" },
           { value: "1.9", label: "PPG", variant: "white" },
@@ -39,14 +59,35 @@ const CoachDashboard = () => {
       <DashSection id="profile" title={t("sections.profile")} icon="👤"
         actions={<DashAction permission="profile:edit">{t("actions.editProfile")}</DashAction>}>
         <Card><CardBody>
-          <div style={{ fontFamily: "var(--head)", fontSize: 24, fontWeight: 900 }}>{user?.name}</div>
+          <div style={{ fontFamily: "var(--head)", fontSize: 24, fontWeight: 900 }}>{apiCoach ? fullName(apiCoach) : user?.name}</div>
           <div style={{ marginTop: 8, display: "flex", gap: 6 }}>
-            <Badge variant="gold">Head Coach</Badge><Badge variant="green">CAF Pro Licence</Badge>
+            <Badge variant="gold">Head Coach</Badge><Badge variant="green">{apiCoach?.licenseType || "CAF Pro Licence"}</Badge>
           </div>
+          {apiCoach && (
+            <div style={{ marginTop: 12 }}>
+              <DashInfoRow label="Team">{apiTeam?.name || "—"}</DashInfoRow>
+              <DashInfoRow label="Nationality">{apiCoach.nationality || "—"}</DashInfoRow>
+              <DashInfoRow label="Languages">{apiCoach.languages?.join(", ") || "—"}</DashInfoRow>
+              <DashInfoRow label="Assistant">{apiCoach.assistantName || "—"}</DashInfoRow>
+            </div>
+          )}
         </CardBody></Card>
       </DashSection>
 
       <DashSection id="squad" title={t("sections.squad")} icon="👥">
+        {apiCoach ? (
+          <Card style={{ overflowX: "auto" }}>
+            <EntityTable
+              rows={apiSquad.map((p) => ({ ...p, name: fullName(p) }))}
+              empty={apiCoach.currentTeamId ? "No players registered with your team yet." : "You are not assigned to a team yet."}
+              columns={[
+                { key: "name", label: "Player" },
+                { key: "position", label: "Pos", align: "center" },
+                { key: "shirtNumber", label: "#", align: "center" },
+              ]}
+            />
+          </Card>
+        ) : (<>
         {club ? (
           <Card><CardBody>
             <EntityForm
@@ -76,6 +117,7 @@ const CoachDashboard = () => {
             ]}
           />
         </Card>
+        </>)}
       </DashSection>
 
       <DashSection id="matches" title={t("sections.matchLog")} icon="📅">

@@ -1,95 +1,153 @@
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import StatBox from "../../../components/atoms/StatBox";
 import InfoList from "../../../components/molecules/InfoList";
-import { usePlayers } from "../../players/hooks/usePlayers";
+import { usePlayer } from "../../players/hooks/usePlayers";
 import { useTeams } from "../../teams/hooks/useTeams";
-import { fullName, ageFromDob } from "../../../lib/entityFormat";
+import { usePlayerMatchLog } from "../../matches/hooks/useMatches";
+import { useCurrentSeason, usePlayerSeasonStats } from "../../stats/hooks/useStats";
+import { useAuth } from "../../auth/hooks/useAuth";
+import { ROLES } from "../../auth/config/roles";
+import { fullName, ageFromDob, formatValue } from "../../../lib/entityFormat";
+import { splitDateTime } from "../../../lib/dateTime";
+import { setLinkedPlayerId } from "../../../lib/myPlayerLink";
 
-const matches = [
-  { n: 1, date: "Aug 19", comp: "Serie A · vs Hellas", min: "90'", g: "1", gV: "g", a: "0", yc: "—", rc: "—", rat: "9.1", ratV: "r-hi" },
-  { n: 2, date: "Aug 26", comp: "Serie A · vs Parma", min: "90'", g: "0", a: "1", aV: "blue", yc: "1", ycV: "gold", rc: "—", rat: "7.4", ratV: "r-md" },
-  { n: 3, date: "Sep 1", comp: "Serie A · vs Juventus", min: "72'", g: "0", a: "0", yc: "—", rc: "—", rat: "6.8", ratV: "r-md" },
-  { n: 4, date: "Sep 18", comp: "UCL · vs PSG", min: "90'", g: "1", gV: "g", a: "1", aV: "blue", yc: "—", rc: "—", rat: "9.4", ratV: "r-hi" },
-  { n: 5, date: "Sep 22", comp: "Serie A · vs AC Milan", min: "90'", g: "0", a: "2", aV: "blue", yc: "—", rc: "—", rat: "8.7", ratV: "r-hi" },
-  { n: 6, date: "Oct 6", comp: "Serie A · vs Roma", min: "85'", g: "2", gV: "g", a: "0", yc: "1", ycV: "gold", rc: "—", rat: "9.6", ratV: "r-hi" },
-  { n: 7, date: "Oct 19", comp: "UCL · vs Leipzig", min: "90'", g: "0", a: "1", aV: "blue", yc: "—", rc: "—", rat: "8.2", ratV: "r-hi" },
-  { n: 8, date: "Oct 27", comp: "Serie A · vs Atalanta", min: "90'", g: "1", gV: "g", a: "0", yc: "—", rc: "1", rcV: "r", rat: "5.9", ratV: "r-lo" },
-];
+/** Quita duplicados según una clave (la API devuelve a veces filas repetidas). */
+const uniqueBy = (items, key) => {
+  const seen = new Set();
+  return (items ?? []).filter((x) => {
+    const k = key(x);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+};
 
+const initials = (p) => `${p.firstName?.[0] ?? ""}${p.lastName?.[0] ?? ""}`.toUpperCase();
+const teamPath = (team) => (team.isNationalTeam ? `/national-squad/${team.id}` : `/club?team=${team.id}`);
+
+/**
+ * Ficha pública de un jugador (`/player/:id`), toda desde la API: perfil,
+ * club, capitanía y valor de mercado (`player`), totales de la temporada actual
+ * (`playerSeasonStats`), títulos (`achievements`), partidos internacionales
+ * (`internationalCaps`), atributos (`attributeScores`) e historial de partidos
+ * (`playerMatchStatistics` de los últimos partidos de su equipo).
+ */
 const PlayerPage = () => {
   const { t } = useTranslation();
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user, role, isAuthenticated } = useAuth();
+  const canClaim = isAuthenticated && role === ROLES.PLAYER;
 
-  // API-first: primer jugador; fallback al mock (Zambo Anguissa). El match log,
-  // honores y stats siguen mock (el backend aún no expone estadísticas).
-  const apiPlayers = usePlayers({ page: 1, limit: 100 });
-  const apiTeams = useTeams({ page: 1, limit: 300 });
-  const player = (apiPlayers.data?.items ?? [])[0];
-  const usingApi = Boolean(player);
-  const teamName = usingApi
-    ? (apiTeams.data?.items ?? []).find((tm) => tm.id === player.teamId)?.name
-    : null;
+  const apiPlayer = usePlayer(id);
+  const apiTeams = useTeams({ page: 1, limit: 500 });
+  const player = apiPlayer.data;
+  const teams = apiTeams.data?.items ?? [];
+  const teamOf = (teamId) => teams.find((tm) => tm.id === teamId);
+  const team = player ? teamOf(player.teamId) : null;
+  const { season } = useCurrentSeason();
+  const stats = usePlayerSeasonStats(season?.id, player?.id).data;
+  const log = usePlayerMatchLog(player?.id, player?.teamId);
 
-  const heroName = usingApi ? fullName(player) : "André-Frank Zambo Anguissa";
-  const heroNumber = usingApi ? (player.shirtNumber ?? "—") : 99;
+  if (apiPlayer.isLoading) {
+    return <div className="wrap"><div className="dash-empty">{t("pages.player.loading", "Loading…")}</div></div>;
+  }
 
-  const profileRows = usingApi
-    ? [
-        { k: t("pages.player.kFullName"), v: fullName(player) },
-        { k: t("pages.player.kDob"), v: player.dateOfBirth ? `${String(player.dateOfBirth).slice(0, 10)}${ageFromDob(player.dateOfBirth) != null ? ` (Age ${ageFromDob(player.dateOfBirth)})` : ""}` : "—" },
-        { k: t("pages.player.kNationality"), v: player.nationality || "—" },
-        { k: t("pages.player.kPosition"), v: player.position || "—" },
-        { k: t("pages.player.kHeight"), v: player.heightCm ? `${player.heightCm} cm` : "—" },
-        { k: t("pages.player.kWeight"), v: player.weightKg ? `${player.weightKg} kg` : "—" },
-        { k: t("pages.player.kFoot"), v: player.preferredFoot || "—" },
-        { k: t("pages.player.kContract"), v: teamName || "Free agent", vClassName: teamName ? "green" : undefined },
-      ]
-    : [
-        { k: t("pages.player.kFullName"), v: "André-Frank Zambo Anguissa" },
-        { k: t("pages.player.kDob"), v: "November 16, 1995 (Age 28)" },
-        { k: t("pages.player.kPob"), v: "Yaoundé, Cameroon" },
-        { k: t("pages.player.kNationality"), v: "Cameroonian 🇨🇲" },
-        { k: t("pages.player.kNationality2"), v: "French 🇫🇷" },
-        { k: t("pages.player.kPosition"), v: "Central Midfielder" },
-        { k: t("pages.player.kHeight"), v: "1.83 m" },
-        { k: t("pages.player.kWeight"), v: "78 kg" },
-        { k: t("pages.player.kFoot"), v: "Right" },
-        { k: t("pages.player.kContract"), v: "SSC Napoli · Until Jun 2027" },
-        { k: t("pages.player.kAgent"), v: "Christophe Henrotay" },
-        { k: t("pages.player.kMarital"), v: "Married (2 children)" },
-        { k: t("pages.player.kCaps"), v: "72", vClassName: "green" },
-        { k: t("pages.player.kPrevClubs"), v: "Reims · Marseille · Villarreal · Fulham" },
-      ];
+  if (apiPlayer.isError || !player) {
+    return (
+      <div className="wrap">
+        <div className="dash-empty">
+          {t("pages.player.notFound", "Player not found.")}{" "}
+          <Link to="/player" style={{ color: "var(--green)" }}>{t("pages.player.backToList", "Back to players")}</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const age = ageFromDob(player.dateOfBirth);
+  const achievements = uniqueBy(player.achievements, (a) => `${a.title}|${a.year}`)
+    .sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+  const caps = uniqueBy(player.internationalCaps, (c) => `${c.date}|${c.opponentTeamId}|${c.competition}`)
+    .sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")));
+  const nationalTeam = caps.length ? teamOf(caps[0].teamId) : null;
+  const attributes = player.attributeScores ?? [];
+
+  const profileRows = [
+    { k: t("pages.player.kFullName"), v: fullName(player) },
+    { k: t("pages.player.kDob"), v: player.dateOfBirth ? `${String(player.dateOfBirth).slice(0, 10)}${age != null ? ` (Age ${age})` : ""}` : "—" },
+    { k: t("pages.player.kNationality"), v: player.nationality || "—" },
+    { k: t("pages.player.kPosition"), v: player.position || "—" },
+    { k: t("pages.player.kHeight"), v: player.heightCm ? `${player.heightCm} cm` : "—" },
+    { k: t("pages.player.kWeight"), v: player.weightKg ? `${player.weightKg} kg` : "—" },
+    { k: t("pages.player.kFoot"), v: player.preferredFoot || "—" },
+    {
+      k: t("pages.player.kContract"),
+      v: team?.name || t("pages.playersList.freeAgent", "Free agent"),
+      vClassName: team ? "green" : undefined,
+      vStyle: team ? { cursor: "pointer" } : undefined,
+      onClick: team ? () => navigate(teamPath(team)) : undefined,
+    },
+    { k: t("pages.player.kMarketValue", "Market value"), v: formatValue(player.marketValue), vClassName: player.marketValue ? "gold" : undefined },
+    { k: t("pages.player.kStatus", "Status"), v: player.isActive ? t("pages.playersList.active", "Active") : t("pages.playersList.inactive", "Inactive"), vClassName: player.isActive ? "green" : undefined },
+  ];
+
+  const handleClaim = () => {
+    setLinkedPlayerId(user.email, id);
+    navigate("/dashboard/player");
+  };
+
+  const statValue = (v) => (stats ? (v ?? 0).toLocaleString("en-US") : "—");
 
   return (
   <div>
     <div className="player-hero">
       <div className="pl-inner">
         <div style={{ display: "flex", alignItems: "flex-start", gap: 22, position: "relative" }}>
-          <div className="pl-avatar" style={{ fontSize: 52 }}>🇨🇲</div>
+          <div className="pl-avatar" style={{ fontSize: 34, fontWeight: 900, overflow: "hidden" }}>
+            {player.imageUrl
+              ? <img src={player.imageUrl} alt={fullName(player)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              : initials(player)}
+          </div>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 10, color: "var(--text3)", letterSpacing: ".8px", textTransform: "uppercase", marginBottom: 6 }}>
-              {t("pages.player.eyebrow")}
+              {[player.position, player.shirtNumber != null ? `#${player.shirtNumber}` : null, age != null ? `${age}` : null].filter(Boolean).join(" · ")}
             </div>
-            <div className="pl-name">{heroName}</div>
-            <div className="pl-pos-badge">{usingApi ? player.position : t("pages.player.posBadge")}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8 }}>
-              <span style={{ fontSize: 18 }}>🇮🇹</span><span style={{ fontSize: 13, fontWeight: 600, color: "var(--text2)" }}>SSC Napoli</span>
-              <span style={{ color: "var(--text3)" }}>|</span>
-              <span style={{ fontSize: 18 }}>🇨🇲</span><span style={{ fontSize: 13, fontWeight: 600, color: "var(--text2)" }}>Cameroon · Captain 🎖</span>
+            <div className="pl-name">{fullName(player)}</div>
+            <div className="pl-pos-badge">{player.position || "—"}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
+              {team ? (
+                <Link to={teamPath(team)} style={{ fontSize: 13, fontWeight: 600, color: "var(--text2)", textDecoration: "none" }}>{team.name}</Link>
+              ) : (
+                <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text3)" }}>{t("pages.playersList.freeAgent", "Free agent")}</span>
+              )}
+              {(nationalTeam || player.nationality) && (
+                <>
+                  <span style={{ color: "var(--text3)" }}>|</span>
+                  {nationalTeam ? (
+                    <Link to={teamPath(nationalTeam)} style={{ fontSize: 13, fontWeight: 600, color: "var(--text2)", textDecoration: "none" }}>{nationalTeam.name}</Link>
+                  ) : (
+                    <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text2)" }}>{player.nationality}</span>
+                  )}
+                </>
+              )}
+              {player.isCaptain && <Badge variant="gold">{t("pages.player.captain", "Captain")} 🎖</Badge>}
+              {player.marketValue ? <Badge variant="green">{formatValue(player.marketValue)}</Badge> : null}
             </div>
           </div>
-          <div className="pl-number">{heroNumber}</div>
+          <div className="pl-number">{player.shirtNumber ?? "—"}</div>
         </div>
         <div className="stat-grid sg6" style={{ marginTop: 18 }}>
-          <StatBox value="38" label={t("pages.player.sApps")} variant="green" />
-          <StatBox value="11" label={t("pages.player.sGoals")} variant="gold" />
-          <StatBox value="9" label={t("pages.player.sAssists")} variant="blue" />
-          <StatBox value="3,214" label={t("pages.player.sMinutes")} variant="white" />
-          <StatBox value="5" label={t("pages.player.sYellow")} variant="gold" />
-          <StatBox value="1" label={t("pages.player.sRed")} variant="red" />
+          <StatBox value={statValue(stats?.appearances)} label={t("pages.player.sApps")} variant="green" />
+          <StatBox value={statValue(stats?.totalGoals)} label={t("pages.player.sGoals")} variant="gold" />
+          <StatBox value={statValue(stats?.totalAssists)} label={t("pages.player.sAssists")} variant="blue" />
+          <StatBox value={statValue(stats?.totalMinutes)} label={t("pages.player.sMinutes")} variant="white" />
+          <StatBox value={statValue(stats?.totalYellowCards)} label={t("pages.player.sYellow")} variant="gold" />
+          <StatBox value={statValue(stats?.totalRedCards)} label={t("pages.player.sRed")} variant="red" />
         </div>
+        {season && <div style={{ fontSize: 10, color: "var(--text3)", marginTop: 6 }}>{season.name}</div>}
       </div>
     </div>
 
@@ -97,47 +155,94 @@ const PlayerPage = () => {
       <div className="grid-2">
         <div>
           <Card style={{ marginBottom: 14 }}>
-            <CardHead title={t("pages.player.profile")} />
+            <CardHead
+              title={t("pages.player.profile")}
+              right={canClaim && (
+                <button type="button" className="btn-explore" style={{ width: "auto", padding: "6px 14px", fontSize: 11 }} onClick={handleClaim}>
+                  {t("pages.player.claimAsMe", "Use as my profile")}
+                </button>
+              )}
+            />
             <CardBody>
               <InfoList rows={profileRows} />
             </CardBody>
           </Card>
-          <Card>
-            <CardHead title={t("pages.player.honours")} />
+
+          <Card style={{ marginBottom: 14 }}>
+            <CardHead title={t("pages.player.honours")} right={achievements.length ? <Badge variant="gold">{achievements.length}</Badge> : null} />
             <CardBody>
-              <InfoList
-                rows={[
-                  { k: "AFCON", v: "🥇 Winner 2021 (Cameroon)" },
-                  { k: "Serie A", v: "🥇 Champion 2022/23 (Napoli)" },
-                  { k: "World Cup", v: "2022 Qatar — Group Stage" },
-                ]}
-              />
+              {achievements.length ? (
+                <InfoList rows={achievements.map((a) => ({
+                  k: a.year ?? "—",
+                  v: `🏆 ${a.title}${a.teamId && teamOf(a.teamId) ? ` (${teamOf(a.teamId).name})` : ""}`,
+                }))} />
+              ) : (
+                <div className="dash-empty">{t("pages.player.noHonours", "No honours recorded yet.")}</div>
+              )}
             </CardBody>
           </Card>
+
+          <Card style={{ marginBottom: 14 }}>
+            <CardHead title={t("pages.player.internationalCaps", "International caps")} right={<Badge variant="blue">{caps.length}</Badge>} />
+            <CardBody>
+              {caps.length ? (
+                <InfoList rows={caps.map((c) => ({
+                  k: c.date ? String(c.date).slice(0, 10) : "—",
+                  v: `${teamOf(c.teamId)?.name ?? "—"} vs ${teamOf(c.opponentTeamId)?.name ?? "—"}${c.competition ? ` · ${c.competition}` : ""}`,
+                }))} />
+              ) : (
+                <div className="dash-empty">{t("pages.player.noCaps", "No international caps recorded.")}</div>
+              )}
+            </CardBody>
+          </Card>
+
+          {attributes.length > 0 && (
+            <Card>
+              <CardHead title={t("pages.player.attributes", "Attributes")} />
+              <CardBody>
+                {attributes.map((a) => (
+                  <div key={a.id} style={{ marginBottom: 9 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
+                      <span style={{ fontSize: 11, color: "var(--text2)" }}>{a.displayName || a.code}{a.category ? ` · ${a.category}` : ""}</span>
+                      <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--green)" }}>{a.scoreValue ?? "—"}</span>
+                    </div>
+                    <div className="prog-bar"><div className="prog-fill" style={{ width: `${Math.min(100, a.scoreValue ?? 0)}%` }} /></div>
+                  </div>
+                ))}
+              </CardBody>
+            </Card>
+          )}
         </div>
 
         <Card>
-          <CardHead title={t("pages.player.matchLog")} right={<Badge variant="gold">Serie A + UCL</Badge>} />
+          <CardHead title={t("pages.player.matchLog")} right={team ? <Badge variant="gold">{team.name}</Badge> : null} />
           <div className="match-grid hd">
-            <div>#</div><div>{t("pages.player.thDate")}</div><div>{t("pages.player.thCompetition")}</div><div className="r">{t("pages.player.thMin")}</div>
-            <div className="c">G</div><div className="c">A</div><div className="c">YC</div><div className="c">RC</div><div className="c">Rat.</div>
+            <div>#</div><div>{t("pages.player.thDate")}</div><div>{t("pages.player.thOpponent", "Opponent")}</div><div className="r">{t("pages.player.thMin")}</div>
+            <div className="c">G</div><div className="c">A</div><div className="c">YC</div><div className="c">RC</div><div className="c">{t("pages.player.thResult", "Res.")}</div>
           </div>
-          {matches.map((m) => (
-            <div className="match-grid" key={m.n}>
-              <div style={{ fontFamily: "var(--mono)", color: "var(--text3)" }}>{m.n}</div>
-              <div style={{ color: "var(--text3)" }}>{m.date}</div>
-              <div>{m.comp}</div>
-              <div className="r mn">{m.min}</div>
-              <div className={`c mn ${m.gV || ""}`}>{m.g}</div>
-              <div className="c mn" style={m.aV ? { color: `var(--${m.aV})` } : undefined}>{m.a}</div>
-              <div className={`c mn ${m.ycV || ""}`}>{m.yc}</div>
-              <div className={`c mn ${m.rcV || ""}`}>{m.rc}</div>
-              <div><span className={`mrating ${m.ratV}`}>{m.rat}</span></div>
-            </div>
-          ))}
-          <div style={{ padding: "9px 14px", fontSize: 10, color: "var(--text3)", borderTop: "1px solid var(--border)" }}>
-            {t("pages.player.footer")}<span style={{ color: "var(--blue)", cursor: "pointer" }}>{t("pages.player.viewSeason")}</span>
-          </div>
+          {log.isLoading && <div className="dash-empty">{t("pages.player.loading", "Loading…")}</div>}
+          {!log.isLoading && log.rows.length === 0 && (
+            <div className="dash-empty">{t("pages.player.noMatches", "No match statistics recorded yet.")}</div>
+          )}
+          {log.rows.map(({ match: m, stat: s }, i) => {
+            const home = m.homeTeamId === player.teamId;
+            const own = home ? m.homeScore : m.awayScore;
+            const other = home ? m.awayScore : m.homeScore;
+            const res = own > other ? "W" : own === other ? "D" : "L";
+            return (
+              <div className="match-grid" key={m.id} style={{ cursor: "pointer" }} onClick={() => navigate(`/match/${m.id}`)}>
+                <div style={{ fontFamily: "var(--mono)", color: "var(--text3)" }}>{i + 1}</div>
+                <div style={{ color: "var(--text3)" }}>{splitDateTime(m.kickOff).date || "—"}</div>
+                <div>{home ? "vs" : "@"} {teamOf(home ? m.awayTeamId : m.homeTeamId)?.name ?? "—"}</div>
+                <div className="r mn">{s.minutesPlayed ?? 0}&apos;</div>
+                <div className={`c mn ${s.goals ? "g" : ""}`}>{s.goals ?? 0}</div>
+                <div className="c mn" style={s.assists ? { color: "var(--blue)" } : undefined}>{s.assists ?? 0}</div>
+                <div className={`c mn ${s.yellowCards ? "gold" : ""}`}>{s.yellowCards || "—"}</div>
+                <div className={`c mn ${s.redCards ? "r" : ""}`}>{s.redCards || "—"}</div>
+                <div className="c"><span className={`fp ${res === "W" ? "fw" : res === "D" ? "fd" : "fl"}`}>{res}</span> <span className="mn" style={{ fontSize: 10 }}>{own}–{other}</span></div>
+              </div>
+            );
+          })}
         </Card>
       </div>
     </div>

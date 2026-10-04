@@ -16,6 +16,8 @@ import {
   updateTacticalAttribute,
   createAttributeScore,
   updateAttributeScore,
+  fetchMyCoach,
+  linkCoachUser,
 } from "./coachingApi";
 
 describe("coachingApi", () => {
@@ -44,11 +46,11 @@ describe("coachingApi", () => {
     expect(opts.auth).toBe(true);
   });
 
-  it("updateCoach injects the id into the input", async () => {
+  it("updateCoach sends only input, with the id inside", async () => {
     graphqlRequest.mockResolvedValueOnce({ coachUpdate: { id: "c1" } });
     await updateCoach("c1", { assistantName: "Rachid" });
     const [, vars] = graphqlRequest.mock.calls[0];
-    expect(vars).toMatchObject({ id: "c1", input: { id: "c1", assistantName: "Rachid" } });
+    expect(vars).toEqual({ input: { id: "c1", assistantName: "Rachid" } });
   });
 
   it("deleteCoach resolves the boolean result", async () => {
@@ -64,7 +66,7 @@ describe("coachingApi", () => {
     graphqlRequest.mockResolvedValueOnce({ coachHistoryUpdate: { id: "h1" } });
     await updateCoachHistory("h1", { endYear: 2022 });
     const [, vars] = graphqlRequest.mock.calls[1];
-    expect(vars).toMatchObject({ id: "h1", input: { id: "h1", endYear: 2022 } });
+    expect(vars).toEqual({ input: { id: "h1", endYear: 2022 } });
   });
 
   it("createTacticalAttribute / updateTacticalAttribute handle the id and auth", async () => {
@@ -75,7 +77,7 @@ describe("coachingApi", () => {
     graphqlRequest.mockResolvedValueOnce({ coachTacticalAttributeUpdate: { id: "a1" } });
     await updateTacticalAttribute("a1", { isActive: false });
     const [, vars] = graphqlRequest.mock.calls[1];
-    expect(vars).toMatchObject({ id: "a1", input: { id: "a1", isActive: false } });
+    expect(vars).toEqual({ input: { id: "a1", isActive: false } });
   });
 
   it("createAttributeScore / updateAttributeScore handle the id and auth", async () => {
@@ -86,6 +88,28 @@ describe("coachingApi", () => {
     graphqlRequest.mockResolvedValueOnce({ coachAttributeScoreUpdate: { id: "s1" } });
     await updateAttributeScore("s1", { scoreValue: 90 });
     const [, vars] = graphqlRequest.mock.calls[1];
-    expect(vars).toMatchObject({ id: "s1", input: { id: "s1", scoreValue: 90 } });
+    expect(vars).toEqual({ input: { id: "s1", scoreValue: 90 } });
+  });
+});
+
+describe("coachingApi — vínculo cuenta", () => {
+  beforeEach(() => graphqlRequest.mockReset());
+
+  it("fetchMyCoach requires auth", async () => {
+    graphqlRequest.mockResolvedValueOnce({ myCoach: "ok" });
+    await expect(fetchMyCoach()).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("myCoach");
+    expect(vars).toEqual({});
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("linkCoachUser sends coachId + userId", async () => {
+    graphqlRequest.mockResolvedValueOnce({ coachLinkUser: "ok" });
+    await expect(linkCoachUser("c1", "u1")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("coachLinkUser");
+    expect(vars).toEqual({ coachId: "c1", userId: "u1" });
+    expect(Boolean(opts?.auth)).toBe(true);
   });
 });

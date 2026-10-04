@@ -1,9 +1,11 @@
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import StatBox from "../../../components/atoms/StatBox";
 import InfoList from "../../../components/molecules/InfoList";
-import { useCoaches, useAttributeScores, useTacticalAttributes } from "../../coaching/hooks/useCoaching";
+import { useCoaches, useAttributeScores, useTacticalAttributes, useCoachHistories } from "../../coaching/hooks/useCoaching";
+import { useMatches } from "../../matches/hooks/useMatches";
 import { useTeams } from "../../teams/hooks/useTeams";
 import { fullName, ageFromDob } from "../../../lib/entityFormat";
 
@@ -17,14 +19,20 @@ const career = [
 
 const CoachPage = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
-  // API-first: primer entrenador; fallback al mock (Marc Brys). La carrera sigue
-  // mock; los atributos usan puntuaciones reales si existen para ese entrenador.
+  // API-first: el entrenador de ?coach= (p. ej. desde la búsqueda) o el primero;
+  // fallback al mock (Marc Brys). Con API: balance de su equipo actual (partidos
+  // FINISHED), carrera (coachHistories) y atributos reales.
   const apiCoaches = useCoaches({ page: 1, limit: 100 });
   const apiTeams = useTeams({ page: 1, limit: 300 });
   const apiScores = useAttributeScores({ page: 1, limit: 300 });
   const apiAttrs = useTacticalAttributes({ page: 1, limit: 300 });
-  const coach = (apiCoaches.data?.items ?? [])[0];
+  const apiHistories = useCoachHistories({ page: 1, limit: 500 });
+  const apiMatches = useMatches({ page: 1, limit: 1000 });
+  const [params] = useSearchParams();
+  const coachItems = apiCoaches.data?.items ?? [];
+  const coach = coachItems.find((c) => c.id === params.get("coach")) ?? coachItems[0];
   const usingApi = Boolean(coach);
   const teamName = usingApi
     ? (apiTeams.data?.items ?? []).find((tm) => tm.id === coach.currentTeamId)?.name
@@ -42,9 +50,36 @@ const CoachPage = () => {
   const realScores = usingApi
     ? (apiScores.data?.items ?? [])
         .filter((s) => s.coachId === coach.id)
-        .map((s) => ({ label: attrName(s.attributeId), val: s.scoreValue }))
+        .map((s) => ({ id: s.id, label: attrName(s.attributeId), val: s.scoreValue }))
     : [];
-  const attributes = realScores.length > 0 ? realScores : mockAttributes;
+  const attributes = usingApi ? realScores : mockAttributes;
+
+  // Balance del equipo actual del entrenador (partidos terminados).
+  const teamMatches = usingApi && coach.currentTeamId
+    ? (apiMatches.data?.items ?? []).filter((m) => m.status === "FINISHED" && (m.homeTeamId === coach.currentTeamId || m.awayTeamId === coach.currentTeamId))
+    : [];
+  const record = teamMatches.reduce((acc, m) => {
+    const home = m.homeTeamId === coach.currentTeamId;
+    const own = home ? m.homeScore : m.awayScore;
+    const other = home ? m.awayScore : m.homeScore;
+    if (own > other) acc.w += 1;
+    else if (own === other) acc.d += 1;
+    else acc.l += 1;
+    return acc;
+  }, { w: 0, d: 0, l: 0 });
+  const winRate = teamMatches.length ? `${Math.round((record.w / teamMatches.length) * 100)}%` : "—";
+  const apiCareer = usingApi
+    ? (apiHistories.data?.items ?? [])
+        .filter((h) => h.coachId === coach.id)
+        .sort((a, b) => (b.startYear ?? 0) - (a.startYear ?? 0))
+        .map((h, i, arr) => ({
+          years: `${h.startYear ?? "?"} – ${h.endYear ?? "Now"}`,
+          team: h.teamName,
+          role: [h.role, h.countryCode].filter(Boolean).join(" · "),
+          right: h.achievementBadge ? <span style={{ textAlign: "right", color: "var(--gold)", fontSize: 11 }}>🏆 {h.achievementBadge}</span> : null,
+          last: i === arr.length - 1,
+        }))
+    : career;
 
   const heroName = usingApi ? fullName(coach) : "Marc Brys";
   const dobAge = usingApi && coach.dateOfBirth
@@ -82,17 +117,24 @@ const CoachPage = () => {
       <div className="co-inner">
         <div className="co-avatar">🧑‍💼</div>
         <div>
-          <div className="co-title">{t("pages.coach.heroTitle")}</div>
+          <div className="co-title">{usingApi ? [t("pages.coach.coachLabel", "Head coach"), teamName].filter(Boolean).join(" · ") : t("pages.coach.heroTitle")}</div>
           <div className="co-name">{heroName}</div>
           <div style={{ fontSize: 13, color: "var(--text2)", marginTop: 6 }}>{heroMeta}</div>
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-            <Badge variant="green">{t("pages.coach.bActive")}</Badge><Badge variant="gold">{t("pages.coach.bSince")}</Badge><Badge variant="blue">{t("pages.coach.bUefa")}</Badge>
+            {usingApi ? (
+              <>
+                {teamName && <Badge variant="green">{teamName}</Badge>}
+                {coach.licenseType && <Badge variant="blue">{coach.licenseType}</Badge>}
+              </>
+            ) : (
+              <><Badge variant="green">{t("pages.coach.bActive")}</Badge><Badge variant="gold">{t("pages.coach.bSince")}</Badge><Badge variant="blue">{t("pages.coach.bUefa")}</Badge></>
+            )}
           </div>
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
           <div style={{ fontSize: 10, color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".5px" }}>{t("pages.coach.winRate")}</div>
-          <div style={{ fontFamily: "var(--head)", fontSize: 56, fontWeight: 900, color: "var(--green)", lineHeight: 1 }}>62%</div>
-          <div style={{ fontSize: 10, color: "var(--text3)", marginTop: 2 }}>{t("pages.coach.winRateSub")}</div>
+          <div style={{ fontFamily: "var(--head)", fontSize: 56, fontWeight: 900, color: "var(--green)", lineHeight: 1 }}>{usingApi ? winRate : "62%"}</div>
+          <div style={{ fontSize: 10, color: "var(--text3)", marginTop: 2 }}>{usingApi ? `${teamMatches.length} ${t("pages.coach.matchesWith", "matches with")} ${teamName ?? "—"}` : t("pages.coach.winRateSub")}</div>
         </div>
       </div>
     </div>
@@ -107,16 +149,17 @@ const CoachPage = () => {
             </CardBody>
           </Card>
           <div className="stat-grid sg3">
-            <StatBox value="18" label={t("pages.coach.sMatches")} variant="green" />
-            <StatBox value="11" label={t("pages.coach.sWins")} variant="gold" />
-            <StatBox value="3" label={t("pages.coach.sLosses")} variant="red" />
+            <StatBox value={usingApi ? String(teamMatches.length) : "18"} label={t("pages.coach.sMatches")} variant="green" />
+            <StatBox value={usingApi ? String(record.w) : "11"} label={t("pages.coach.sWins")} variant="gold" />
+            <StatBox value={usingApi ? String(record.l) : "3"} label={t("pages.coach.sLosses")} variant="red" />
           </div>
         </div>
 
         <Card>
           <CardHead title={t("pages.coach.career")} />
           <CardBody>
-            {career.map((c, i) => (
+            {apiCareer.length === 0 && <div className="dash-empty">{t("pages.coach.noCareer", "No career history recorded yet.")}</div>}
+            {apiCareer.map((c, i) => (
               <div className="career-row" key={i} style={c.last ? { border: "none" } : undefined}>
                 <div className="cr-years">{c.years}</div>
                 <div className={`cr-team ${c.teamV || ""}`}>{c.team}</div>
@@ -126,8 +169,9 @@ const CoachPage = () => {
             ))}
             <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
               <div style={{ fontSize: 10, color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".5px", marginBottom: 10 }}>{t("pages.coach.attributes")}</div>
+              {attributes.length === 0 && <div className="dash-empty">{t("pages.coach.noAttributes", "No attribute scores recorded yet.")}</div>}
               {attributes.map((a) => (
-                <div key={a.label} style={{ marginBottom: 9 }}>
+                <div key={a.id ?? a.label} style={{ marginBottom: 9, cursor: a.id ? "pointer" : undefined }} onClick={a.id ? () => navigate(`/coach-scores/${a.id}`) : undefined}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
                     <span style={{ fontSize: 11, color: "var(--text2)" }}>{a.label}</span>
                     <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--green)" }}>{a.val}</span>

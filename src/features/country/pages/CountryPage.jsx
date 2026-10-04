@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
@@ -7,7 +8,44 @@ import { useAfricaCountries } from "../../map/hooks/useAfricaCountries";
 import { useCoaches } from "../../coaching/hooks/useCoaching";
 import { useReferees } from "../../officials/hooks/useOfficials";
 import { useTeams } from "../../teams/hooks/useTeams";
-import { fullName, yearOf } from "../../../lib/entityFormat";
+import { useCompetitions } from "../../competitions/hooks/useCompetitions";
+import { fullName, yearOf, isWomenGender } from "../../../lib/entityFormat";
+
+const DIV_COLORS = ["var(--green)", "var(--blue)", "var(--text2)"];
+
+/** Tarjetas de divisiones a partir de competiciones reales de la API. */
+const DivisionCards = ({ competitions, emptyLabel, onOpen, t }) => (
+  <div className="div-cards" style={{ marginTop: 0 }}>
+    {competitions.length === 0 && (
+      <div className="div-card" style={{ cursor: "default", opacity: 0.5, border: "1px dashed var(--border)" }}>
+        <div className="div-num" style={{ color: "var(--text3)", fontSize: 20 }}>⊘</div>
+        <div className="div-name" style={{ color: "var(--text3)" }}>{emptyLabel}</div>
+      </div>
+    )}
+    {competitions.map((c) => (
+      <div
+        key={c.id}
+        className="div-card"
+        onClick={c.competitionType === "LEAGUE" ? () => onOpen(c.id) : undefined}
+        style={c.competitionType === "LEAGUE" ? undefined : { cursor: "default" }}
+      >
+        <div className="div-num" style={{ color: DIV_COLORS[(c.divisionLevel ?? 1) - 1] ?? "var(--text3)" }}>{c.divisionLevel ?? "—"}</div>
+        <div className="div-name">{c.name}</div>
+        <div className="div-clubs">{c.competitionType}</div>
+        <div style={{ marginTop: 10 }}>
+          <Badge variant={c.isActive ? "green" : "dim"}>{c.isActive ? t("pages.country.active") : t("pages.country.pending")}</Badge>
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+DivisionCards.propTypes = {
+  competitions: PropTypes.array.isRequired,
+  emptyLabel: PropTypes.string.isRequired,
+  onOpen: PropTypes.func.isRequired,
+  t: PropTypes.func.isRequired,
+};
 
 const referees = [
   { n: 1, name: "Cédric Nkoulou Nkoulou", fifa: true, level: "Elite", city: "Yaoundé", flag: "🇨🇲", m: 24 },
@@ -48,11 +86,20 @@ const CountryPage = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { slug } = useParams();
-  const { bySlug } = useAfricaCountries();
+  const { bySlug, byIso } = useAfricaCountries();
 
   // País seleccionado desde el mapa (/country/:slug). Sin slug (o desconocido)
   // se mantiene el contenido de demostración de Camerún.
   const country = slug ? bySlug[slug] : null;
+  const iso = country ? country.iso ?? Object.keys(byIso).find((k) => byIso[k].slug === slug) : undefined;
+
+  // Competiciones nacionales reales del país (divisiones). Sin ellas se
+  // mantienen las tarjetas de demostración.
+  const apiCompetitions = useCompetitions({ page: 1, limit: 50, international: false, countryCode: iso });
+  const countryComps = iso ? [...(apiCompetitions.data?.items ?? [])].sort((a, b) => a.divisionLevel - b.divisionLevel) : [];
+  const usingApiDivisions = countryComps.length > 0;
+  const mensComps = countryComps.filter((c) => !isWomenGender(c.gender));
+  const womensComps = countryComps.filter((c) => isWomenGender(c.gender));
 
   // API-first (best-effort): la API no filtra por país, así que emparejamos
   // entrenadores/árbitros reales por nacionalidad ≈ nombre del país. Si no hay
@@ -99,7 +146,7 @@ const CountryPage = () => {
 
   return (
     <div>
-      <div className="country-hero" style={{ background: "linear-gradient(135deg,#0a1a0a 0%,#060e06 100%)" }}>
+      <div className="country-hero" style={{ background: "var(--bg2)" }}>
         <div className="ch-inner">
           {country ? (
             <div
@@ -142,6 +189,9 @@ const CountryPage = () => {
       <div className="wrap">
         {/* Men's leagues */}
         <SectionTop title={t("pages.country.mensTitle")} subtitle={t("pages.country.mensSub")} />
+        {usingApiDivisions ? (
+          <DivisionCards competitions={mensComps} emptyLabel={t("pages.country.notTracked")} onOpen={(id) => navigate(`/league/${id}`)} t={t} />
+        ) : (
         <div className="div-cards" style={{ marginTop: 0 }}>
           <div className="div-card" onClick={() => navigate("/league")}>
             <div className="div-num">1</div>
@@ -168,11 +218,15 @@ const CountryPage = () => {
             <div style={{ marginTop: 10 }}><Badge variant="dim">{t("pages.country.comingSoon")}</Badge></div>
           </div>
         </div>
+        )}
 
         {/* Women's leagues */}
         <div style={{ marginTop: 24 }}>
           <SectionTop title={t("pages.country.womensTitle")} subtitle={t("pages.country.womensSub")} />
         </div>
+        {usingApiDivisions ? (
+          <DivisionCards competitions={womensComps} emptyLabel={t("pages.country.notTracked")} onOpen={(id) => navigate(`/league/${id}`)} t={t} />
+        ) : (
         <div className="div-cards" style={{ marginTop: 0 }}>
           <div className="div-card" style={{ borderColor: "rgba(245,200,66,.3)" }}>
             <div className="div-num" style={{ color: "var(--gold)" }}>1</div>
@@ -199,6 +253,7 @@ const CountryPage = () => {
             <div style={{ marginTop: 10 }}><Badge variant="dim">{t("pages.country.pending")}</Badge></div>
           </div>
         </div>
+        )}
 
         {/* National team + country stats */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 24 }}>

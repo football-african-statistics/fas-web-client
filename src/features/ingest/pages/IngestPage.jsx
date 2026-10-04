@@ -1,0 +1,84 @@
+import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { useQueryClient } from "@tanstack/react-query";
+import DocumentUpload from "../components/DocumentUpload";
+import DocumentList from "../components/DocumentList";
+import ProgressTracker from "../components/ProgressTracker";
+import ReviewPanel from "../components/ReviewPanel";
+import { useDocument } from "../hooks/useIngest";
+
+/**
+ * Página contenedora del módulo de ingesta OCR.
+ *
+ * Layout:
+ *  - DocumentUpload (arriba)
+ *  - DocumentList (tabla de documentos)
+ *  - Panel contextual: ProgressTracker o ReviewPanel según status del doc seleccionado
+ */
+const PROCESSING_STATES = ["UPLOADED", "PROCESSING", "EXTRACTED", "LLM_PROCESSING"];
+
+const IngestPage = () => {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  /* Guardamos solo id + status; el documento completo (con imageUrls frescas)
+     lo trae useDocument con staleTime:0. */
+  const [selected, setSelected] = useState(null); // { id, status } | null
+
+  /* Consulta fresca del doc seleccionado — presigned URLs siempre vigentes. */
+  const { data: freshDoc } = useDocument(selected?.id ?? null);
+
+  /* El status efectivo: el del doc fresco si llegó, si no el optimista. */
+  const effectiveStatus = freshDoc?.status ?? selected?.status ?? null;
+
+  const handleDocumentCreated = useCallback((docId) => {
+    setSelected({ id: docId, status: "PROCESSING" });
+  }, []);
+
+  const handleSelect = useCallback((doc) => {
+    setSelected({ id: doc.id, status: doc.status });
+  }, []);
+
+  const handleReviewComplete = useCallback(() => {
+    setSelected(null);
+  }, []);
+
+  /**
+   * El ProgressTracker reporta cambios de status en vivo. Al llegar a un estado
+   * terminal, invalidamos el query del documento para que useDocument traiga el
+   * extractedData con presigned URLs frescas.
+   */
+  const handleStatusChange = useCallback((status) => {
+    setSelected((prev) => (prev ? { ...prev, status } : prev));
+    if (["REVIEW", "APPROVED", "REJECTED", "POOR_QUALITY"].includes(status)) {
+      setSelected((prev) => {
+        if (prev?.id) {
+          queryClient.invalidateQueries({ queryKey: ["ingest", "document", prev.id] });
+        }
+        return prev;
+      });
+    }
+  }, [queryClient]);
+
+  const showTracker = selected && PROCESSING_STATES.includes(effectiveStatus);
+  const showReview = effectiveStatus === "REVIEW" && freshDoc;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <h1 className="text-xl font-bold" style={{ color: "var(--text1)" }}>
+        {t("ingest.title", "Document Ingestion (OCR)")}
+      </h1>
+
+      {/* Upload */}
+      <DocumentUpload onDocumentCreated={handleDocumentCreated} />
+
+      {/* Panel contextual */}
+      {showTracker && <ProgressTracker documentId={selected.id} onStatusChange={handleStatusChange} />}
+      {showReview && <ReviewPanel key={freshDoc.id} document={freshDoc} onComplete={handleReviewComplete} />}
+
+      {/* Lista de documentos */}
+      <DocumentList onSelect={handleSelect} selectedId={selected?.id} />
+    </div>
+  );
+};
+
+export default IngestPage;

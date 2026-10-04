@@ -19,7 +19,7 @@ const AgentsDirectoryPage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#02120a 0%,#04180e 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("directories.agents", "Agents")}
         title="🤝 FIFA Agents Directory"
         subtitle={t("directories.agentsSub", "Licensed FIFA agents representing African players. Contact details for members.")}

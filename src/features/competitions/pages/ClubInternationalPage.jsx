@@ -11,7 +11,7 @@ const ClubInternationalPage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#0a0010 0%,#060018 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("comp.clubIntl.eyebrow")}
         title="🏟 Club International Competitions"
         subtitle={t("comp.clubIntl.sub")}

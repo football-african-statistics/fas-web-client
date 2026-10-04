@@ -3,7 +3,12 @@ import PageHero from "../../../components/molecules/PageHero";
 import Badge from "../../../components/atoms/Badge";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import InfoList from "../../../components/molecules/InfoList";
+import TieList from "../components/TieList";
+import CompetitionStages from "../components/CompetitionStages";
+import { useCompetitionByCode } from "../hooks/useCompetitions";
+import { COMPETITION_CODES } from "../utils/competitionHelpers";
 
+/** Contenido de demostración mientras la competición no esté cargada en la API. */
 const draw = [
   { a: "🇪🇬 Al Ahly (EGY)", b: "🇲🇦 Wydad (MAR)", tag: "QF 1" },
   { a: "🇹🇳 Espérance (TUN)", b: "🇳🇬 Enyimba (NGA)", tag: "QF 2" },
@@ -13,32 +18,29 @@ const draw = [
 
 const CafChampionsLeaguePage = () => {
   const { t } = useTranslation();
+  // API-first: edición de la CAF CL de la API (grupos + cuadro); fallback al sorteo mock.
+  const { competition, stages } = useCompetitionByCode(COMPETITION_CODES.CAF_CL);
+  const usingApi = Boolean(competition) && stages.length > 0;
   return (
   <div>
     <PageHero
-      style={{ background: "linear-gradient(135deg,#0a0a02 0%,#141400 100%)" }}
+      style={{ background: "var(--bg2)" }}
       eyebrow={t("comp.cafCl.eyebrow")}
-      title="⭐ CAF Champions League 2024/25"
+      title={`⭐ ${usingApi ? competition.name : "CAF Champions League 2024/25"}`}
       subtitle={t("comp.cafCl.sub")}
-      badges={<><Badge variant="gold">{t("comp.cafCl.bQf")}</Badge><Badge variant="green">{t("comp.cafCl.b8")}</Badge><Badge variant="blue">{t("comp.cafCl.bCaf")}</Badge></>}
+      badges={usingApi ? undefined : <><Badge variant="gold">{t("comp.cafCl.bQf")}</Badge><Badge variant="green">{t("comp.cafCl.b8")}</Badge><Badge variant="blue">{t("comp.cafCl.bCaf")}</Badge></>}
     />
     <div className="wrap">
+      {usingApi && <div style={{ marginBottom: 16 }}><CompetitionStages stages={stages} /></div>}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-        <Card>
-          <CardHead title={t("comp.cafCl.drawTitle")} />
-          <CardBody>
-            {draw.map((d, i) => (
-              <div key={i} style={{ padding: "12px 0", borderBottom: i < draw.length - 1 ? "1px solid var(--border)" : "none", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <div style={{ fontSize: 12, fontWeight: 700 }}>{d.a}</div>
-                  <div style={{ fontSize: 10, color: "var(--text3)" }}>vs</div>
-                  <div style={{ fontSize: 12, fontWeight: 700 }}>{d.b}</div>
-                </div>
-                <Badge variant="gold">{d.tag}</Badge>
-              </div>
-            ))}
-          </CardBody>
-        </Card>
+        {!usingApi && (
+          <Card>
+            <CardHead title={t("comp.cafCl.drawTitle")} />
+            <CardBody>
+              <TieList ties={draw} variant="gold" />
+            </CardBody>
+          </Card>
+        )}
         <Card>
           <CardHead title={t("comp.cafCl.winnersTitle")} />
           <CardBody>

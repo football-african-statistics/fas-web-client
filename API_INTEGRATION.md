@@ -1,0 +1,400 @@
+# Integración con la API GraphQL de FAS
+
+> Estado a **3 de octubre de 2026**. El cliente web usa las **193 operaciones** que expone la API
+> (`https://fas-dev.site/graphql`) y sus **200 documentos GraphQL** validan contra el schema real
+> (`pnpm validate:graphql`). El 3/10 se integraron las 35 operaciones nuevas del backend y se revisaron todas
+> las páginas públicas para que muestren los datos reales (ver CHANGELOG).
+>
+> **Desarrollo local:** sin `.env.local` el cliente llama a `localhost:3000` y todo cae a la demo. Mientras el
+> HTTPS de dev esté caído, usar `VITE_API_URL=http://fas-dev.site/graphql` (ver README).
+
+Índice
+
+1. [Arquitectura y patrones](#1-arquitectura-y-patrones)
+2. [Mapa de integración por módulo](#2-mapa-de-integración-por-módulo)
+3. [Rutas](#3-rutas)
+4. [Panel de administración](#4-panel-de-administración)
+5. [Utilidades compartidas](#5-utilidades-compartidas)
+6. [Particularidades de la API real](#6-particularidades-de-la-api-real)
+7. [Qué sigue en mock y por qué](#7-qué-sigue-en-mock-y-por-qué)
+8. [Tests y validación](#8-tests-y-validación)
+9. [Cómo añadir una integración nueva](#9-cómo-añadir-una-integración-nueva)
+
+---
+
+## 1. Arquitectura y patrones
+
+### Capas por feature
+
+Cada feature que habla con la API sigue la misma estructura (`src/features/<feature>/`):
+
+| Capa | Archivo | Responsabilidad |
+|---|---|---|
+| API | `api/<feature>Api.js` | Documentos GraphQL (template strings con fragmentos `*_FIELDS`) y funciones `fetchX / createX / updateX / deleteX` sobre `graphqlRequest`. Sin React. |
+| Hooks | `hooks/use<Feature>.js` | Hooks de TanStack Query: `useX`, `useXs`, `useCreateX`… con un objeto de claves (`xKeys`) e invalidación de caché en cada mutation. |
+| Admin | `components/<Entidad>Admin.jsx` | Panel CRUD sobre `CrudPanel` (formulario + tabla + paginación + errores). |
+| Páginas | `pages/*.jsx` | Vistas públicas o de dashboard que consumen los hooks. |
+| Utilidades | `utils/*.js` | Funciones puras de mapeo API → UI (testeadas aparte). |
+
+Reglas:
+
+- Las **lecturas** son públicas (sin `auth`); las **mutations** llevan `{ auth: true }` (Bearer token; la mayoría exige `SUPER_ADMIN`).
+- Los **`*Update` reciben solo `input` con el `id` dentro**: `graphqlRequest(X_UPDATE, { input: { id, ...input } }, { auth: true })`.
+- Las fechas se envían como ISO completo (`normalizeDates` / `toDateTime` de `src/lib/dateTime.js`).
+
+### Patrón "API-first con fallback"
+
+Las páginas públicas muestran datos reales cuando existen y, si la API aún no tiene datos, mantienen el
+contenido de demostración (así la web nunca queda vacía mientras se carga información en dev):
+
+```js
+const { competition, stages } = useCompetitionByCode(COMPETITION_CODES.AFCON);
+const usingApi = Boolean(competition) && stages.length > 0;
+// usingApi ? <datos reales> : <contenido mock existente>
+```
+
+Con datos reales se ocultan los elementos de la demo que serían falsos (badges de "Cuartos", "MD 22",
+indicador "Live" simulado…).
+
+### Resolución de nombres
+
+Varios read models de la API devuelven solo ids (`teamId`, `playerId`). Se resuelven con listas amplias en
+caché, igual que en `ClubPage`:
+
+- `useTeamLookup()` / `usePlayerLookup()` — `src/features/competitions/hooks/useEntityLookup.js`
+- `useMatchContext()` — nombres de equipos, estadio y competición de un partido
+  (`Match → Fixture → Stage → Competition`), en `src/features/matches/hooks/useMatchContext.js`.
+
+---
+
+## 2. Mapa de integración por módulo
+
+### Competiciones — `src/features/competitions/`
+
+| Operaciones | Uso |
+|---|---|
+| `seasons`, `season`, `seasonCreate/Update/Delete` | `SeasonsAdmin` |
+| `competitions`, `competition`, `competitionCreate/Update/Delete` | `CompetitionsAdmin`, páginas públicas, `CountryPage` |
+| `stages`, `stage`, `stageCreate/Update/Delete` | `StagesAdmin`, `CompetitionStages` |
+| `standings`, `topScorers`, `topMinutesPlayers`, `cupBracket` | Páginas de competición, `LeaguePage`, `StatsHubPage` |
+| `topAssists`, `teamForm` | `LeaguePage` (máximos asistentes y racha real por equipo), `StatsHubPage` |
+| `competitionsSearch` | `SearchPage` |
+| `leagueScheduleGenerate`, `cupBracketGenerate`, `hybridGroupsGenerate`, `hybridKnockoutGenerate` | `ScheduleGeneratorAdmin` |
+
+- Hooks compuestos: `useCompetitionByCode(code)` (edición activa más reciente de una competición con página
+  propia) y `useLeagueCompetition(competitionId?)` (liga por id, o la primera liga nacional activa de 1.ª división).
+- **Convención de códigos** (`COMPETITION_CODES` en `utils/competitionHelpers.js`): las páginas encuentran su
+  competición por el código base o con sufijo: `AFCON` / `AFCON-2025`, `CAF-CL`, `CAF-CC`, `CHAN`, `WCQ`.
+- `CompetitionStages` pinta cada fase según su tipo: `GROUP` / `ROUND_ROBIN` → tablas (`GroupTable`),
+  `KNOCKOUT` → cruces de la ronda en curso (`TieList`).
+- Páginas conectadas: `AfconPage`, `WorldCupQualifiersPage`, `CafChampionsLeaguePage`, `CafConfederationPage`,
+  `ChanPage` y `LeaguePage` (tabla completa con zonas de ascenso/descenso, goleadores y minutos).
+
+### Partidos — `src/features/matches/`
+
+| Operaciones | Uso |
+|---|---|
+| `fixtures`, `fixture`, `fixtureCreate/Update/Delete` | `FixturesAdmin` (jornadas) |
+| `matches`, `match`, `matchCreate/Update/Delete` | `MatchesPage`, `MatchDetailPage`, `MatchesAdmin`, `ClubPage` |
+| `matchEvents`, `matchEvent`, `matchEventCreate/Update/Delete` | `MatchDetailPage` (goleadores), `MatchEventsAdmin`, `MatchEventDetailPage` |
+| `matchLineups`, `matchLineupCreate/Update/Delete` | `MatchDetailPage` (alineaciones), `MatchLineupsAdmin` |
+| `teamMatchStatistics`, `teamMatchStatisticUpsert` | `MatchDetailPage`, `MatchStatsAdmin` |
+| `playerMatchStatistics`, `playerMatchStatisticUpsert` | `MatchStatsAdmin`, `PlayerPage` (historial: `usePlayerMatchLog`) |
+
+- Los resultados se cargan editando el partido en `MatchesAdmin` (marcador + `status: FINISHED`); el backend
+  recalcula standings y goleadores. Las mutations invalidan `standings` y `topScorers`.
+- Los ids de los partidos de ejemplo (`data/fixtures.js`, `mt1`…) siguen mostrando la ficha mock; cualquier
+  otro id se busca en la API.
+- Helpers puros en `utils/matchHelpers.js`: `toMatchCard`, `sortForTab`, `scorerEvents`/`scorerLines`,
+  `statRows`, `teamFixtures`.
+
+### Arbitraje — `src/features/officials/`
+
+| Operaciones | Uso |
+|---|---|
+| `referees`, `referee`, `refereeCreate/Update/Delete` | `RefereesAdmin`, `RefereesDirectoryPage`, `RefereeDetailPage` |
+| `matchRefereeCrew`, `refereeAssign`, `refereeAssignmentRemove`, `refereeCrewPublish` | `RefereeCrewAdmin`, `MatchDetailPage` |
+| `refereeEvaluations`, `refereeEvaluationSummary`, `refereeEvaluationCreate/Update/Delete` | `RefereeEvaluationsAdmin`, `RefereeDashboard`, `RefereeDetailPage` |
+| `refereeMatchHistory` | `RefereeDashboard` (designaciones reales), `RefereeDetailPage` (partidos dirigidos) |
+| `myReferee`, `refereeLinkUser` | `RefereeDashboard`, `AccountLinksAdmin` |
+
+`RefereeDashboard` es API-first: usa la ficha que el admin vinculó a la cuenta (`myReferee`) o, si no hay,
+la que el árbitro eligió en el cliente (`myRefereeLink`, §5); con ella ve perfil, designaciones, medias y
+evaluaciones. Sin ninguna, mantiene las designaciones de ejemplo.
+
+`RefereeDetailPage` (`/referees/:id`) es la ficha pública: perfil, partidos dirigidos (enlazados a
+`/match/:id`), medias y lista de evaluaciones. Las certificaciones no existen en la API y van en una tarjeta
+aparte con el badge **Datos de ejemplo**. Con un id de árbitro demo (store) muestra su ficha demo.
+
+### Entrenadores — `src/features/coaching/`
+
+| Operaciones | Uso |
+|---|---|
+| `coaches`, `coach`, CRUD | `CoachesAdmin`, `CoachPage` |
+| `coachHistories`, `coachHistory`, CRUD | `CoachHistoriesAdmin`, `CoachHistoryDetailPage` |
+| `coachTacticalAttributes`, `coachTacticalAttribute`, CRUD | `CoachTacticalAttributesAdmin`, `TacticalAttributeDetailPage` |
+| `coachAttributeScores`, `coachAttributeScore`, CRUD | `CoachAttributeScoresAdmin`, `AttributeScoreDetailPage`, `CoachPage` |
+| `myCoach`, `coachLinkUser` | `CoachDashboard` (perfil y plantilla de su equipo), `AccountLinksAdmin` |
+
+### Estadísticas — `src/features/stats/`
+
+| Operaciones | Uso |
+|---|---|
+| `playerSeasonStats` | `ComparePage`, `PlayerDashboard`, `PlayerPage` (totales de la temporada actual) |
+| `teamSeasonAverages` | `ClubPage` (medias de temporada) |
+| `topScorers`, `topAssists`, `topMinutesPlayers` | `StatsHubPage` (selector de competición/fase) |
+
+`useCurrentSeason()` elige la temporada activa con fecha de inicio más reciente (`pickCurrentSeason`).
+
+### Equipos y selecciones — `src/features/teams/`
+
+| Operaciones | Uso |
+|---|---|
+| `teams`, `team`, `featuredTeams`, `featuredTeam` + CRUD | `TeamsAdmin`, `FeaturedTeamsAdmin`, `ClubPage` (directorio y ficha), `StatsCard`, varias páginas |
+| `nationalTeamSquad` | `NationalSquadPage` (caps, valor de mercado, capitán, seleccionador, ranking FIFA, historial AFCON) |
+| `myTeams`, `teamLinkUser` | `ClubDashboard` (club y plantilla reales), `AccountLinksAdmin` |
+| `squadCallUps`, `squadCallUp`, `squadCallUpCreate/AddPlayer/RemovePlayer/Publish` | `CallUpsAdmin` (antes en Redux), `NationalSquadPage` (última convocatoria publicada) — `src/features/squads/` |
+| `search` | `SearchPage` (jugadores, equipos y entrenadores) — `src/features/search/` |
+
+`NationalSquadPage` prioriza el read model `nationalTeamSquad`; si viene vacío usa los jugadores con `teamId`
+de la selección, y si no hay datos, la plantilla de demostración.
+
+### Jugadores — `src/features/players/`, `src/features/player/`
+
+| Operaciones | Uso |
+|---|---|
+| `players` | `PlayersListPage` (búsqueda, filtros por posición y club, orden por valor/edad), `ClubPage`, `MarketValuePage` (top 20 por `marketValue`), `StatsCard` |
+| `player` (con `internationalCaps`, `achievements`, `attributeScores`) | `PlayerPage` |
+| `playerCreate/Update/Delete` | `PlayersAdmin` |
+
+`PlayerPage` es 100 % API: club y selección (deducida del último cap) enlazados, capitanía, valor, edad,
+totales de temporada, títulos y caps (deduplicados: la API los devuelve repetidos), atributos e historial de
+los últimos 10 partidos de su equipo. Los campos de lista incluyen `dateOfBirth`, `marketValue`,
+`isCaptain` e `imageUrl`; el detalle añade caps, títulos y atributos.
+
+### Páginas públicas API-first
+
+| Página | Datos reales | Demo solo si… |
+|---|---|---|
+| `ClubPage` `/club` | Directorio de clubes (sin selecciones): federación, nº de jugadores, valor | no hay equipos |
+| `ClubPage` `/club?team=` | Competición y posición (Match → Fixture → Stage), balance, racha (`teamForm`), entrenador (`currentTeamId`), edad media, nacionalidades, valor, plantilla, partidos, medias | Estadio, fundación, presidente, web y equipaciones: tarjeta aparte con badge **Datos de ejemplo** (la API no los tiene) |
+| `CoachPage` `/coach?coach=` | Perfil, balance y % de victorias con los partidos de su equipo, trayectoria (`coachHistories`), atributos | no hay entrenadores |
+| `LeaguePage` `/league/:id` | Liga: tabla, racha, goleadores, asistentes, minutos. Copa/híbrida sin página propia: fases (`CompetitionStages`) y goleadores | no hay liga |
+| `NationalSquadPage` | Selector de selecciones, plantilla, última convocatoria publicada | no hay selecciones |
+| `MarketValuePage` | Top 20 por `marketValue`; la tendencia va en una tarjeta aparte con badge **Datos de ejemplo** (la API no guarda histórico) | ningún jugador tiene valor |
+| Portada (`StatsCard`, `LiveCompetitions`, `Sidebar`) | Totales de clubes/jugadores/competiciones, competiciones activas (`competitionPath`), temporada actual | API vacía |
+
+### Usuarios y roles — `src/features/auth/`, `src/features/admin/`
+
+| Operaciones | Uso |
+|---|---|
+| `roles`, `rolePermissions`, `permissions` | `RolesCatalog` (admin → "Roles & Access") |
+| `assignRoleByEmail`, `removeRoleByEmail` | `RoleAssignment` (admin → "User Management") |
+| `userExistsByEmail` | `RoleAssignment` y `RegisterPage` (aviso de email ya registrado) |
+| `users`, `userSuspend`, `userReactivate` | `UsersTable` (admin → "User Management"; cuentas demo sin sesión de la API) |
+| `myProfileUpdate`, `passwordChange`, `setupMfa`, `verifyMfaSetup`, `mfaDisable` | `AccountPage` (con sesión de la API) |
+| `myPlayer`, `playerLinkUser` | `PlayerDashboard`, `AccountLinksAdmin` |
+
+Los `*LinkUser` vinculan una ficha (equipo, jugador, entrenador, árbitro) a una cuenta por su `userId`
+(`UserAccount.id` de `users`); `userId: null` desvincula. Los paneles usan primero el vínculo del servidor
+(`my*`) y, si no hay, el vínculo local de §5.
+### Suscripciones — `src/features/checkout/`, `src/features/plans/`
+
+| Operaciones | Uso |
+|---|---|
+| `subscriptionPlans`, `subscriptionCategories` + `Create/Update/Delete` de ambos | `PlansAdmin` (antes en Redux) |
+| `userSubscriptions`, `userSubscriptionCreate`, `subscriptionRefund` | `SubscriptionsAdmin` (búsqueda por `userId`) |
+| `subscriptionProfileUser` | `AccountPage` (suscripción real si hay sesión con token) |
+| `subscriptionCheckout`, `paymentStatus` | Flujo de checkout (ya existente) |
+
+### Geografía y gobernanza
+
+Sin cambios funcionales salvo la corrección de los `*Update` (§6) y `CountryPage`, que ahora muestra las
+divisiones reales del país (`competitions(countryCode, international: false)`) separadas en masculinas y
+femeninas, enlazadas a `/league/:id`.
+
+---
+
+## 3. Rutas
+
+Rutas públicas añadidas hoy (todas dentro del `Shell`):
+
+| Ruta | Página |
+|---|---|
+| `/league/:competitionId` | `LeaguePage` de una liga concreta (`/league` = primera liga nacional activa) |
+| `/national-squad/:teamId` | `NationalSquadPage` de una selección concreta |
+| `/coach-history/:id` | `CoachHistoryDetailPage` |
+| `/coach-scores/:id` | `AttributeScoreDetailPage` |
+| `/tactical-attributes/:id` | `TacticalAttributeDetailPage` |
+| `/match-event/:id` | `MatchEventDetailPage` |
+
+`/match/:id` ya existía y ahora resuelve partidos reales de la API.
+
+Parámetros añadidos el 3/10 (enlaces desde búsqueda, liga, jugador y directorios):
+
+| Ruta | Página |
+|---|---|
+| `/club` | Directorio de clubes reales |
+| `/club?team=<id>` | Ficha real de un club |
+| `/coach?coach=<id>` | Ficha de un entrenador concreto (sin parámetro, el primero) |
+| `/search?q=` | Búsqueda global (`search` + `competitionsSearch`) |
+
+Añadidas el 4/10:
+
+| Ruta | Página |
+|---|---|
+| `/referees/:id` | `RefereeDetailPage`: ficha pública de un árbitro (API-first) |
+| `/academies` | `AcademiesPage`: directorio de academias con filtro por inicial, búsqueda y país (datos de ejemplo) |
+| `/academies/:id` | `AcademyDetailPage`: ficha de academia con categorías seleccionables, staff y plantilla (datos de ejemplo) |
+
+---
+
+## 4. Panel de administración
+
+`/internal/control` (`AdminDashboard`) — secciones añadidas, en orden, y su entrada en el menú lateral
+(`src/features/dashboard/config/dashboardNav.js`):
+
+| Sección (`id`) | Componente | Notas |
+|---|---|---|
+| `seasons` | `SeasonsAdmin` | CRUD |
+| `competitions` | `CompetitionsAdmin` | CRUD; sin país = internacional |
+| `stages` | `StagesAdmin` | CRUD; zonas de ascenso/descenso |
+| `scheduleGenerator` | `ScheduleGeneratorAdmin` | Liga, copa (1 o 2 partidos), híbrida (grupos + eliminatoria) |
+| `fixtures` | `FixturesAdmin` | CRUD de jornadas |
+| `matches` | `MatchesAdmin` | CRUD + carga de resultados |
+| `matchEvents` | `MatchEventsAdmin` | CRUD |
+| `matchLineups` | `MatchLineupsAdmin` | CRUD por partido; `playerName` para jugadores sin ficha |
+| `matchStats` / `playerMatchStats` | `MatchStatsAdmin` | Upsert por equipo y por jugador |
+| `refereeCrew` | `RefereeCrewAdmin` | Asignar, quitar y publicar la terna |
+| `refereeEvaluations` | `RefereeEvaluationsAdmin` | CRUD + medias |
+| `squads` | `CallUpsAdmin` | Por selección: alta, jugadores y publicación (la API no edita ni borra la convocatoria) |
+| `planCategories` / `plans` | `PlansAdmin` | CRUD |
+| `subscriptions` | `SubscriptionsAdmin` | Por `userId`: alta manual y reembolso |
+| `users` | `UsersTable` + `RoleAssignment` | Cuentas reales filtrables por rol/email, suspender y reactivar |
+| `accountLinks` | `AccountLinksAdmin` | Vincular/desvincular fichas con cuentas |
+| `roles` | `RolesCatalog` | Sustituye el recuento de cuentas mock |
+
+La entrada de menú `matchRecords` (apuntaba a una sección inexistente) se sustituyó por las secciones reales.
+Los textos de sección están traducidos en los 5 idiomas (`src/i18n/locales/*.js`, claves `sections.*`,
+`actions.*` y `comp.*`).
+
+---
+
+## 5. Utilidades compartidas
+
+| Archivo | Qué es |
+|---|---|
+| `src/lib/dateTime.js` | `toDateTime`, `normalizeDates`, `toDateInput`, `toDateTimeInput`, `splitDateTime`. Sustituye las copias que había en `playersApi` y `competitionsApi`. |
+| `src/lib/entityLink.js` | `createEntityLink(storageKey)`: vínculo cuenta ↔ entidad real guardado por email en `localStorage`. |
+| `src/lib/myPlayerLink.js` | Ahora usa `createEntityLink` (misma API pública que antes). |
+| `src/lib/myRefereeLink.js` | Vínculo del árbitro con su ficha real. |
+| `src/components/molecules/RecordDetail.jsx` | Esqueleto de páginas de detalle: miga de pan, hero, carga, "no encontrado" y ficha de datos. |
+| `src/features/locations/components/CrudPanel.jsx` | Ampliado (compatible): `onDelete` opcional (sin él no hay "Remove"), `toolbar` (p. ej. selector de partido) y `headerActions`. La columna *Actions* se oculta si no hay acciones. |
+| `src/features/matches/components/MatchPicker.jsx` | Selector de partido para los paneles "por partido". |
+| `src/test/graphqlMock.js` | Helper de tests: `mockGraphqlByOperation(graphqlRequest, { OperationName: data })` y `list(items)`. |
+| `scripts/validate-graphql.mjs` | Validador de documentos contra el schema real (`pnpm validate:graphql`). Acepta `GRAPHQL_URL` (p. ej. `http://fas-dev.site/graphql` si el HTTPS está caído). |
+| `src/lib/entityFormat.js` | `formatValue` (valor de mercado: `8000000` → `€8M`), además de `fullName`, `ageFromDob`, `positionGroup`… |
+| `src/features/competitions/utils/competitionHelpers.js` | `competitionPath(competition)`: página propia (AFCON, CAF CL/CC, CHAN, WCQ) o `/league/:id`. |
+| `src/features/matches/hooks/useMatches.js` | `usePlayerMatchLog(playerId, teamId)`: historial de un jugador a partir de `playerMatchStatistics` de los últimos partidos de su equipo (la API no tiene consulta por jugador). |
+| `src/features/squads/`, `src/features/search/` | Módulos nuevos (API + hooks) de convocatorias y búsqueda global. |
+| `src/features/admin/components/UsersTable.jsx`, `AccountLinksAdmin.jsx` | Cuentas reales y vínculos cuenta ↔ ficha. |
+
+---
+
+## 6. Particularidades de la API real
+
+La documentación publicada (`https://fas-dev.site/docs/`) **no es fiable como fuente de verdad**; usar la
+introspección del endpoint (`pnpm validate:graphql`).
+
+- **`*Update` solo reciben `input`** (con `id: String!` dentro). Se corrigieron **13 mutations** que enviaban el
+  `id` aparte y fallaban: equipos, destacados, jugadores, entrenadores (+ historial, atributos y valoraciones),
+  países, ciudades, estadios, confederaciones, federaciones y asociaciones. Editar esas entidades desde el
+  admin no funcionaba antes de este cambio.
+- **`permissions` no admite argumentos** (catálogo completo). `fetchPermissions(role)` usaba
+  `permissions(role:)` y fallaba; ahora usa `rolePermissions(roleCode)`.
+- Operaciones **en la API pero no documentadas**: `playerSeasonStats`, `playerMatchStatistics`,
+  `playerMatchStatisticUpsert` (ya integradas). **Documentada pero no disponible**: `matchLineupSetMinutes`.
+- **Sin filtros por padre** en `stages`, `fixtures`, `matchEvents`…: se piden páginas amplias (hasta 200–1000)
+  y se filtra en cliente.
+- `nationalTeamSquad` devuelve `BAD_REQUEST` si el equipo no tiene `isNationalTeam = true`.
+- `users` devuelve `{ items, total, page, limit }` (sin `meta`, a diferencia del resto de listados) y no
+  incluye el estado de la cuenta: el admin ofrece suspender y reactivar siempre.
+- `teamForm.form` va del partido más reciente al más antiguo.
+- `myProfileUpdate`, `passwordChange` y `mfaDisable` reciben el **accessToken** dentro del `input` (además del
+  idToken como Bearer).
+- 3/10/2026: `teams` falla entero si se pide `slug` (16 equipos del seed lo tienen a null y es `String!`): el
+  cliente ya no lo pide. `countries` falla siempre en el servidor (`dataloader_1.default is not a constructor`).
+- `dateOfBirth` / `contractUntil` son `DateOnly` (`"YYYY-MM-DD"`) desde el 3/10/2026 y se vuelven a pedir. En
+  los inputs siguen siendo `String`.
+- Datos de dev (3/10): los equipos del seed apuntan a federaciones que no existen (`…f00000000001`), por eso la
+  federación sale "—"; hay caps/títulos duplicados y un árbitro duplicado (el cliente deduplica caps y títulos).
+- `CreateUserSubscriptionInput` usa `String` para las fechas (el resto, `DateTime`).
+- Valores cerrados como `String` (según los docs): `status` de partido `SCHEDULED | LIVE | FINISHED | POSTPONED | CANCELLED`,
+  `eventType` `GOAL | PENALTY | OWN_GOAL | YELLOW_CARD | RED_CARD | SUBSTITUTION | ASSIST`, `stageType`
+  `ROUND_ROBIN | GROUP | KNOCKOUT`, `competitionType` `LEAGUE | CUP | HYBRID`, roles arbitrales
+  `MAIN | ASSISTANT_1 | ASSISTANT_2 | FOURTH_OFFICIAL | VAR | AVAR`.
+
+---
+
+## 7. Qué sigue en mock y por qué
+
+> En local, sin `.env.local` (`VITE_API_URL`), el cliente llama a `localhost:3000` y **todo** cae a la demo.
+
+Páginas públicas que ya son API-first con contenido de demostración solo como respaldo: jugador, directorio de
+jugadores, clubes (directorio + ficha), entrenador, valor de mercado, selección, ligas y copas, estadísticas,
+árbitros y portada (cifras y competiciones). `CountryPage` y los países destacados de la portada siguen en demo
+porque `countries` falla en el servidor.
+
+Todo lo que sigue siendo de demostración depende de algo que la API no ofrece todavía, y **se sigue mostrando
+con datos de ejemplo** hasta que el backend lo tenga. Si una ficha con datos reales necesita un dato que la API no
+tiene, ese dato va en una tarjeta aparte con el badge `demo.badge` ("Datos de ejemplo"); nunca se mezcla con
+los campos reales. La lista completa de
+peticiones está en [`reports/FAS-peticiones-backend-2026-09-28.pdf`](reports/FAS-peticiones-backend-2026-09-28.pdf).
+
+| Vista / función | Falta en la API |
+|---|---|
+| Noticias, FAS TV, multimedia y moderación | Entidades de noticias y medios |
+| Transferencias; tendencia del valor de mercado | Entidad de transferencias; histórico de `marketValue` |
+| Jugadores en el extranjero (`/abroad`) | Relación jugador ↔ liga extranjera |
+| Club: estadio, fundación, presidente, web, equipaciones | Campos en `TeamType` (los partidos tampoco traen `stadiumId`) |
+| `CountryPage` y países destacados de la portada | `countries` falla en el servidor (`dataloader_1.default is not a constructor`) |
+| Mensajes, ofertas, favoritos, notificaciones | Mensajería; GraphQL Subscriptions (tiempo real) |
+| Agentes, academias (directorio y ficha de academias en `src/features/academies/data/academies.js`; dashboards) | Entidades de agente y academia |
+| Fichajes, analítica, historial de partidos y facturación de los dashboards de club, entrenador y jugador | Transferencias, facturas y partidos por equipo/jugador |
+| Recálculo de estadísticas | Mutation de recálculo |
+| Búsqueda de países, árbitros, agentes y noticias | `search` solo indexa jugadores, equipos y entrenadores |
+| Estado de la cuenta (activa/suspendida) y del MFA | `users` y el perfil no devuelven esos campos |
+| Secciones "Leagues" y "Clubs" del admin | Siguen en Redux porque los dashboards de club y entrenador aún las leen; duplican a Competiciones y Equipos |
+
+---
+
+## 8. Tests y validación
+
+```bash
+pnpm test                 # 139 archivos · 504 tests (unit)
+pnpm lint
+pnpm build
+pnpm validate:graphql     # 200/200 documentos válidos contra el schema real
+```
+
+- Tests de API: mockean `graphqlRequest` y comprueban variables, `auth` y la forma `{ input: { id, … } }`.
+- Tests de páginas/paneles: `mockGraphqlByOperation` responde por nombre de operación; cada página cubre el
+  fallback mock y el camino con datos de la API.
+- Configuración de Vitest: `asyncUtilTimeout` 3 s (`vitest.setup.js`) y `testTimeout` 15 s en el proyecto `unit`
+  (`vite.config.js`); con la suite en paralelo algunos tests superaban los límites por defecto.
+- Estado de los datos en dev (3/10/2026): 1 temporada, 3 competiciones (NPFL, AFCON 2026, Copa FA de Nigeria),
+  66 partidos terminados, 379 eventos, 93 jugadores, 24 equipos (4 selecciones), 8 árbitros, 1 entrenador.
+- Verificación visual: con `pnpm dev` y `.env.local` apuntando a dev, las páginas de §2 muestran solo datos reales.
+
+---
+
+## 9. Cómo añadir una integración nueva
+
+1. Comprobar la firma real de la operación (introspección o `pnpm validate:graphql` tras escribirla).
+2. Añadir el documento y la función en `api/<feature>Api.js` (lecturas sin `auth`, mutations con `auth: true`,
+   `*Update` con el `id` dentro de `input`, fechas con `normalizeDates`).
+3. Añadir el hook en `hooks/use<Feature>.js` con su clave de caché e invalidaciones.
+4. UI: panel con `CrudPanel` para el admin (registrar sección en `AdminDashboard` + `dashboardNav` + i18n) y/o
+   página pública API-first con fallback.
+5. Tests: API (`*.test.js`) y página/panel con `mockGraphqlByOperation`.
+6. `pnpm test && pnpm lint && pnpm validate:graphql`.

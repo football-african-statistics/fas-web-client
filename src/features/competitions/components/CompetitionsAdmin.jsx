@@ -1,0 +1,103 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import CrudPanel from "../../locations/components/CrudPanel";
+import {
+  useCompetitions,
+  useCreateCompetition,
+  useUpdateCompetition,
+  useDeleteCompetition,
+  useSeasons,
+} from "../hooks/useCompetitions";
+import { useFederations } from "../../governance/hooks/useGovernance";
+import { useCountries } from "../../countries/hooks/useCountries";
+
+const GEO = "platform:configure";
+const LIMIT = 15;
+
+/** Tipos de competición admitidos por el backend (CompetitionType.competitionType). */
+const COMPETITION_TYPES = [
+  { value: "LEAGUE", label: "League" },
+  { value: "CUP", label: "Cup" },
+  { value: "HYBRID", label: "Hybrid (groups + knockout)" },
+];
+
+/**
+ * Panel admin de competiciones (CRUD real contra la API). Los selectores de
+ * temporada, federación y país se alimentan de la API. Sin país la competición
+ * es internacional (p. ej. AFCON, CAF Champions League).
+ */
+const CompetitionsAdmin = () => {
+  const { t } = useTranslation();
+  const [page, setPage] = useState(1);
+  const competitions = useCompetitions({ page, limit: LIMIT });
+  const seasons = useSeasons({ page: 1, limit: 100 });
+  const federations = useFederations({ page: 1, limit: 300 });
+  const countries = useCountries({ page: 1, limit: 300 });
+  const create = useCreateCompetition();
+  const update = useUpdateCompetition();
+  const remove = useDeleteCompetition();
+
+  const seasonOptions = (seasons.data?.items ?? []).map((s) => ({ value: s.id, label: s.name }));
+  const federationOptions = (federations.data?.items ?? []).map((f) => ({ value: f.id, label: f.name }));
+  const countryOptions = (countries.data?.items ?? []).map((c) => ({ value: c.isoCode, label: `${c.name} (${c.isoCode})` }));
+  const seasonName = (id) => seasons.data?.items?.find((s) => s.id === id)?.name ?? "—";
+
+  return (
+    <CrudPanel
+      id="competitions"
+      title={t("sections.competitions")}
+      icon="🏆"
+      permission={GEO}
+      createLabel={t("actions.addCompetition", "Add competition")}
+      empty="No competitions yet — add one above."
+      rows={competitions.data?.items ?? []}
+      loading={competitions.isLoading}
+      loadError={competitions.isError ? competitions.error?.message : undefined}
+      page={page}
+      totalPages={competitions.data?.meta?.totalPages ?? 1}
+      onPageChange={setPage}
+      busy={create.isPending || update.isPending || remove.isPending}
+      fields={[
+        { name: "name", label: "Competition", required: true, placeholder: "e.g. Botola Pro" },
+        { name: "code", label: "Code", required: true, placeholder: "e.g. AFCON-2025 · MAR-BOTOLA" },
+        { name: "seasonId", label: "Season", type: "select", required: true, options: seasonOptions, placeholder: "Select a season" },
+        { name: "competitionType", label: "Type", type: "select", required: true, options: COMPETITION_TYPES, placeholder: "Select a type" },
+        { name: "divisionLevel", label: "Division", type: "number", placeholder: "1 = top division" },
+        { name: "countryCode", label: "Country", type: "select", options: countryOptions, placeholder: "International (no country)" },
+        { name: "federationId", label: "Federation", type: "select", options: federationOptions, placeholder: "Select a federation" },
+        { name: "gender", label: "Gender", type: "select", placeholder: "Select gender", options: [
+          { value: "MASCULINE", label: "Masculine" },
+          { value: "FEMININE", label: "Feminine" },
+        ] },
+        { name: "isActive", label: "Active", type: "boolean", placeholder: "Is it active?" },
+        { name: "logoUrl", label: "Logo URL", placeholder: "https://…" },
+      ]}
+      columns={[
+        { key: "name", label: "Competition" },
+        { key: "code", label: "Code" },
+        { key: "season", label: "Season", render: (r) => seasonName(r.seasonId) },
+        { key: "competitionType", label: "Type", align: "center" },
+        { key: "divisionLevel", label: "Div.", align: "center" },
+        { key: "countryCode", label: "Country", align: "center", render: (r) => r.countryCode ?? "Intl." },
+        { key: "isActive", label: "Active", align: "center", render: (r) => (r.isActive ? "✓" : "—") },
+      ]}
+      toFormValues={(row) => ({
+        name: row.name,
+        code: row.code,
+        seasonId: row.seasonId ?? "",
+        competitionType: row.competitionType ?? "",
+        divisionLevel: row.divisionLevel ?? "",
+        countryCode: row.countryCode ?? "",
+        federationId: row.federationId ?? "",
+        gender: row.gender ?? "",
+        isActive: row.isActive ?? false,
+        logoUrl: row.logoUrl ?? "",
+      })}
+      onCreate={(values) => create.mutateAsync(values)}
+      onUpdate={(id, values) => update.mutateAsync({ id, input: values })}
+      onDelete={(id) => remove.mutateAsync(id)}
+    />
+  );
+};
+
+export default CompetitionsAdmin;

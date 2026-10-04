@@ -16,7 +16,7 @@ const CountrySearch = () => {
 
   return (
     <div className="relative w-full">
-      <div className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30 pointer-events-none">
+      <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: "var(--text3)" }}>
         <svg
           className="w-4 h-4"
           fill="none"
@@ -36,7 +36,7 @@ const CountrySearch = () => {
         placeholder={t("home.searchCountry")}
         value={localSearch}
         onChange={handleSearch}
-        className="w-full pl-9 pr-4 py-1.5 bg-[#0C1625] border border-white/5 rounded-lg text-xs text-white placeholder-white/25 focus:outline-none focus:border-[#00D46A]/40 focus:ring-1 focus:ring-[#00D46A]/20 transition-all duration-200"
+        className="country-search-input w-full pl-9 pr-4 py-1.5 rounded-lg text-xs focus:outline-none focus:border-[#00D46A]/40 focus:ring-1 focus:ring-[#00D46A]/20 transition-all duration-200"
       />
     </div>
   );

@@ -17,10 +17,12 @@ const CONFEDERATION_FIELDS = `
   createdAt
 `;
 
+/* NOTE: `countryCode` se omite temporalmente. Las federaciones sembradas lo
+   tienen en null, pero el schema lo declara String! (non-nullable), lo que hace
+   fallar toda la query. Reponer cuando el backend lo haga nullable o rellene los datos. */
 const FEDERATION_FIELDS = `
   id
   name
-  countryCode
   confederation { id name acronym }
   createdAt
 `;
@@ -60,8 +62,8 @@ const CONFEDERATION_CREATE = `
 `;
 
 const CONFEDERATION_UPDATE = `
-  mutation ConfederationUpdate($id: ID!, $input: UpdateConfederationInput!) {
-    confederationUpdate(id: $id, input: $input) { ${CONFEDERATION_FIELDS} }
+  mutation ConfederationUpdate($input: UpdateConfederationInput!) {
+    confederationUpdate(input: $input) { ${CONFEDERATION_FIELDS} }
   }
 `;
 
@@ -89,11 +91,11 @@ export async function createConfederation(input) {
   return data.confederationCreate;
 }
 
-/** Actualiza una confederación. @param {{name?, acronym?}} input (id va aparte y también en input) */
+/** Actualiza una confederación. @param {{name?, acronym?}} input (el id va dentro de input) */
 export async function updateConfederation(id, input) {
   const data = await graphqlRequest(
     CONFEDERATION_UPDATE,
-    { id, input: { id, ...input } },
+    { input: { id, ...input } },
     { auth: true },
   );
   return data.confederationUpdate;
@@ -129,8 +131,8 @@ const FEDERATION_CREATE = `
 `;
 
 const FEDERATION_UPDATE = `
-  mutation FederationUpdate($id: ID!, $input: UpdateFederationInput!) {
-    federationUpdate(id: $id, input: $input) { ${FEDERATION_FIELDS} }
+  mutation FederationUpdate($input: UpdateFederationInput!) {
+    federationUpdate(input: $input) { ${FEDERATION_FIELDS} }
   }
 `;
 
@@ -165,14 +167,14 @@ export async function createFederation(input) {
 }
 
 /**
- * Actualiza una federación (campos opcionales; el id va aparte y también dentro
+ * Actualiza una federación (campos opcionales; el id va dentro
  * de input, como exige UpdateFederationInput).
  * @param {{name?: string, code?: string, confederationId?: string, associationId?: string, countryId?: string}} input
  */
 export async function updateFederation(id, input) {
   const data = await graphqlRequest(
     FEDERATION_UPDATE,
-    { id, input: { id, ...input } },
+    { input: { id, ...input } },
     { auth: true },
   );
   return data.federationUpdate;
@@ -208,8 +210,8 @@ const ASSOCIATION_CREATE = `
 `;
 
 const ASSOCIATION_UPDATE = `
-  mutation AssociationUpdate($id: ID!, $input: UpdateAssociationInput!) {
-    associationUpdate(id: $id, input: $input) { ${ASSOCIATION_FIELDS} }
+  mutation AssociationUpdate($input: UpdateAssociationInput!) {
+    associationUpdate(input: $input) { ${ASSOCIATION_FIELDS} }
   }
 `;
 
@@ -241,7 +243,7 @@ export async function createAssociation(input) {
 export async function updateAssociation(id, input) {
   const data = await graphqlRequest(
     ASSOCIATION_UPDATE,
-    { id, input: { id, ...input } },
+    { input: { id, ...input } },
     { auth: true },
   );
   return data.associationUpdate;

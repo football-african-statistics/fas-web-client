@@ -71,9 +71,9 @@ const FORGOT_PASSWORD_CONFIRM = `
 
 /* ─────────────── Query ─────────────── */
 
-const PERMISSIONS = `
-  query Permissions($role: String!) {
-    permissions(role: $role)
+const ROLE_PERMISSIONS = `
+  query RolePermissions($roleCode: String) {
+    rolePermissions(roleCode: $roleCode)
   }
 `;
 
@@ -140,8 +140,181 @@ export async function forgotPasswordConfirm(input) {
   return data.forgotPasswordConfirm;
 }
 
-/** Permisos asociados a un rol (SUPER_ADMIN | ADMIN | EDITOR | VIEWER). */
+/**
+ * Códigos de permiso de un rol (p. ej. COACH → ["teams:read", …]).
+ * Usa `rolePermissions(roleCode)`: `permissions` no admite filtro por rol.
+ */
 export async function fetchPermissions(role, { signal } = {}) {
-  const data = await graphqlRequest(PERMISSIONS, { role }, { auth: true, signal });
+  const data = await graphqlRequest(ROLE_PERMISSIONS, { roleCode: role }, { signal });
+  return data.rolePermissions;
+}
+
+/* ─────────────── Roles y cuentas (administración) ─────────────── */
+
+const ROLES_QUERY = `
+  query Roles {
+    roles { id code name description isActive }
+  }
+`;
+
+const PERMISSION_CATALOG_QUERY = `
+  query PermissionCatalog {
+    permissions { id code module description }
+  }
+`;
+
+const USER_EXISTS_QUERY = `
+  query UserExistsByEmail($email: String!) {
+    userExistsByEmail(email: $email)
+  }
+`;
+
+const ASSIGN_ROLE = `
+  mutation AssignRoleByEmail(
+    $email: String!
+    $roleCode: String!
+    $firstName: String
+    $lastName: String
+    $phone: String
+    $city: String
+    $country: String
+  ) {
+    assignRoleByEmail(
+      email: $email
+      roleCode: $roleCode
+      firstName: $firstName
+      lastName: $lastName
+      phone: $phone
+      city: $city
+      country: $country
+    )
+  }
+`;
+
+const REMOVE_ROLE = `
+  mutation RemoveRoleByEmail($email: String!, $roleCode: String!) {
+    removeRoleByEmail(email: $email, roleCode: $roleCode)
+  }
+`;
+
+/** Roles de la plataforma (SUPER_ADMIN, CLUB_ADMIN, COACH, REFEREE, PREMIUM, PUBLIC…). */
+export async function fetchRoles({ signal } = {}) {
+  const data = await graphqlRequest(ROLES_QUERY, {}, { signal });
+  return data.roles;
+}
+
+/** Catálogo completo de permisos, con su módulo. */
+export async function fetchPermissionCatalog({ signal } = {}) {
+  const data = await graphqlRequest(PERMISSION_CATALOG_QUERY, {}, { signal });
   return data.permissions;
+}
+
+/** ¿Existe ya una cuenta con este email? (útil antes del registro). */
+export async function userExistsByEmail(email, { signal } = {}) {
+  const data = await graphqlRequest(USER_EXISTS_QUERY, { email }, { signal });
+  return data.userExistsByEmail;
+}
+
+/**
+ * Asigna un rol a una cuenta por email (SUPER_ADMIN). Si la cuenta no existe
+ * el backend la crea con los datos de perfil opcionales.
+ * @param {{email: string, roleCode: string, firstName?: string, lastName?: string, phone?: string, city?: string, country?: string}} input
+ */
+export async function assignRoleByEmail(input) {
+  const data = await graphqlRequest(ASSIGN_ROLE, input, { auth: true });
+  return data.assignRoleByEmail;
+}
+
+/** Quita un rol a una cuenta por email (SUPER_ADMIN). Devuelve Boolean. */
+export async function removeRoleByEmail({ email, roleCode }) {
+  const data = await graphqlRequest(REMOVE_ROLE, { email, roleCode }, { auth: true });
+  return data.removeRoleByEmail;
+}
+
+const USERS_QUERY = `
+  query Users($page: Int, $limit: Int, $role: String, $email: String) {
+    users(page: $page, limit: $limit, role: $role, email: $email) {
+      items { id email roles createdAt updatedAt }
+      total
+      page
+      limit
+    }
+  }
+`;
+
+const USER_SUSPEND = `
+  mutation UserSuspend($email: String!) {
+    userSuspend(email: $email)
+  }
+`;
+
+const USER_REACTIVATE = `
+  mutation UserReactivate($email: String!) {
+    userReactivate(email: $email)
+  }
+`;
+
+/**
+ * Cuentas de la plataforma (SUPER_ADMIN), filtrables por rol o email.
+ * Devuelve { items, total, page, limit } (sin `meta`, a diferencia del resto).
+ */
+export async function fetchUsers({ page = 1, limit = 50, role, email, signal } = {}) {
+  const data = await graphqlRequest(USERS_QUERY, { page, limit, role, email }, { auth: true, signal });
+  return data.users;
+}
+
+/** Suspende una cuenta por email (SUPER_ADMIN). Devuelve Boolean. */
+export async function suspendUser(email) {
+  const data = await graphqlRequest(USER_SUSPEND, { email }, { auth: true });
+  return data.userSuspend;
+}
+
+/** Reactiva una cuenta suspendida (SUPER_ADMIN). Devuelve Boolean. */
+export async function reactivateUser(email) {
+  const data = await graphqlRequest(USER_REACTIVATE, { email }, { auth: true });
+  return data.userReactivate;
+}
+
+/* ─────────────── Cuenta propia (perfil, contraseña, MFA) ─────────────── */
+
+const MY_PROFILE_UPDATE = `
+  mutation MyProfileUpdate($input: UpdateProfileInput!) {
+    myProfileUpdate(input: $input)
+  }
+`;
+
+const PASSWORD_CHANGE = `
+  mutation PasswordChange($input: ChangePasswordInput!) {
+    passwordChange(input: $input)
+  }
+`;
+
+const MFA_DISABLE = `
+  mutation MfaDisable($input: SetupMfaInput!) {
+    mfaDisable(input: $input)
+  }
+`;
+
+/**
+ * Actualiza el perfil del usuario logueado. Devuelve Boolean.
+ * @param {{accessToken: string, firstName?: string, lastName?: string, phone?: string}} input
+ */
+export async function updateMyProfile(input) {
+  const data = await graphqlRequest(MY_PROFILE_UPDATE, { input }, { auth: true });
+  return data.myProfileUpdate;
+}
+
+/**
+ * Cambia la contraseña del usuario logueado. Devuelve Boolean.
+ * @param {{accessToken: string, previousPassword: string, newPassword: string}} input
+ */
+export async function changePassword(input) {
+  const data = await graphqlRequest(PASSWORD_CHANGE, { input }, { auth: true });
+  return data.passwordChange;
+}
+
+/** Desactiva el MFA del usuario logueado. @param {{accessToken}} input */
+export async function disableMfa(input) {
+  const data = await graphqlRequest(MFA_DISABLE, { input }, { auth: true });
+  return data.mfaDisable;
 }

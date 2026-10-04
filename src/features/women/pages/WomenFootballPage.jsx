@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
 import { Card, CardHead } from "../../../components/atoms/Card";
@@ -19,6 +20,7 @@ const SCORERS = [
 
 const WomenFootballPage = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const apiTeams = useTeams({ page: 1, limit: 300 });
   const womenTeams = (apiTeams.data?.items ?? []).filter((tm) => isWomenGender(tm.teamGender));
   const usingApi = womenTeams.length > 0;
@@ -26,7 +28,7 @@ const WomenFootballPage = () => {
   return (
     <div>
       <PageHero
-        style={{ background: "linear-gradient(135deg,#12021a 0%,#1c0428 100%)" }}
+        style={{ background: "var(--bg2)" }}
         eyebrow={t("women.eyebrow", "Women's Football")}
         title="⚽ Women's Football"
         subtitle={t("women.sub", "Leagues, clubs and players across African women's football.")}
@@ -42,7 +44,7 @@ const WomenFootballPage = () => {
                   <thead><tr><th>Team</th><th className="c">National</th></tr></thead>
                   <tbody>
                     {womenTeams.map((tm) => (
-                      <tr key={tm.id}><td style={{ fontWeight: 700 }}>{tm.name}</td><td className="c">{tm.isNationalTeam ? "✓" : "—"}</td></tr>
+                      <tr key={tm.id} style={{ cursor: "pointer" }} onClick={() => navigate(tm.isNationalTeam ? `/national-squad/${tm.id}` : `/club?team=${tm.id}`)}><td style={{ fontWeight: 700 }}>{tm.name}</td><td className="c">{tm.isNationalTeam ? "✓" : "—"}</td></tr>
                     ))}
                   </tbody>
                 </table>

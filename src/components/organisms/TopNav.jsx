@@ -5,6 +5,7 @@ import ImageLogo from "../../assets/logo-fas-two.png";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { homeForRole } from "../../features/auth/config/roles";
 import LanguageSwitcher from "../atoms/LanguageSwitcher";
+import ThemeSwitcher from "../atoms/ThemeSwitcher";
 import NotificationBell from "../../features/realtime/components/NotificationBell";
 
 /** Chevron used in nav links with dropdowns. */
@@ -226,6 +227,7 @@ const TopNav = () => {
             />
           </form>
           <NotificationBell />
+          <ThemeSwitcher />
           <LanguageSwitcher />
           {isAuthenticated ? (
             <Link to={homeForRole(user.role)} className="btn-sub" style={{ textDecoration: "none" }}>

@@ -6,8 +6,10 @@ import CountryPage from "../features/country/pages/CountryPage";
 import LeaguePage from "../features/league/pages/LeaguePage";
 import ClubPage from "../features/club/pages/ClubPage";
 import PlayerPage from "../features/player/pages/PlayerPage";
+import PlayersListPage from "../features/player/pages/PlayersListPage";
 import CoachPage from "../features/coach/pages/CoachPage";
 import AcademiesPage from "../features/academies/pages/AcademiesPage";
+import AcademyDetailPage from "../features/academies/pages/AcademyDetailPage";
 
 import InternationalCompetitionsPage from "../features/competitions/pages/InternationalCompetitionsPage";
 import AfconPage from "../features/competitions/pages/AfconPage";
@@ -34,7 +36,12 @@ import NationalSquadPage from "../features/nationalSquad/pages/NationalSquadPage
 import FasTvPage from "../features/fastv/pages/FasTvPage";
 import MatchesPage from "../features/matches/pages/MatchesPage";
 import MatchDetailPage from "../features/matches/pages/MatchDetailPage";
+import MatchEventDetailPage from "../features/matches/pages/MatchEventDetailPage";
+import CoachHistoryDetailPage from "../features/coaching/pages/CoachHistoryDetailPage";
+import AttributeScoreDetailPage from "../features/coaching/pages/AttributeScoreDetailPage";
+import TacticalAttributeDetailPage from "../features/coaching/pages/TacticalAttributeDetailPage";
 import RefereesDirectoryPage from "../features/directories/pages/RefereesDirectoryPage";
+import RefereeDetailPage from "../features/directories/pages/RefereeDetailPage";
 import AgentsDirectoryPage from "../features/directories/pages/AgentsDirectoryPage";
 import WomenFootballPage from "../features/women/pages/WomenFootballPage";
 import ComparePage from "../features/compare/pages/ComparePage";
@@ -65,6 +72,7 @@ import AcademyDashboard from "../features/dashboard/pages/AcademyDashboard";
 import AgentDashboard from "../features/dashboard/pages/AgentDashboard";
 
 import AdminDashboard from "../features/admin/pages/AdminDashboard";
+import IngestPage from "../features/ingest/pages/IngestPage";
 
 const Shell = () => (
   <Layout>
@@ -81,10 +89,16 @@ const AppRoutes = () => (
       <Route path="/country" element={<CountryPage />} />
       <Route path="/country/:slug" element={<CountryPage />} />
       <Route path="/league" element={<LeaguePage />} />
+      <Route path="/league/:competitionId" element={<LeaguePage />} />
       <Route path="/club" element={<ClubPage />} />
-      <Route path="/player" element={<PlayerPage />} />
+      <Route path="/player" element={<PlayersListPage />} />
+      <Route path="/player/:id" element={<PlayerPage />} />
       <Route path="/coach" element={<CoachPage />} />
+      <Route path="/coach-history/:id" element={<CoachHistoryDetailPage />} />
+      <Route path="/coach-scores/:id" element={<AttributeScoreDetailPage />} />
+      <Route path="/tactical-attributes/:id" element={<TacticalAttributeDetailPage />} />
       <Route path="/academies" element={<AcademiesPage />} />
+      <Route path="/academies/:id" element={<AcademyDetailPage />} />
 
       <Route path="/international" element={<InternationalCompetitionsPage />} />
       <Route path="/international/afcon" element={<AfconPage />} />
@@ -108,12 +122,15 @@ const AppRoutes = () => (
       <Route path="/market-value" element={<MarketValuePage />} />
       <Route path="/news" element={<NewsPage />} />
       <Route path="/national-squad" element={<NationalSquadPage />} />
+      <Route path="/national-squad/:teamId" element={<NationalSquadPage />} />
       <Route path="/fas-tv" element={<FasTvPage />} />
 
       {/* Match center + directorios públicos + herramientas */}
       <Route path="/matches" element={<MatchesPage />} />
       <Route path="/match/:id" element={<MatchDetailPage />} />
+      <Route path="/match-event/:id" element={<MatchEventDetailPage />} />
       <Route path="/referees" element={<RefereesDirectoryPage />} />
+      <Route path="/referees/:id" element={<RefereeDetailPage />} />
       <Route path="/agents" element={<AgentsDirectoryPage />} />
       <Route path="/women" element={<WomenFootballPage />} />
       <Route path="/compare" element={<ComparePage />} />
@@ -164,6 +181,7 @@ const AppRoutes = () => (
       }
     >
       <Route index element={<AdminDashboard />} />
+      <Route path="ingest" element={<IngestPage />} />
     </Route>
   </Routes>
 );
