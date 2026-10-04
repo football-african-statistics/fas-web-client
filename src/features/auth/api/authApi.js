@@ -230,3 +230,91 @@ export async function removeRoleByEmail({ email, roleCode }) {
   const data = await graphqlRequest(REMOVE_ROLE, { email, roleCode }, { auth: true });
   return data.removeRoleByEmail;
 }
+
+const USERS_QUERY = `
+  query Users($page: Int, $limit: Int, $role: String, $email: String) {
+    users(page: $page, limit: $limit, role: $role, email: $email) {
+      items { id email roles createdAt updatedAt }
+      total
+      page
+      limit
+    }
+  }
+`;
+
+const USER_SUSPEND = `
+  mutation UserSuspend($email: String!) {
+    userSuspend(email: $email)
+  }
+`;
+
+const USER_REACTIVATE = `
+  mutation UserReactivate($email: String!) {
+    userReactivate(email: $email)
+  }
+`;
+
+/**
+ * Cuentas de la plataforma (SUPER_ADMIN), filtrables por rol o email.
+ * Devuelve { items, total, page, limit } (sin `meta`, a diferencia del resto).
+ */
+export async function fetchUsers({ page = 1, limit = 50, role, email, signal } = {}) {
+  const data = await graphqlRequest(USERS_QUERY, { page, limit, role, email }, { auth: true, signal });
+  return data.users;
+}
+
+/** Suspende una cuenta por email (SUPER_ADMIN). Devuelve Boolean. */
+export async function suspendUser(email) {
+  const data = await graphqlRequest(USER_SUSPEND, { email }, { auth: true });
+  return data.userSuspend;
+}
+
+/** Reactiva una cuenta suspendida (SUPER_ADMIN). Devuelve Boolean. */
+export async function reactivateUser(email) {
+  const data = await graphqlRequest(USER_REACTIVATE, { email }, { auth: true });
+  return data.userReactivate;
+}
+
+/* ─────────────── Cuenta propia (perfil, contraseña, MFA) ─────────────── */
+
+const MY_PROFILE_UPDATE = `
+  mutation MyProfileUpdate($input: UpdateProfileInput!) {
+    myProfileUpdate(input: $input)
+  }
+`;
+
+const PASSWORD_CHANGE = `
+  mutation PasswordChange($input: ChangePasswordInput!) {
+    passwordChange(input: $input)
+  }
+`;
+
+const MFA_DISABLE = `
+  mutation MfaDisable($input: SetupMfaInput!) {
+    mfaDisable(input: $input)
+  }
+`;
+
+/**
+ * Actualiza el perfil del usuario logueado. Devuelve Boolean.
+ * @param {{accessToken: string, firstName?: string, lastName?: string, phone?: string}} input
+ */
+export async function updateMyProfile(input) {
+  const data = await graphqlRequest(MY_PROFILE_UPDATE, { input }, { auth: true });
+  return data.myProfileUpdate;
+}
+
+/**
+ * Cambia la contraseña del usuario logueado. Devuelve Boolean.
+ * @param {{accessToken: string, previousPassword: string, newPassword: string}} input
+ */
+export async function changePassword(input) {
+  const data = await graphqlRequest(PASSWORD_CHANGE, { input }, { auth: true });
+  return data.passwordChange;
+}
+
+/** Desactiva el MFA del usuario logueado. @param {{accessToken}} input */
+export async function disableMfa(input) {
+  const data = await graphqlRequest(MFA_DISABLE, { input }, { auth: true });
+  return data.mfaDisable;
+}

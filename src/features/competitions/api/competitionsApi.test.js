@@ -20,6 +20,9 @@ import {
   generateCupBracket,
   generateHybridGroups,
   generateHybridKnockout,
+  fetchTopAssists,
+  fetchTeamForm,
+  searchCompetitions,
 } from "./competitionsApi";
 
 describe("competitionsApi", () => {
@@ -138,5 +141,36 @@ describe("competitionsApi", () => {
     graphqlRequest.mockResolvedValueOnce({ hybridKnockoutGenerate: { knockoutStageId: "ko" } });
     await expect(generateHybridKnockout("c1")).resolves.toEqual({ knockoutStageId: "ko" });
     expect(graphqlRequest.mock.calls[3][1]).toEqual({ competitionId: "c1" });
+  });
+});
+
+describe("competitionsApi — asistencias, racha y búsqueda", () => {
+  beforeEach(() => graphqlRequest.mockReset());
+
+  it("fetchTopAssists is public and forwards the limit", async () => {
+    graphqlRequest.mockResolvedValueOnce({ topAssists: "ok" });
+    await expect(fetchTopAssists("s1", { limit: 5 })).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("topAssists");
+    expect(vars).toEqual({ stageId: "s1", limit: 5 });
+    expect(Boolean(opts?.auth)).toBe(false);
+  });
+
+  it("fetchTeamForm defaults to the last 5 matches", async () => {
+    graphqlRequest.mockResolvedValueOnce({ teamForm: "ok" });
+    await expect(fetchTeamForm("s1", "t1")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("teamForm");
+    expect(vars).toEqual({ stageId: "s1", teamId: "t1", last: 5 });
+    expect(Boolean(opts?.auth)).toBe(false);
+  });
+
+  it("searchCompetitions forwards query and limit", async () => {
+    graphqlRequest.mockResolvedValueOnce({ competitionsSearch: "ok" });
+    await expect(searchCompetitions("nig")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("competitionsSearch");
+    expect(vars).toEqual({ query: "nig", limit: 10 });
+    expect(Boolean(opts?.auth)).toBe(false);
   });
 });

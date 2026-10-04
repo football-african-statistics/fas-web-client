@@ -20,6 +20,10 @@ import {
   fetchRefereeEvaluationSummary,
   fetchRefereeMatchHistory,
   createRefereeEvaluation,
+  fetchMyReferee,
+  linkRefereeUser,
+  updateRefereeEvaluation,
+  deleteRefereeEvaluation,
 } from "../api/officialsApi";
 
 /** Claves de cache de react-query para árbitros. */
@@ -147,5 +151,49 @@ export function useCreateRefereeEvaluation() {
       qc.invalidateQueries({ queryKey: officialKeys.evaluations(input.refereeId) });
       qc.invalidateQueries({ queryKey: officialKeys.summary(input.refereeId) });
     },
+  });
+}
+
+/* Una evaluación cambia la lista y las medias del árbitro. */
+const invalidateEvaluations = (qc, refereeId) => {
+  qc.invalidateQueries({ queryKey: officialKeys.evaluations(refereeId) });
+  qc.invalidateQueries({ queryKey: officialKeys.summary(refereeId) });
+};
+
+/** Editar evaluación: recibe { id, refereeId, input } (refereeId para invalidar). */
+export function useUpdateRefereeEvaluation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }) => updateRefereeEvaluation(id, input),
+    onSuccess: (_, { refereeId }) => invalidateEvaluations(qc, refereeId),
+  });
+}
+
+/** Borrar evaluación: recibe { id, refereeId } (refereeId para invalidar). */
+export function useDeleteRefereeEvaluation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }) => deleteRefereeEvaluation(id),
+    onSuccess: (_, { refereeId }) => invalidateEvaluations(qc, refereeId),
+  });
+}
+
+/* ─────────────── Vínculo cuenta ↔ árbitro ─────────────── */
+
+/** Ficha de árbitro de la cuenta logueada. Solo con sesión de la API (`enabled`). */
+export function useMyReferee({ enabled = true } = {}) {
+  return useQuery({
+    queryKey: ["referees", "mine"],
+    queryFn: ({ signal }) => fetchMyReferee({ signal }),
+    enabled,
+  });
+}
+
+/** Vincular/desvincular cuenta: recibe { refereeId, userId } (userId null desvincula). */
+export function useLinkRefereeUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ refereeId, userId }) => linkRefereeUser(refereeId, userId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["referees"] }),
   });
 }

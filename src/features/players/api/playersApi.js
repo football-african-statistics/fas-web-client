@@ -10,14 +10,13 @@ import { toDateTime } from "../../../lib/dateTime";
 
 /* ─────────────── Fragmentos de campos ─────────────── */
 
-/* NOTE: `dateOfBirth` se omite temporalmente. Algunos registros en la DB tienen
-   la fecha guardada como "YYYY-MM-DD" (sin hora), que el scalar DateTime del
-   backend no puede serializar y hace fallar toda la query. Reponer este campo
-   cuando el backend migre esos registros a ISO-8601 completo. */
+/* `dateOfBirth` es DateOnly ("YYYY-MM-DD") desde el 3/10/2026; antes era un
+   DateTime que fallaba con los registros sin hora y por eso no se pedía. */
 const PLAYER_FIELDS = `
   id
   firstName
   lastName
+  dateOfBirth
   nationality
   position
   shirtNumber
@@ -27,7 +26,19 @@ const PLAYER_FIELDS = `
   isActive
   dataTier
   teamId
+  userId
+  marketValue
+  isCaptain
+  imageUrl
   createdAt
+`;
+
+/* Solo en la ficha individual: caps internacionales, títulos y atributos. */
+const PLAYER_DETAIL_FIELDS = `
+  ${PLAYER_FIELDS}
+  internationalCaps { id date teamId opponentTeamId competition }
+  achievements { id title year teamId }
+  attributeScores { id attributeId code displayName category scoreValue }
 `;
 
 const META_FIELDS = `total page limit totalPages hasNextPage hasPreviousPage`;
@@ -43,7 +54,7 @@ const PLAYERS_QUERY = `
 
 const PLAYER_QUERY = `
   query Player($id: ID!) {
-    player(id: $id) { ${PLAYER_FIELDS} }
+    player(id: $id) { ${PLAYER_DETAIL_FIELDS} }
   }
 `;
 
@@ -115,4 +126,30 @@ export async function updatePlayer(id, input) {
 export async function deletePlayer(id) {
   const data = await graphqlRequest(PLAYER_DELETE, { id }, { auth: true });
   return data.playerDelete;
+}
+
+/* ─────────────── Vínculo cuenta ↔ jugador ─────────────── */
+
+const MY_PLAYER_QUERY = `
+  query MyPlayer {
+    myPlayer { ${PLAYER_FIELDS} }
+  }
+`;
+
+const PLAYER_LINK_USER = `
+  mutation PlayerLinkUser($playerId: ID!, $userId: String) {
+    playerLinkUser(playerId: $playerId, userId: $userId) { ${PLAYER_FIELDS} }
+  }
+`;
+
+/** Ficha de jugador vinculada a la cuenta logueada (null si no hay). Requiere auth. */
+export async function fetchMyPlayer({ signal } = {}) {
+  const data = await graphqlRequest(MY_PLAYER_QUERY, {}, { auth: true, signal });
+  return data.myPlayer;
+}
+
+/** Vincula un jugador a una cuenta (SUPER_ADMIN). `userId` null desvincula. */
+export async function linkPlayerUser(playerId, userId) {
+  const data = await graphqlRequest(PLAYER_LINK_USER, { playerId, userId: userId ?? null }, { auth: true });
+  return data.playerLinkUser;
 }

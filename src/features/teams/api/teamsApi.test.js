@@ -13,6 +13,8 @@ import {
   fetchFeaturedTeams,
   createFeaturedTeam,
   updateFeaturedTeam,
+  fetchMyTeams,
+  linkTeamUser,
 } from "./teamsApi";
 
 describe("teamsApi", () => {
@@ -67,5 +69,36 @@ describe("teamsApi", () => {
     await updateFeaturedTeam("ft1", { isActive: false });
     const [, vars] = graphqlRequest.mock.calls[0];
     expect(vars).toEqual({ input: { id: "ft1", isActive: false } });
+  });
+});
+
+describe("teamsApi — vínculo cuenta", () => {
+  beforeEach(() => graphqlRequest.mockReset());
+
+  it("fetchMyTeams requires auth", async () => {
+    graphqlRequest.mockResolvedValueOnce({ myTeams: "ok" });
+    await expect(fetchMyTeams()).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("myTeams");
+    expect(vars).toEqual({});
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("linkTeamUser sends teamId + userId", async () => {
+    graphqlRequest.mockResolvedValueOnce({ teamLinkUser: "ok" });
+    await expect(linkTeamUser("t1", "u1")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("teamLinkUser");
+    expect(vars).toEqual({ teamId: "t1", userId: "u1" });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("linkTeamUser with no user unlinks (null)", async () => {
+    graphqlRequest.mockResolvedValueOnce({ teamLinkUser: "ok" });
+    await expect(linkTeamUser("t1")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("teamLinkUser");
+    expect(vars).toEqual({ teamId: "t1", userId: null });
+    expect(Boolean(opts?.auth)).toBe(true);
   });
 });

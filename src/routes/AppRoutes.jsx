@@ -9,6 +9,7 @@ import PlayerPage from "../features/player/pages/PlayerPage";
 import PlayersListPage from "../features/player/pages/PlayersListPage";
 import CoachPage from "../features/coach/pages/CoachPage";
 import AcademiesPage from "../features/academies/pages/AcademiesPage";
+import AcademyDetailPage from "../features/academies/pages/AcademyDetailPage";
 
 import InternationalCompetitionsPage from "../features/competitions/pages/InternationalCompetitionsPage";
 import AfconPage from "../features/competitions/pages/AfconPage";
@@ -40,6 +41,7 @@ import CoachHistoryDetailPage from "../features/coaching/pages/CoachHistoryDetai
 import AttributeScoreDetailPage from "../features/coaching/pages/AttributeScoreDetailPage";
 import TacticalAttributeDetailPage from "../features/coaching/pages/TacticalAttributeDetailPage";
 import RefereesDirectoryPage from "../features/directories/pages/RefereesDirectoryPage";
+import RefereeDetailPage from "../features/directories/pages/RefereeDetailPage";
 import AgentsDirectoryPage from "../features/directories/pages/AgentsDirectoryPage";
 import WomenFootballPage from "../features/women/pages/WomenFootballPage";
 import ComparePage from "../features/compare/pages/ComparePage";
@@ -96,6 +98,7 @@ const AppRoutes = () => (
       <Route path="/coach-scores/:id" element={<AttributeScoreDetailPage />} />
       <Route path="/tactical-attributes/:id" element={<TacticalAttributeDetailPage />} />
       <Route path="/academies" element={<AcademiesPage />} />
+      <Route path="/academies/:id" element={<AcademyDetailPage />} />
 
       <Route path="/international" element={<InternationalCompetitionsPage />} />
       <Route path="/international/afcon" element={<AfconPage />} />
@@ -127,6 +130,7 @@ const AppRoutes = () => (
       <Route path="/match/:id" element={<MatchDetailPage />} />
       <Route path="/match-event/:id" element={<MatchEventDetailPage />} />
       <Route path="/referees" element={<RefereesDirectoryPage />} />
+      <Route path="/referees/:id" element={<RefereeDetailPage />} />
       <Route path="/agents" element={<AgentsDirectoryPage />} />
       <Route path="/women" element={<WomenFootballPage />} />
       <Route path="/compare" element={<ComparePage />} />

@@ -6,9 +6,8 @@
  * subscriptionCheckout y paymentStatus son públicos (el usuario aún no está
  * logueado al comprar). subscriptionProfileUser requiere auth (idToken).
  *
- * Administración (SUPER_ADMIN): alta de planes y categorías, suscripciones de
- * un usuario, alta manual y reembolso. La API no expone edición ni borrado de
- * planes/categorías.
+ * Administración (SUPER_ADMIN): CRUD de planes y categorías, suscripciones de
+ * un usuario, alta manual y reembolso.
  */
 import { graphqlRequest } from "../../../lib/graphqlClient";
 
@@ -42,7 +41,7 @@ const PLANS_QUERY = `
 const CATEGORIES_QUERY = `
   query SubscriptionCategories($page: Int, $limit: Int) {
     subscriptionCategories(page: $page, limit: $limit) {
-      items { id code displayName uiSortOrder }
+      items { id code displayName uiSortOrder isActive }
       meta { ${PAGINATION_META} }
     }
   }
@@ -214,4 +213,52 @@ export async function createUserSubscription(input) {
 export async function refundSubscription(subscriptionId, reason) {
   const data = await graphqlRequest(SUBSCRIPTION_REFUND, { subscriptionId, reason }, { auth: true });
   return data.subscriptionRefund;
+}
+
+const PLAN_UPDATE = `
+  mutation SubscriptionPlanUpdate($input: UpdateSubscriptionPlanInput!) {
+    subscriptionPlanUpdate(input: $input) { ${PLAN_FIELDS} isActive }
+  }
+`;
+
+const PLAN_DELETE = `
+  mutation SubscriptionPlanDelete($id: ID!) {
+    subscriptionPlanDelete(id: $id)
+  }
+`;
+
+const CATEGORY_UPDATE = `
+  mutation SubscriptionCategoryUpdate($input: UpdateSubscriptionCategoryInput!) {
+    subscriptionCategoryUpdate(input: $input) { ${CATEGORY_FIELDS} }
+  }
+`;
+
+const CATEGORY_DELETE = `
+  mutation SubscriptionCategoryDelete($id: ID!) {
+    subscriptionCategoryDelete(id: $id)
+  }
+`;
+
+/** Actualiza un plan (el id va dentro de input; admite además `isActive`). */
+export async function updatePlan(id, input) {
+  const data = await graphqlRequest(PLAN_UPDATE, { input: { id, ...input } }, { auth: true });
+  return data.subscriptionPlanUpdate;
+}
+
+/** Elimina un plan. Devuelve Boolean. */
+export async function deletePlan(id) {
+  const data = await graphqlRequest(PLAN_DELETE, { id }, { auth: true });
+  return data.subscriptionPlanDelete;
+}
+
+/** Actualiza una categoría (el id va dentro de input). */
+export async function updateCategory(id, input) {
+  const data = await graphqlRequest(CATEGORY_UPDATE, { input: { id, ...input } }, { auth: true });
+  return data.subscriptionCategoryUpdate;
+}
+
+/** Elimina una categoría. Devuelve Boolean. */
+export async function deleteCategory(id) {
+  const data = await graphqlRequest(CATEGORY_DELETE, { id }, { auth: true });
+  return data.subscriptionCategoryDelete;
 }

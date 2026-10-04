@@ -5,7 +5,7 @@
  * Las mutations invalidan la lista correspondiente al completarse, para que la
  * UI se refresque sin trabajo manual. Requieren estar autenticado (SUPER_ADMIN).
  */
-import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueries, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   fetchFixtures,
   createFixture,
@@ -24,6 +24,11 @@ import {
   fetchPlayerMatchStatistics,
   upsertTeamMatchStatistic,
   upsertPlayerMatchStatistic,
+  updateMatchEvent,
+  deleteMatchEvent,
+  createMatchLineup,
+  updateMatchLineup,
+  deleteMatchLineup,
 } from "../api/matchesApi";
 
 /** Claves de cache de react-query para partidos. */
@@ -193,4 +198,83 @@ export function useUpsertPlayerMatchStatistic() {
       qc.invalidateQueries({ queryKey: ["topMinutesPlayers"] });
     },
   });
+}
+
+/* ─────────────── Edición de eventos y alineaciones ─────────────── */
+
+/* Un evento cambia la lista de eventos y los rankings derivados. */
+const invalidateEvents = (qc) => {
+  qc.invalidateQueries({ queryKey: ["matchEvents"] });
+  qc.invalidateQueries({ queryKey: ["topScorers"] });
+  qc.invalidateQueries({ queryKey: ["topAssists"] });
+};
+
+export function useUpdateMatchEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }) => updateMatchEvent(id, input),
+    onSuccess: () => invalidateEvents(qc),
+  });
+}
+
+export function useDeleteMatchEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deleteMatchEvent,
+    onSuccess: () => invalidateEvents(qc),
+  });
+}
+
+export function useCreateMatchLineup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createMatchLineup,
+    onSuccess: (_, input) => qc.invalidateQueries({ queryKey: matchKeys.lineups(input.matchId) }),
+  });
+}
+
+/** Editar fila de alineación: recibe { id, matchId, input } (matchId para invalidar). */
+export function useUpdateMatchLineup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }) => updateMatchLineup(id, input),
+    onSuccess: (_, { matchId }) => qc.invalidateQueries({ queryKey: matchKeys.lineups(matchId) }),
+  });
+}
+
+/** Quitar fila de alineación: recibe { id, matchId } (matchId para invalidar). */
+export function useDeleteMatchLineup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id }) => deleteMatchLineup(id),
+    onSuccess: (_, { matchId }) => qc.invalidateQueries({ queryKey: matchKeys.lineups(matchId) }),
+  });
+}
+
+/* ─────────────── Historial de partidos de un jugador ─────────────── */
+
+/**
+ * Últimos partidos jugados por un jugador: toma los partidos FINISHED de su
+ * equipo (los `last` más recientes) y pide `playerMatchStatistics` de cada uno
+ * (la API no tiene consulta por jugador). Devuelve { rows, isLoading } con una
+ * fila por partido en el que el jugador tiene estadística, del más reciente al
+ * más antiguo: { match, stat }.
+ */
+export function usePlayerMatchLog(playerId, teamId, { last = 10 } = {}) {
+  const matches = useMatches({ page: 1, limit: 1000 });
+  const played = (matches.data?.items ?? [])
+    .filter((m) => m.status === "FINISHED" && (m.homeTeamId === teamId || m.awayTeamId === teamId))
+    .sort((a, b) => String(b.kickOff ?? "").localeCompare(String(a.kickOff ?? "")))
+    .slice(0, last);
+  const stats = useQueries({
+    queries: played.map((m) => ({
+      queryKey: matchKeys.playerStats(m.id),
+      queryFn: ({ signal }) => fetchPlayerMatchStatistics(m.id, { signal }),
+      enabled: Boolean(playerId && teamId),
+    })),
+  });
+  const rows = played
+    .map((match, i) => ({ match, stat: (stats[i]?.data ?? []).find((s) => s.playerId === playerId) }))
+    .filter((r) => r.stat);
+  return { rows, isLoading: matches.isLoading || stats.some((q) => q.isLoading) };
 }

@@ -11,6 +11,10 @@ import {
   fetchUserSubscriptions,
   createUserSubscription,
   refundSubscription,
+  updatePlan,
+  deletePlan,
+  updateCategory,
+  deleteCategory,
 } from "./checkoutApi";
 
 describe("checkoutApi — administration", () => {
@@ -45,5 +49,45 @@ describe("checkoutApi — administration", () => {
     graphqlRequest.mockResolvedValueOnce({ subscriptionRefund: true });
     await expect(refundSubscription("s1", "Duplicate charge")).resolves.toBe(true);
     expect(graphqlRequest.mock.calls[0][1]).toEqual({ subscriptionId: "s1", reason: "Duplicate charge" });
+  });
+});
+
+describe("checkoutApi — edición de planes y categorías", () => {
+  beforeEach(() => graphqlRequest.mockReset());
+
+  it("updatePlan puts the id inside input", async () => {
+    graphqlRequest.mockResolvedValueOnce({ subscriptionPlanUpdate: "ok" });
+    await expect(updatePlan("pl1", { priceAnnual: 600 })).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("subscriptionPlanUpdate");
+    expect(vars).toEqual({ input: { id: "pl1", priceAnnual: 600 } });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("deletePlan sends the id", async () => {
+    graphqlRequest.mockResolvedValueOnce({ subscriptionPlanDelete: "ok" });
+    await expect(deletePlan("pl1")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("subscriptionPlanDelete");
+    expect(vars).toEqual({ id: "pl1" });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("updateCategory puts the id inside input", async () => {
+    graphqlRequest.mockResolvedValueOnce({ subscriptionCategoryUpdate: "ok" });
+    await expect(updateCategory("c1", { displayName: "Clubs" })).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("subscriptionCategoryUpdate");
+    expect(vars).toEqual({ input: { id: "c1", displayName: "Clubs" } });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("deleteCategory sends the id", async () => {
+    graphqlRequest.mockResolvedValueOnce({ subscriptionCategoryDelete: "ok" });
+    await expect(deleteCategory("c1")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("subscriptionCategoryDelete");
+    expect(vars).toEqual({ id: "c1" });
+    expect(Boolean(opts?.auth)).toBe(true);
   });
 });

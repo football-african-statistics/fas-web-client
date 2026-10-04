@@ -59,7 +59,7 @@ describe("PlayerPage", () => {
     await waitFor(() => expect(screen.getAllByText("Sadio Mané").length).toBeGreaterThan(0));
     expect(screen.getByText("Player Profile")).toBeInTheDocument();
     expect(screen.getByText(/Match Log/)).toBeInTheDocument();
-    expect(screen.getByText("Al Nassr")).toBeInTheDocument();
+    expect(screen.getAllByText("Al Nassr").length).toBeGreaterThan(0);
   });
 
   it("shows a not-found state with a link back to the list when the player doesn't resolve", async () => {

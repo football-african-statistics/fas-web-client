@@ -44,6 +44,9 @@ export default defineConfig({
           setupFiles: ['./vitest.setup.js'],
           include: ['src/**/*.{test,spec}.{js,jsx}'],
           css: true,
+          // Los tests de paneles admin encadenan muchas interacciones; con la
+          // suite en paralelo superan a veces los 5 s por defecto.
+          testTimeout: 15000,
         },
       },
       {

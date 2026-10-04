@@ -11,19 +11,21 @@ import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { selectPlayers, selectClubs, selectLeagues, selectCountries } from "../../../app/slices/dataSlice";
-import { usePlayer } from "../../players/hooks/usePlayers";
+import { usePlayer, useMyPlayer } from "../../players/hooks/usePlayers";
 import { useTeams } from "../../teams/hooks/useTeams";
 import { useFederations } from "../../governance/hooks/useGovernance";
 import { useCurrentSeason, usePlayerSeasonStats } from "../../stats/hooks/useStats";
 import { getLinkedPlayerId } from "../../../lib/myPlayerLink";
+import { getIdToken } from "../../../lib/authToken";
 import { fullName, ageFromDob } from "../../../lib/entityFormat";
 
 /**
  * Player self-service panel.
  *
- * Si la cuenta ya eligió su registro real ("Use as my profile" en /player/:id
- * — ver myPlayerLink.js), este panel muestra TODOS los campos reales de ese
- * jugador (API GraphQL). Si no ha elegido ninguno, cae al viejo mock por
+ * Con sesión de la API, la ficha es la que el admin vinculó a la cuenta
+ * (myPlayer). Si no hay ninguna, se usa la que la cuenta eligió en el cliente
+ * ("Use as my profile" en /player/:id — ver myPlayerLink.js). Con cualquiera de
+ * las dos, el panel muestra TODOS los campos reales de ese jugador (API GraphQL). Si no ha elegido ninguno, cae al viejo mock por
  * email (dataSlice) y muestra un aviso para ir a elegir su perfil real.
  * Las estadísticas del perfil real son los totales de la temporada actual
  * (playerSeasonStats). Match log/media/documents/billing siguen mock: el
@@ -33,11 +35,12 @@ const PlayerDashboard = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
 
+  const mine = useMyPlayer({ enabled: Boolean(getIdToken()) });
   const linkedId = getLinkedPlayerId(user?.email);
-  const apiPlayer = usePlayer(linkedId);
+  const apiPlayer = usePlayer(mine.data ? null : linkedId);
   const apiTeams = useTeams({ page: 1, limit: 300 });
   const apiFederations = useFederations({ page: 1, limit: 300 });
-  const real = apiPlayer.data;
+  const real = mine.data ?? apiPlayer.data;
   const { season } = useCurrentSeason();
   const seasonStats = usePlayerSeasonStats(season?.id, real?.id).data;
   const realTeam = real ? apiTeams.data?.items?.find((tm) => tm.id === real.teamId) : null;
@@ -57,7 +60,7 @@ const PlayerDashboard = () => {
     <>
       <DashboardTopbar title={t("dash.titles.player")} subtitle={user?.org} />
 
-      {!linkedId && (
+      {!real && !linkedId && (
         <div className="wrap" style={{ paddingBottom: 0 }}>
           <div className="dash-empty" style={{ border: "1px solid var(--gold-border)", background: "var(--gold-dim)" }}>
             {t("dash.player.claimPrompt", "You haven't linked your real player profile yet.")}{" "}
@@ -108,9 +111,11 @@ const PlayerDashboard = () => {
               <DashInfoRow label={t("pages.player.kFoot")}>{real.preferredFoot || "—"}</DashInfoRow>
               <DashInfoRow label={t("pages.player.kDataTier", "Data Tier")}>{real.dataTier || "—"}</DashInfoRow>
               <DashInfoRow label={t("pages.player.kMemberSince", "Registered")}>{real.createdAt ? String(real.createdAt).slice(0, 10) : "—"}</DashInfoRow>
-              <DashInfoRow label={t("dash.player.changeProfile", "Real profile")}>
-                <Link to="/player" style={{ color: "var(--blue)" }}>{t("dash.player.change", "Change")}</Link>
-              </DashInfoRow>
+              {!mine.data && (
+                <DashInfoRow label={t("dash.player.changeProfile", "Real profile")}>
+                  <Link to="/player" style={{ color: "var(--blue)" }}>{t("dash.player.change", "Change")}</Link>
+                </DashInfoRow>
+              )}
             </div>
           )}
         </CardBody></Card>

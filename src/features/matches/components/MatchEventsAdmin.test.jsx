@@ -22,6 +22,8 @@ const API = {
     { id: "e2", matchId: "other", eventType: "GOAL", minute: 5, teamId: "t3" },
   ]) },
   MatchEventCreate: (vars) => ({ matchEventCreate: { id: "e3", ...vars.input } }),
+  MatchEventUpdate: (vars) => ({ matchEventUpdate: { matchId: "m1", teamId: "t2", eventType: "YELLOW_CARD", ...vars.input } }),
+  MatchEventDelete: { matchEventDelete: true },
 };
 
 describe("MatchEventsAdmin", () => {
@@ -30,7 +32,7 @@ describe("MatchEventsAdmin", () => {
     mockGraphqlByOperation(graphqlRequest, API);
   });
 
-  it("lists the selected match's events (no remove: the API has no delete) and creates new ones", async () => {
+  it("lists the selected match's events and creates new ones", async () => {
     render(<MatchEventsAdmin />, { preloadedState: authState("platform_admin") });
     expect(screen.getByText("Select a match to see and add its events.")).toBeInTheDocument();
 
@@ -40,7 +42,6 @@ describe("MatchEventsAdmin", () => {
 
     expect(await screen.findByRole("cell", { name: "YELLOW_CARD" })).toBeInTheDocument();
     expect(screen.queryByRole("cell", { name: "GOAL" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
 
     // Solo los jugadores de los dos equipos del partido.
     expect(screen.getAllByRole("option", { name: "Ayoub El Kaabi (Wydad AC)" }).length).toBeGreaterThan(0);
@@ -57,6 +58,33 @@ describe("MatchEventsAdmin", () => {
       const call = graphqlRequest.mock.calls.find((c) => c[0].includes("MatchEventCreate"));
       expect(call[1].input).toEqual({ matchId: "m1", teamId: "t1", eventType: "GOAL", minute: 67, playerId: "p1" });
       expect(call[2].auth).toBe(true);
+    });
+  });
+
+  it("edits and deletes an event of the selected match", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<MatchEventsAdmin />, { preloadedState: authState("platform_admin") });
+    const picker = await screen.findByRole("combobox", { name: "Match" });
+    await screen.findByRole("option", { name: /Wydad AC vs Raja CA/ });
+    await userEvent.selectOptions(picker, "m1");
+    await screen.findByRole("cell", { name: "YELLOW_CARD" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const minute = screen.getByPlaceholderText("e.g. 67");
+    await waitFor(() => expect(minute).toHaveValue(30));
+    await userEvent.clear(minute);
+    await userEvent.type(minute, "31");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => {
+      const call = graphqlRequest.mock.calls.find((c) => c[0].includes("MatchEventUpdate"));
+      expect(call[1].input).toMatchObject({ id: "e1", minute: 31, teamId: "t2", eventType: "YELLOW_CARD" });
+      expect(call[2].auth).toBe(true);
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => {
+      const call = graphqlRequest.mock.calls.find((c) => c[0].includes("MatchEventDelete"));
+      expect(call[1]).toEqual({ id: "e1" });
     });
   });
 });

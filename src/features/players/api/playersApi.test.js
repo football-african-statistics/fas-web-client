@@ -5,7 +5,7 @@ vi.mock("../../../lib/graphqlClient", async (orig) => ({
   graphqlRequest: vi.fn(),
 }));
 import { graphqlRequest } from "../../../lib/graphqlClient";
-import { fetchPlayers, createPlayer, updatePlayer, deletePlayer } from "./playersApi";
+import { fetchPlayers, createPlayer, updatePlayer, deletePlayer, fetchMyPlayer, linkPlayerUser } from "./playersApi";
 
 describe("playersApi", () => {
   beforeEach(() => graphqlRequest.mockReset());
@@ -43,5 +43,27 @@ describe("playersApi", () => {
   it("deletePlayer resolves the boolean result", async () => {
     graphqlRequest.mockResolvedValueOnce({ playerDelete: true });
     await expect(deletePlayer("p1")).resolves.toBe(true);
+  });
+});
+
+describe("playersApi — vínculo cuenta", () => {
+  beforeEach(() => graphqlRequest.mockReset());
+
+  it("fetchMyPlayer requires auth", async () => {
+    graphqlRequest.mockResolvedValueOnce({ myPlayer: "ok" });
+    await expect(fetchMyPlayer()).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("myPlayer");
+    expect(vars).toEqual({});
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("linkPlayerUser sends playerId + userId", async () => {
+    graphqlRequest.mockResolvedValueOnce({ playerLinkUser: "ok" });
+    await expect(linkPlayerUser("p1", "u1")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("playerLinkUser");
+    expect(vars).toEqual({ playerId: "p1", userId: "u1" });
+    expect(Boolean(opts?.auth)).toBe(true);
   });
 });

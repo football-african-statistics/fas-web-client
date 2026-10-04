@@ -12,6 +12,12 @@ import {
   userExistsByEmail,
   assignRoleByEmail,
   removeRoleByEmail,
+  fetchUsers,
+  suspendUser,
+  reactivateUser,
+  updateMyProfile,
+  changePassword,
+  disableMfa,
 } from "./authApi";
 
 describe("authApi — roles & accounts", () => {
@@ -49,5 +55,63 @@ describe("authApi — roles & accounts", () => {
     graphqlRequest.mockResolvedValueOnce({ removeRoleByEmail: true });
     await expect(removeRoleByEmail({ email: "a@b.com", roleCode: "COACH" })).resolves.toBe(true);
     expect(graphqlRequest.mock.calls[1][1]).toEqual({ email: "a@b.com", roleCode: "COACH" });
+  });
+});
+
+describe("authApi — cuentas y cuenta propia", () => {
+  beforeEach(() => graphqlRequest.mockReset());
+
+  it("fetchUsers forwards filters with auth", async () => {
+    graphqlRequest.mockResolvedValueOnce({ users: "ok" });
+    await expect(fetchUsers({ page: 2, limit: 10, role: "COACH" })).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("users");
+    expect(vars).toEqual({ page: 2, limit: 10, role: "COACH", email: undefined });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("suspendUser sends the email", async () => {
+    graphqlRequest.mockResolvedValueOnce({ userSuspend: "ok" });
+    await expect(suspendUser("a@b.c")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("userSuspend");
+    expect(vars).toEqual({ email: "a@b.c" });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("reactivateUser sends the email", async () => {
+    graphqlRequest.mockResolvedValueOnce({ userReactivate: "ok" });
+    await expect(reactivateUser("a@b.c")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("userReactivate");
+    expect(vars).toEqual({ email: "a@b.c" });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("updateMyProfile wraps input", async () => {
+    graphqlRequest.mockResolvedValueOnce({ myProfileUpdate: "ok" });
+    await expect(updateMyProfile({ accessToken: "t", firstName: "A" })).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("myProfileUpdate");
+    expect(vars).toEqual({ input: { accessToken: "t", firstName: "A" } });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("changePassword wraps input", async () => {
+    graphqlRequest.mockResolvedValueOnce({ passwordChange: "ok" });
+    await expect(changePassword({ accessToken: "t", previousPassword: "a", newPassword: "b" })).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("passwordChange");
+    expect(vars).toEqual({ input: { accessToken: "t", previousPassword: "a", newPassword: "b" } });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("disableMfa wraps input", async () => {
+    graphqlRequest.mockResolvedValueOnce({ mfaDisable: "ok" });
+    await expect(disableMfa({ accessToken: "t" })).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("mfaDisable");
+    expect(vars).toEqual({ input: { accessToken: "t" } });
+    expect(Boolean(opts?.auth)).toBe(true);
   });
 });

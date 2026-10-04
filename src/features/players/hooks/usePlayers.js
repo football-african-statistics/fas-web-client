@@ -11,6 +11,8 @@ import {
   createPlayer,
   updatePlayer,
   deletePlayer,
+  fetchMyPlayer,
+  linkPlayerUser,
 } from "../api/playersApi";
 
 /** Claves de cache de react-query para jugadores. */
@@ -55,6 +57,26 @@ export function useDeletePlayer() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: deletePlayer,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["players"] }),
+  });
+}
+
+/* ─────────────── Vínculo cuenta ↔ jugador ─────────────── */
+
+/** Ficha de jugador de la cuenta logueada. Solo con sesión de la API (`enabled`). */
+export function useMyPlayer({ enabled = true } = {}) {
+  return useQuery({
+    queryKey: ["players", "mine"],
+    queryFn: ({ signal }) => fetchMyPlayer({ signal }),
+    enabled,
+  });
+}
+
+/** Vincular/desvincular cuenta: recibe { playerId, userId } (userId null desvincula). */
+export function useLinkPlayerUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ playerId, userId }) => linkPlayerUser(playerId, userId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["players"] }),
   });
 }

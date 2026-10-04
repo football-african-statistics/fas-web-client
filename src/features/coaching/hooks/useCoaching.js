@@ -27,6 +27,8 @@ import {
   createAttributeScore,
   updateAttributeScore,
   deleteAttributeScore,
+  fetchMyCoach,
+  linkCoachUser,
 } from "../api/coachingApi";
 
 /** Claves de cache de react-query para el dominio de entrenadores. */
@@ -208,5 +210,25 @@ export function useAttributeScore(id) {
     queryKey: coachingKeys.attributeScore(id),
     queryFn: ({ signal }) => fetchAttributeScore(id, { signal }),
     enabled: Boolean(id),
+  });
+}
+
+/* ─────────────── Vínculo cuenta ↔ entrenador ─────────────── */
+
+/** Ficha de entrenador de la cuenta logueada. Solo con sesión de la API (`enabled`). */
+export function useMyCoach({ enabled = true } = {}) {
+  return useQuery({
+    queryKey: ["coaches", "mine"],
+    queryFn: ({ signal }) => fetchMyCoach({ signal }),
+    enabled,
+  });
+}
+
+/** Vincular/desvincular cuenta: recibe { coachId, userId } (userId null desvincula). */
+export function useLinkCoachUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ coachId, userId }) => linkCoachUser(coachId, userId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["coaches"] }),
   });
 }

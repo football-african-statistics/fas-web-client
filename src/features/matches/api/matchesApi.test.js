@@ -19,6 +19,11 @@ import {
   fetchTeamMatchStatistics,
   upsertTeamMatchStatistic,
   upsertPlayerMatchStatistic,
+  updateMatchEvent,
+  deleteMatchEvent,
+  createMatchLineup,
+  updateMatchLineup,
+  deleteMatchLineup,
 } from "./matchesApi";
 
 describe("matchesApi", () => {
@@ -100,5 +105,54 @@ describe("matchesApi", () => {
     graphqlRequest.mockResolvedValueOnce({ playerMatchStatisticUpsert: { id: "p1" } });
     await upsertPlayerMatchStatistic({ matchId: "m1", playerId: "p1", teamId: "t1", goals: 2 });
     expect(graphqlRequest.mock.calls[1][2].auth).toBe(true);
+  });
+});
+
+describe("matchesApi — edición de eventos y alineaciones", () => {
+  beforeEach(() => graphqlRequest.mockReset());
+
+  it("updateMatchEvent puts the id inside input", async () => {
+    graphqlRequest.mockResolvedValueOnce({ matchEventUpdate: "ok" });
+    await expect(updateMatchEvent("ev1", { minute: 70 })).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("matchEventUpdate");
+    expect(vars).toEqual({ input: { id: "ev1", minute: 70 } });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("deleteMatchEvent sends the id", async () => {
+    graphqlRequest.mockResolvedValueOnce({ matchEventDelete: "ok" });
+    await expect(deleteMatchEvent("ev1")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("matchEventDelete");
+    expect(vars).toEqual({ id: "ev1" });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("createMatchLineup wraps input", async () => {
+    graphqlRequest.mockResolvedValueOnce({ matchLineupCreate: "ok" });
+    await expect(createMatchLineup({ matchId: "m1", teamId: "t1", playerId: "p1", role: "STARTER" })).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("matchLineupCreate");
+    expect(vars).toEqual({ input: { matchId: "m1", teamId: "t1", playerId: "p1", role: "STARTER" } });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("updateMatchLineup puts the id inside input", async () => {
+    graphqlRequest.mockResolvedValueOnce({ matchLineupUpdate: "ok" });
+    await expect(updateMatchLineup("l1", { shirtNumber: 9 })).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("matchLineupUpdate");
+    expect(vars).toEqual({ input: { id: "l1", shirtNumber: 9 } });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("deleteMatchLineup sends the id", async () => {
+    graphqlRequest.mockResolvedValueOnce({ matchLineupDelete: "ok" });
+    await expect(deleteMatchLineup("l1")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("matchLineupDelete");
+    expect(vars).toEqual({ id: "l1" });
+    expect(Boolean(opts?.auth)).toBe(true);
   });
 });

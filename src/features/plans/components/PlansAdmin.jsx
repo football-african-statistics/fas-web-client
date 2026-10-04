@@ -1,14 +1,24 @@
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
 import Badge from "../../../components/atoms/Badge";
-import { usePlans, useCategories, useCreatePlan, useCreateCategory } from "../../checkout/hooks/useCheckout";
+import {
+  usePlans,
+  useCategories,
+  useCreatePlan,
+  useCreateCategory,
+  useUpdatePlan,
+  useDeletePlan,
+  useUpdateCategory,
+  useDeleteCategory,
+} from "../../checkout/hooks/useCheckout";
 
 const GEO = "platform:configure";
+const boolValue = (v) => (v === undefined || v === null ? "" : String(v));
 
 /**
  * FAS-021 — Planes y categorías de membresía contra la API real
- * (subscriptionPlans / subscriptionCategories + sus *Create). La API no expone
- * edición ni borrado de planes/categorías: los paneles son de alta y listado.
+ * (subscriptionPlans / subscriptionCategories + su CRUD completo).
  * El precio mensual lo calcula el backend a partir del anual.
  */
 const PlansAdmin = () => {
@@ -17,6 +27,26 @@ const PlansAdmin = () => {
   const categories = useCategories({ page: 1, limit: 100 });
   const createPlan = useCreatePlan();
   const createCategory = useCreateCategory();
+  const updatePlan = useUpdatePlan();
+  const deletePlan = useDeletePlan();
+  const updateCategory = useUpdateCategory();
+  const deleteCategory = useDeleteCategory();
+
+  const categoryValues = useCallback((r) => ({
+    displayName: r.displayName ?? "",
+    code: r.code ?? "",
+    uiSortOrder: r.uiSortOrder ?? "",
+    isActive: boolValue(r.isActive),
+  }), []);
+  const planValues = useCallback((r) => ({
+    name: r.name ?? "",
+    code: r.code ?? "",
+    categoryId: r.category?.id ?? "",
+    priceAnnual: r.priceAnnual ?? "",
+    requiresVerification: boolValue(r.requiresVerification),
+    hasContactAccess: boolValue(r.hasContactAccess),
+    hasTransferAccess: boolValue(r.hasTransferAccess),
+  }), []);
 
   const categoryOptions = (categories.data?.items ?? []).map((c) => ({ value: c.id, label: c.displayName }));
 
@@ -32,8 +62,7 @@ const PlansAdmin = () => {
         rows={(categories.data?.items ?? []).map((c) => ({ ...c, name: c.displayName }))}
         loading={categories.isLoading}
         loadError={categories.isError ? categories.error?.message : undefined}
-        busy={createCategory.isPending}
-        editable={false}
+        busy={createCategory.isPending || updateCategory.isPending || deleteCategory.isPending}
         fields={[
           { name: "displayName", label: "Name", required: true, placeholder: "e.g. Clubs & Academies" },
           { name: "code", label: "Code", required: true, placeholder: "e.g. CLUBS" },
@@ -45,9 +74,10 @@ const PlansAdmin = () => {
           { key: "code", label: "Code" },
           { key: "uiSortOrder", label: "Order", align: "center" },
         ]}
-        toFormValues={() => ({})}
+        toFormValues={categoryValues}
         onCreate={(v) => createCategory.mutateAsync(v)}
-        onUpdate={() => Promise.resolve()}
+        onUpdate={(id, v) => updateCategory.mutateAsync({ id, input: v })}
+        onDelete={(id) => deleteCategory.mutateAsync(id)}
       />
       <CrudPanel
         id="plans"
@@ -59,8 +89,7 @@ const PlansAdmin = () => {
         rows={plans.data?.items ?? []}
         loading={plans.isLoading}
         loadError={plans.isError ? plans.error?.message : undefined}
-        busy={createPlan.isPending}
-        editable={false}
+        busy={createPlan.isPending || updatePlan.isPending || deletePlan.isPending}
         fields={[
           { name: "name", label: "Plan name", required: true, placeholder: "e.g. Clubs" },
           { name: "code", label: "Code", required: true, placeholder: "e.g. CLUB_ANNUAL" },
@@ -83,9 +112,10 @@ const PlansAdmin = () => {
             </span>
           ) },
         ]}
-        toFormValues={() => ({})}
+        toFormValues={planValues}
         onCreate={(v) => createPlan.mutateAsync(v)}
-        onUpdate={() => Promise.resolve()}
+        onUpdate={(id, v) => updatePlan.mutateAsync({ id, input: v })}
+        onDelete={(id) => deletePlan.mutateAsync(id)}
       />
     </>
   );

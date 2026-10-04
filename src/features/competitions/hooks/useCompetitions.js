@@ -29,6 +29,9 @@ import {
   generateCupBracket,
   generateHybridGroups,
   generateHybridKnockout,
+  fetchTopAssists,
+  fetchTeamForm,
+  searchCompetitions,
 } from "../api/competitionsApi";
 import { pickCompetition, stagesOf } from "../utils/competitionHelpers";
 
@@ -279,4 +282,33 @@ export function useGenerateHybridGroups() {
 export function useGenerateHybridKnockout() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: generateHybridKnockout, onSuccess: () => invalidateGenerated(qc) });
+}
+
+/* ─────────────── Asistencias, racha y búsqueda ─────────────── */
+
+export function useTopAssists(stageId, { limit = 10 } = {}) {
+  return useQuery({
+    queryKey: ["topAssists", stageId, limit],
+    queryFn: ({ signal }) => fetchTopAssists(stageId, { limit, signal }),
+    enabled: Boolean(stageId),
+  });
+}
+
+export function useTeamForm(stageId, teamId, { last = 5 } = {}) {
+  return useQuery({
+    queryKey: ["teamForm", stageId, teamId, last],
+    queryFn: ({ signal }) => fetchTeamForm(stageId, teamId, { last, signal }),
+    enabled: Boolean(stageId && teamId),
+  });
+}
+
+/** Búsqueda de competiciones por texto (no consulta con menos de 2 caracteres). */
+export function useCompetitionsSearch(query, { limit = 10 } = {}) {
+  const q = String(query ?? "").trim();
+  return useQuery({
+    queryKey: ["competitions", "search", q, limit],
+    queryFn: ({ signal }) => searchCompetitions(q, { limit, signal }),
+    enabled: q.length >= 2,
+    placeholderData: keepPreviousData,
+  });
 }
