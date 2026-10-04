@@ -11,8 +11,20 @@ import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { selectPlayers, selectClubs, selectLeagues, selectCountries, addPlayer, removePlayer } from "../../../app/slices/dataSlice";
+import { useMyTeams } from "../../teams/hooks/useTeams";
+import { usePlayers } from "../../players/hooks/usePlayers";
+import { useFederations } from "../../governance/hooks/useGovernance";
+import { getIdToken } from "../../../lib/authToken";
+import { fullName } from "../../../lib/entityFormat";
 
-/** Club panel: its own club + roster (players it registers), transfers. */
+/**
+ * Club panel: its own club + roster (players it registers), transfers.
+ *
+ * Con sesión de la API, el club es el equipo que el admin vinculó a la cuenta
+ * (myTeams) y la plantilla son sus jugadores reales (solo lectura: el alta de
+ * jugadores es de SUPER_ADMIN). Sin equipo vinculado se usa el club de
+ * demostración por email (dataSlice). Fichajes, analítica y facturación siguen mock.
+ */
 const ClubDashboard = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -22,6 +34,13 @@ const ClubDashboard = () => {
   const leagues = useSelector(selectLeagues);
   const countries = useSelector(selectCountries);
 
+  const myTeams = useMyTeams({ enabled: Boolean(getIdToken()) });
+  const apiTeam = myTeams.data?.[0] ?? null;
+  const apiPlayers = usePlayers({ page: 1, limit: 1000 });
+  const federations = useFederations({ page: 1, limit: 300 });
+  const apiRoster = apiTeam ? (apiPlayers.data?.items ?? []).filter((p) => p.teamId === apiTeam.id) : [];
+  const federation = apiTeam ? (federations.data?.items ?? []).find((f) => f.id === apiTeam.federationId) : null;
+
   const club = clubs.find((c) => c.ownerEmail === user?.email) || null;
   const league = club ? leagues.find((l) => l.id === club.leagueId) : null;
   const country = league ? countries.find((c) => c.id === league.countryId) : null;
@@ -29,10 +48,15 @@ const ClubDashboard = () => {
 
   return (
     <>
-      <DashboardTopbar title={t("dash.titles.club")} subtitle={club ? club.name : user?.name} />
+      <DashboardTopbar title={t("dash.titles.club")} subtitle={apiTeam?.name ?? (club ? club.name : user?.name)} />
 
       <DashSection id="overview" title={t("sections.overview")} icon="📊">
-        <DashStats items={[
+        <DashStats items={apiTeam ? [
+          { value: apiRoster.length, label: t("sections.roster") },
+          { value: apiTeam.teamGender || "—", label: "Category", variant: "blue" },
+          { value: federation?.name || "—", label: "Federation", variant: "gold" },
+          { value: apiTeam.isNationalTeam ? "National" : "Club", label: "Type", variant: "white" },
+        ] : [
           { value: players.length, label: t("sections.roster") },
           { value: league ? `Div ${league.division}` : "—", label: "Division", variant: "blue" },
           { value: country?.name || "—", label: t("sections.countries"), variant: "gold" },
@@ -43,7 +67,14 @@ const ClubDashboard = () => {
       <DashSection id="profile" title={t("sections.clubProfile")} icon="🏟"
         actions={<DashAction permission="profile:edit">{t("actions.editClub")}</DashAction>}>
         <Card><CardBody>
-          {club ? (
+          {apiTeam ? (
+            <>
+              <div style={{ fontFamily: "var(--head)", fontSize: 24, fontWeight: 900 }}>{apiTeam.name}</div>
+              <DashInfoRow label="Federation">{federation?.name || "—"}</DashInfoRow>
+              <DashInfoRow label="Category">{apiTeam.teamGender || "—"}</DashInfoRow>
+              <DashInfoRow label="FIFA ranking">{apiTeam.fifaRanking ?? "—"}</DashInfoRow>
+            </>
+          ) : club ? (
             <>
               <div style={{ fontFamily: "var(--head)", fontSize: 24, fontWeight: 900 }}>{club.crest} {club.name}</div>
               <DashInfoRow label={t("sections.leagues")}>{league?.name || "—"}</DashInfoRow>
@@ -56,6 +87,20 @@ const ClubDashboard = () => {
       </DashSection>
 
       <DashSection id="roster" title={t("sections.roster")} icon="👥">
+        {apiTeam ? (
+          <Card style={{ overflowX: "auto" }}>
+            <EntityTable
+              rows={apiRoster.map((p) => ({ ...p, name: fullName(p) }))}
+              empty="No players registered with this team yet."
+              columns={[
+                { key: "name", label: "Player" },
+                { key: "position", label: "Pos", align: "center" },
+                { key: "shirtNumber", label: "#", align: "center" },
+                { key: "nationality", label: "Nationality" },
+              ]}
+            />
+          </Card>
+        ) : (<>
         {club && (
           <Card><CardBody>
             <EntityForm
@@ -84,6 +129,7 @@ const ClubDashboard = () => {
             ]}
           />
         </Card>
+        </>)}
       </DashSection>
 
       <DashSection id="transfers" title={t("sections.transfers")} icon="🔁"

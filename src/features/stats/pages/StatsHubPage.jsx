@@ -10,6 +10,7 @@ import {
   useCompetitions,
   useTopScorers,
   useTopMinutesPlayers,
+  useTopAssists,
 } from "../../competitions/hooks/useCompetitions";
 import { useTeamLookup, usePlayerLookup } from "../../competitions/hooks/useEntityLookup";
 import { fullName } from "../../../lib/entityFormat";
@@ -63,9 +64,9 @@ Board.propTypes = {
 
 /**
  * Hub de estadísticas — leaderboards por competición.
- * API-first: goleadores y minutos de la fase elegida (por defecto la primera
- * fase de liga/grupos); fallback a los rankings de demostración mientras la
- * API no tenga fases. La API no expone ranking de asistencias.
+ * API-first: goleadores, asistencias y minutos de la fase elegida (por defecto
+ * la primera fase de liga/grupos); fallback a los rankings de demostración
+ * mientras la API no tenga fases.
  */
 const StatsHubPage = () => {
   const { t } = useTranslation();
@@ -81,6 +82,7 @@ const StatsHubPage = () => {
   const current = stageId || tableStages[0]?.id;
   const scorers = useTopScorers(usingApi ? current : undefined, { limit: 10 });
   const minutes = useTopMinutesPlayers(usingApi ? current : undefined, { limit: 10 });
+  const assists = useTopAssists(usingApi ? current : undefined, { limit: 10 });
 
   const toRow = (value) => (x) => ({
     r: x.position,
@@ -90,6 +92,7 @@ const StatsHubPage = () => {
     v: value(x),
   });
   const scorerRows = usingApi ? (scorers.data ?? []).map(toRow((x) => x.goals)) : TOP_SCORERS;
+  const assistRows = usingApi ? (assists.data ?? []).map(toRow((x) => x.assists)) : TOP_ASSISTS;
   const minuteRows = usingApi ? (minutes.data ?? []).map(toRow((x) => x.minutes.toLocaleString("en-US"))) : TOP_MINUTES;
 
   return (
@@ -112,7 +115,7 @@ const StatsHubPage = () => {
         )}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 16 }}>
           <Board title={t("statsHub.scorers", "Top scorers")} rows={scorerRows} unit="goals" empty={t("statsHub.noData", "No data yet for this competition.")} />
-          {!usingApi && <Board title={t("statsHub.assists", "Top assists")} rows={TOP_ASSISTS} unit="assists" />}
+          <Board title={t("statsHub.assists", "Top assists")} rows={assistRows} unit="assists" empty={t("statsHub.noData", "No data yet for this competition.")} />
           <Board title={t("statsHub.minutes", "Most minutes")} rows={minuteRows} unit="min" empty={t("statsHub.noData", "No data yet for this competition.")} />
         </div>
       </div>

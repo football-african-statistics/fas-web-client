@@ -15,8 +15,9 @@ const TEAM_FIELDS = `
   federationId
   logoUrl
   isNationalTeam
+  fifaRanking
   teamGender
-  slug
+  userId
   createdAt
 `;
 
@@ -108,6 +109,32 @@ export async function updateTeam(id, input) {
 export async function deleteTeam(id) {
   const data = await graphqlRequest(TEAM_DELETE, { id }, { auth: true });
   return data.teamDelete;
+}
+
+/* ─────────────── Vínculo cuenta ↔ equipo ─────────────── */
+
+const MY_TEAMS_QUERY = `
+  query MyTeams {
+    myTeams { ${TEAM_FIELDS} }
+  }
+`;
+
+const TEAM_LINK_USER = `
+  mutation TeamLinkUser($teamId: ID!, $userId: String) {
+    teamLinkUser(teamId: $teamId, userId: $userId) { ${TEAM_FIELDS} }
+  }
+`;
+
+/** Equipos vinculados a la cuenta logueada (club o seleccionador). Requiere auth. */
+export async function fetchMyTeams({ signal } = {}) {
+  const data = await graphqlRequest(MY_TEAMS_QUERY, {}, { auth: true, signal });
+  return data.myTeams;
+}
+
+/** Vincula un equipo a una cuenta (SUPER_ADMIN). `userId` null desvincula. */
+export async function linkTeamUser(teamId, userId) {
+  const data = await graphqlRequest(TEAM_LINK_USER, { teamId, userId: userId ?? null }, { auth: true });
+  return data.teamLinkUser;
 }
 
 /* ─────────────── Equipos destacados ─────────────── */

@@ -7,7 +7,8 @@ import DashAction from "../../dashboard/components/DashAction";
 import DashInfoRow from "../../dashboard/components/DashInfoRow";
 import EntityForm from "../../dashboard/components/EntityForm";
 import EntityTable from "../../dashboard/components/EntityTable";
-import AdminUserRow from "../components/AdminUserRow";
+import UsersTable from "../components/UsersTable";
+import AccountLinksAdmin from "../components/AccountLinksAdmin";
 import ContinentsAdmin from "../../countries/components/ContinentsAdmin";
 import CountriesAdmin from "../../countries/components/CountriesAdmin";
 import CitiesAdmin from "../../locations/components/CitiesAdmin";
@@ -22,6 +23,7 @@ import ScheduleGeneratorAdmin from "../../competitions/components/ScheduleGenera
 import FixturesAdmin from "../../matches/components/FixturesAdmin";
 import MatchesAdmin from "../../matches/components/MatchesAdmin";
 import MatchEventsAdmin from "../../matches/components/MatchEventsAdmin";
+import MatchLineupsAdmin from "../../matches/components/MatchLineupsAdmin";
 import MatchStatsAdmin from "../../matches/components/MatchStatsAdmin";
 import RefereeCrewAdmin from "../../officials/components/RefereeCrewAdmin";
 import RefereeEvaluationsAdmin from "../../officials/components/RefereeEvaluationsAdmin";
@@ -46,7 +48,6 @@ import AgentsAdmin from "../../agents/components/AgentsAdmin";
 import NewsAdmin from "../../news/components/NewsAdmin";
 import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
-import { MOCK_USERS } from "../../auth/config/mockUsers";
 import {
   selectCountries, selectLeagues, selectClubs, selectPlayers,
   addLeague, removeLeague, addClub, removeClub,
@@ -101,6 +102,7 @@ const AdminDashboard = () => {
       <FixturesAdmin />
       <MatchesAdmin />
       <MatchEventsAdmin />
+      <MatchLineupsAdmin />
       <MatchStatsAdmin />
 
       {/* Ingesta de datos y OCR — módulo completo en /internal/control/ingest */}
@@ -131,8 +133,10 @@ const AdminDashboard = () => {
 
       {/* Directorios y contenido editorial (mock). */}
       <AgentsAdmin />
-      <CallUpsAdmin />
       <NewsAdmin />
+
+      {/* Convocatorias, planes y suscripciones — cableados a la API real. */}
+      <CallUpsAdmin />
       <PlansAdmin />
       <SubscriptionsAdmin />
 
@@ -194,18 +198,11 @@ const AdminDashboard = () => {
 
       <DashSection id="users" title={t("sections.users")} icon="👥"
         actions={<DashAction permission="users:manage">{t("actions.createUser")}</DashAction>}>
-        <Card style={{ overflowX: "auto" }}>
-          <table style={{ minWidth: 640 }}>
-            <thead>
-              <tr><th>Account</th><th>Email</th><th>Role</th><th className="c">Status</th><th className="r">Actions</th></tr>
-            </thead>
-            <tbody>
-              {MOCK_USERS.map((u) => <AdminUserRow key={u.id} user={u} />)}
-            </tbody>
-          </table>
-        </Card>
+        <UsersTable />
         <RoleAssignment />
       </DashSection>
+
+      <AccountLinksAdmin />
 
       <DashSection id="roles" title={t("sections.rolesAccess")} icon="🔑"
         actions={<DashAction permission="roles:assign" variant="o">{t("actions.editPermissions")}</DashAction>}>

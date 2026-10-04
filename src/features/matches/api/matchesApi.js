@@ -16,7 +16,7 @@ import { normalizeDates } from "../../../lib/dateTime";
 export const MATCH_STATUSES = ["SCHEDULED", "LIVE", "FINISHED", "POSTPONED", "CANCELLED"];
 
 /** MatchEventType.eventType */
-export const MATCH_EVENT_TYPES = ["GOAL", "PENALTY", "OWN_GOAL", "YELLOW_CARD", "RED_CARD", "SUBSTITUTION"];
+export const MATCH_EVENT_TYPES = ["GOAL", "PENALTY", "OWN_GOAL", "YELLOW_CARD", "RED_CARD", "SUBSTITUTION", "ASSIST"];
 
 /* ─────────────── Fragmentos de campos ─────────────── */
 
@@ -290,21 +290,68 @@ export async function createMatchEvent(input) {
   return data.matchEventCreate;
 }
 
+const MATCH_EVENT_UPDATE = `
+  mutation MatchEventUpdate($input: UpdateMatchEventInput!) {
+    matchEventUpdate(input: $input) { ${MATCH_EVENT_FIELDS} }
+  }
+`;
+
+const MATCH_EVENT_DELETE = `
+  mutation MatchEventDelete($id: ID!) {
+    matchEventDelete(id: $id)
+  }
+`;
+
+/** Actualiza un evento (el id va dentro de input, como en el resto de *Update). */
+export async function updateMatchEvent(id, input) {
+  const data = await graphqlRequest(MATCH_EVENT_UPDATE, { input: { id, ...input } }, { auth: true });
+  return data.matchEventUpdate;
+}
+
+/** Elimina un evento. Devuelve Boolean. */
+export async function deleteMatchEvent(id) {
+  const data = await graphqlRequest(MATCH_EVENT_DELETE, { id }, { auth: true });
+  return data.matchEventDelete;
+}
+
 /* ─────────────── Alineaciones ─────────────── */
+
+/** MatchLineupType.role */
+export const LINEUP_ROLES = ["STARTER", "SUBSTITUTE"];
+
+const LINEUP_FIELDS = `
+  id
+  matchId
+  teamId
+  playerId
+  playerName
+  role
+  shirtNumber
+  isCaptain
+  isGoalkeeper
+`;
 
 const MATCH_LINEUPS_QUERY = `
   query MatchLineups($matchId: ID!) {
-    matchLineups(matchId: $matchId) {
-      id
-      matchId
-      teamId
-      playerId
-      playerName
-      role
-      shirtNumber
-      isCaptain
-      isGoalkeeper
-    }
+    matchLineups(matchId: $matchId) { ${LINEUP_FIELDS} }
+  }
+`;
+
+const MATCH_LINEUP_CREATE = `
+  mutation MatchLineupCreate($input: CreateMatchLineupInput!) {
+    matchLineupCreate(input: $input) { ${LINEUP_FIELDS} }
+  }
+`;
+
+const MATCH_LINEUP_UPDATE = `
+  mutation MatchLineupUpdate($input: UpdateMatchLineupInput!) {
+    matchLineupUpdate(input: $input) { ${LINEUP_FIELDS} }
+  }
+`;
+
+const MATCH_LINEUP_DELETE = `
+  mutation MatchLineupDelete($id: ID!) {
+    matchLineupDelete(id: $id)
   }
 `;
 
@@ -312,6 +359,28 @@ const MATCH_LINEUPS_QUERY = `
 export async function fetchMatchLineups(matchId, { signal } = {}) {
   const data = await graphqlRequest(MATCH_LINEUPS_QUERY, { matchId }, { signal });
   return data.matchLineups;
+}
+
+/**
+ * Añade un jugador a la alineación de un partido.
+ * @param {{matchId: string, teamId: string, playerId?: string, playerName?: string, role?: string, shirtNumber?: number, isCaptain?: boolean, isGoalkeeper?: boolean}} input
+ * `playerId` para jugadores registrados; `playerName` para los que no tienen ficha.
+ */
+export async function createMatchLineup(input) {
+  const data = await graphqlRequest(MATCH_LINEUP_CREATE, { input }, { auth: true });
+  return data.matchLineupCreate;
+}
+
+/** Actualiza una fila de alineación (el id va dentro de input). */
+export async function updateMatchLineup(id, input) {
+  const data = await graphqlRequest(MATCH_LINEUP_UPDATE, { input: { id, ...input } }, { auth: true });
+  return data.matchLineupUpdate;
+}
+
+/** Quita una fila de alineación. Devuelve Boolean. */
+export async function deleteMatchLineup(id) {
+  const data = await graphqlRequest(MATCH_LINEUP_DELETE, { id }, { auth: true });
+  return data.matchLineupDelete;
 }
 
 /* ─────────────── Estadísticas de partido ─────────────── */

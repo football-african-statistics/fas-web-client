@@ -18,7 +18,7 @@ const PROFILE_FIELDS = [
 
 /**
  * Asignación de roles reales por email (assignRoleByEmail / removeRoleByEmail).
- * La API no expone un listado de cuentas, así que el flujo es por email: se
+ * Las mutations son por email (el listado de cuentas está en UsersTable): se
  * comprueba si la cuenta existe (userExistsByEmail) y se asigna o quita el rol.
  * Si la cuenta no existe, el backend la crea con los datos de perfil.
  */

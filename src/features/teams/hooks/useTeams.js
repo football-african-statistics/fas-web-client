@@ -17,6 +17,8 @@ import {
   updateFeaturedTeam,
   deleteFeaturedTeam,
   fetchNationalTeamSquad,
+  fetchMyTeams,
+  linkTeamUser,
 } from "../api/teamsApi";
 
 /** Claves de cache de react-query para equipos. */
@@ -119,5 +121,25 @@ export function useNationalTeamSquad(teamId) {
     queryKey: teamKeys.nationalSquad(teamId),
     queryFn: ({ signal }) => fetchNationalTeamSquad(teamId, { signal }),
     enabled: Boolean(teamId),
+  });
+}
+
+/* ─────────────── Vínculo cuenta ↔ equipo ─────────────── */
+
+/** Equipos de la cuenta logueada. Solo con sesión de la API (`enabled`). */
+export function useMyTeams({ enabled = true } = {}) {
+  return useQuery({
+    queryKey: ["teams", "mine"],
+    queryFn: ({ signal }) => fetchMyTeams({ signal }),
+    enabled,
+  });
+}
+
+/** Vincular/desvincular cuenta: recibe { teamId, userId } (userId null desvincula). */
+export function useLinkTeamUser() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ teamId, userId }) => linkTeamUser(teamId, userId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["teams"] }),
   });
 }

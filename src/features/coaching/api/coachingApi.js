@@ -12,18 +12,20 @@ import { graphqlRequest } from "../../../lib/graphqlClient";
 
 /* ─────────────── Fragmentos de campos ─────────────── */
 
-/* NOTE: `dateOfBirth` y `contractUntil` se omiten temporalmente. Registros en la
-   DB tienen fechas "YYYY-MM-DD" (sin hora) que el scalar DateTime no serializa,
-   rompiendo toda la query. Reponer cuando el backend migre esos registros. */
+/* `dateOfBirth` y `contractUntil` son DateOnly ("YYYY-MM-DD") desde el 3/10/2026;
+   antes eran DateTime y fallaban con los registros sin hora. */
 const COACH_FIELDS = `
   id
   firstName
   lastName
+  dateOfBirth
+  contractUntil
   nationality
   languages
   licenseType
   assistantName
   currentTeamId
+  userId
   createdAt
 `;
 
@@ -131,6 +133,32 @@ export async function updateCoach(id, input) {
 export async function deleteCoach(id) {
   const data = await graphqlRequest(COACH_DELETE, { id }, { auth: true });
   return data.coachDelete;
+}
+
+/* ─────────────── Vínculo cuenta ↔ entrenador ─────────────── */
+
+const MY_COACH_QUERY = `
+  query MyCoach {
+    myCoach { ${COACH_FIELDS} }
+  }
+`;
+
+const COACH_LINK_USER = `
+  mutation CoachLinkUser($coachId: ID!, $userId: String) {
+    coachLinkUser(coachId: $coachId, userId: $userId) { ${COACH_FIELDS} }
+  }
+`;
+
+/** Ficha de entrenador vinculada a la cuenta logueada (null si no hay). Requiere auth. */
+export async function fetchMyCoach({ signal } = {}) {
+  const data = await graphqlRequest(MY_COACH_QUERY, {}, { auth: true, signal });
+  return data.myCoach;
+}
+
+/** Vincula un entrenador a una cuenta (SUPER_ADMIN). `userId` null desvincula. */
+export async function linkCoachUser(coachId, userId) {
+  const data = await graphqlRequest(COACH_LINK_USER, { coachId, userId: userId ?? null }, { auth: true });
+  return data.coachLinkUser;
 }
 
 /* ─────────────── Historial de entrenadores ─────────────── */

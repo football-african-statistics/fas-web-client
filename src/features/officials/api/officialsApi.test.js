@@ -18,6 +18,10 @@ import {
   fetchRefereeEvaluationSummary,
   fetchRefereeMatchHistory,
   createRefereeEvaluation,
+  fetchMyReferee,
+  linkRefereeUser,
+  updateRefereeEvaluation,
+  deleteRefereeEvaluation,
 } from "./officialsApi";
 
 describe("officialsApi", () => {
@@ -100,5 +104,45 @@ describe("officialsApi", () => {
     await createRefereeEvaluation(input);
     expect(graphqlRequest.mock.calls[3][1].input).toEqual(input);
     expect(graphqlRequest.mock.calls[3][2].auth).toBe(true);
+  });
+});
+
+describe("officialsApi — vínculo cuenta y edición de evaluaciones", () => {
+  beforeEach(() => graphqlRequest.mockReset());
+
+  it("fetchMyReferee requires auth", async () => {
+    graphqlRequest.mockResolvedValueOnce({ myReferee: "ok" });
+    await expect(fetchMyReferee()).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("myReferee");
+    expect(vars).toEqual({});
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("linkRefereeUser sends refereeId + userId", async () => {
+    graphqlRequest.mockResolvedValueOnce({ refereeLinkUser: "ok" });
+    await expect(linkRefereeUser("r1", "u1")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("refereeLinkUser");
+    expect(vars).toEqual({ refereeId: "r1", userId: "u1" });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("updateRefereeEvaluation puts the id inside input", async () => {
+    graphqlRequest.mockResolvedValueOnce({ refereeEvaluationUpdate: "ok" });
+    await expect(updateRefereeEvaluation("e1", { positioning: 8 })).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("refereeEvaluationUpdate");
+    expect(vars).toEqual({ input: { id: "e1", positioning: 8 } });
+    expect(Boolean(opts?.auth)).toBe(true);
+  });
+
+  it("deleteRefereeEvaluation sends the id", async () => {
+    graphqlRequest.mockResolvedValueOnce({ refereeEvaluationDelete: "ok" });
+    await expect(deleteRefereeEvaluation("e1")).resolves.toBe("ok");
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("refereeEvaluationDelete");
+    expect(vars).toEqual({ id: "e1" });
+    expect(Boolean(opts?.auth)).toBe(true);
   });
 });

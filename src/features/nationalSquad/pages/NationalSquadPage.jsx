@@ -6,17 +6,11 @@ import StatBox from "../../../components/atoms/StatBox";
 import { Card, CardHead } from "../../../components/atoms/Card";
 import { useTeams, useNationalTeamSquad } from "../../teams/hooks/useTeams";
 import { usePlayers } from "../../players/hooks/usePlayers";
-import { fullName, positionGroup } from "../../../lib/entityFormat";
+import { useSquadCallUps } from "../../squads/hooks/useSquads";
+import { toDateInput } from "../../../lib/dateTime";
+import { fullName, positionGroup, formatValue } from "../../../lib/entityFormat";
 
 const POS_ORDER = ["GK", "DEF", "MID", "FWD"];
-
-/** 45000000 → "€45M"; 850000 → "€850K"; null → "—". */
-const formatValue = (v) => {
-  if (v === null || v === undefined) return "—";
-  if (v >= 1_000_000) return `€${Math.round(v / 100_000) / 10}M`;
-  if (v >= 1_000) return `€${Math.round(v / 1_000)}K`;
-  return `€${v}`;
-};
 
 /** Agrupa jugadores reales de un equipo nacional en GK/DEF/MID/FWD. */
 const buildSquad = (players, team) =>
@@ -71,7 +65,8 @@ const squad = [
  * selección de la API en `/national-squad`).
  * API-first: read model `nationalTeamSquad` (caps, valor, capitán, ranking,
  * historial AFCON); si viene vacío, jugadores con `teamId` de la selección;
- * y, sin datos, la plantilla de demostración de Camerún.
+ * y, sin datos, la plantilla de demostración de Camerún. Debajo, la última
+ * convocatoria publicada (squadCallUps con publishedOnly).
  */
 const NationalSquadPage = () => {
   const navigate = useNavigate();
@@ -83,9 +78,13 @@ const NationalSquadPage = () => {
   const apiTeams = useTeams({ page: 1, limit: 300 });
   const apiPlayers = usePlayers({ page: 1, limit: 500 });
   const teams = apiTeams.data?.items ?? [];
+  const nationalTeams = teams.filter((tm) => tm.isNationalTeam).sort((a, b) => a.name.localeCompare(b.name));
   const nationalTeam = teamId ? teams.find((tm) => tm.id === teamId) : teams.find((tm) => tm.isNationalTeam);
   const readModel = useNationalTeamSquad(nationalTeam?.id).data;
   const clubName = (id) => teams.find((tm) => tm.id === id)?.name;
+  const callUps = useSquadCallUps(nationalTeam?.id, { publishedOnly: true }).data ?? [];
+  const latestCallUp = [...callUps].sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)))[0];
+  const playerName = (id) => fullName((apiPlayers.data?.items ?? []).find((p) => p.id === id)) || "—";
 
   const rmGroups = readModel ? buildFromReadModel(readModel, clubName) : [];
   const rmSize = rmGroups.reduce((n, g) => n + g.players.length, 0);
@@ -107,7 +106,9 @@ const NationalSquadPage = () => {
         style={{ background: "var(--bg2)" }}
         eyebrow={t("p5.sq.eyebrow")}
         title={usingApi ? `🦁 ${readModel?.teamName ?? nationalTeam.name}` : "🦁 Cameroon — Indomitable Lions"}
-        subtitle={usingReadModel && readModel.coach ? `${t("p5.sq.coach", "Head coach")}: ${readModel.coach.name}${readModel.coach.nationality ? ` (${readModel.coach.nationality})` : ""}` : t("p5.sq.sub")}
+        subtitle={usingReadModel && readModel.coach
+          ? `${t("p5.sq.coach", "Head coach")}: ${readModel.coach.name}${readModel.coach.nationality ? ` (${readModel.coach.nationality})` : ""}`
+          : usingApi ? t("p5.sq.subLive", "National team squad registered on FAS.") : t("p5.sq.sub")}
         badges={usingApi ? (
           <>
             <Badge variant="green">{squadSize}</Badge>
@@ -119,6 +120,13 @@ const NationalSquadPage = () => {
         )}
       />
       <div className="wrap">
+        {nationalTeams.length > 1 && (
+          <div style={{ maxWidth: 320, marginBottom: 14 }}>
+            <select className="dash-select" aria-label="National team" value={nationalTeam?.id ?? ""} onChange={(e) => navigate(`/national-squad/${e.target.value}`)}>
+              {nationalTeams.map((tm) => <option key={tm.id} value={tm.id}>{tm.name}</option>)}
+            </select>
+          </div>
+        )}
         <div className="stat-grid sg4" style={{ marginBottom: 18 }}>
           <StatBox value={String(squadSize)} label={t("p5.sq.sSize")} variant="green" />
           {usingReadModel ? (
@@ -158,6 +166,26 @@ const NationalSquadPage = () => {
             ))}
           </div>
         </Card>
+
+        {latestCallUp && (
+          <Card style={{ maxWidth: 820, marginTop: 16 }}>
+            <CardHead
+              title={`${t("p5.sq.latestCallUp", "Latest call-up")} · ${latestCallUp.title}`}
+              right={<Badge variant="blue">{latestCallUp.players.length}</Badge>}
+            />
+            <div style={{ padding: "8px 16px 12px" }}>
+              <div style={{ fontSize: 12, color: "var(--text3)", marginBottom: 8 }}>
+                {[latestCallUp.competition, [toDateInput(latestCallUp.windowStart), toDateInput(latestCallUp.windowEnd)].filter(Boolean).join(" → ")].filter(Boolean).join(" · ")}
+              </div>
+              {[...latestCallUp.players].sort((a, b) => (a.shirtNumber ?? 99) - (b.shirtNumber ?? 99)).map((p) => (
+                <div key={p.id} className="info-row" style={{ cursor: "pointer" }} onClick={() => navigate(`/player/${p.playerId}`)}>
+                  <span className="ik">{p.shirtNumber ?? "—"}</span>
+                  <span className="iv">{playerName(p.playerId)}{p.isCaptain ? " (C)" : ""}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
 
         {usingReadModel && titles > 0 && (
           <Card style={{ maxWidth: 820, marginTop: 16 }}>

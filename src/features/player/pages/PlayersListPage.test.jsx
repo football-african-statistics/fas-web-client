@@ -42,7 +42,7 @@ describe("PlayersListPage", () => {
     await waitFor(() => expect(screen.getByText("Sadio Mané")).toBeInTheDocument());
     expect(screen.getByText("Forward")).toBeInTheDocument();
     expect(screen.getByText("Senegal")).toBeInTheDocument();
-    expect(screen.getByText("Al Nassr")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Al Nassr" })).toBeInTheDocument();
     expect(screen.getByText("Achraf Hakimi")).toBeInTheDocument();
     expect(screen.getByText(/free agent/i)).toBeInTheDocument();
   });

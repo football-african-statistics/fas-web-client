@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
 import DashField from "../../dashboard/components/DashField";
@@ -7,6 +7,8 @@ import {
   useRefereeEvaluations,
   useRefereeEvaluationSummary,
   useCreateRefereeEvaluation,
+  useUpdateRefereeEvaluation,
+  useDeleteRefereeEvaluation,
 } from "../hooks/useOfficials";
 import { useMatches } from "../../matches/hooks/useMatches";
 import { useMatchContext } from "../../matches/hooks/useMatchContext";
@@ -19,8 +21,7 @@ const score = (name, label) => ({ name, label, type: "number", required: true, p
 
 /**
  * Evaluaciones de árbitros: se elige el árbitro, se ven sus medias y sus
- * evaluaciones, y se registran nuevas (opcionalmente ligadas a un partido).
- * La API no expone edición ni borrado de evaluaciones.
+ * evaluaciones, y se registran, editan o borran (opcionalmente ligadas a un partido).
  */
 const RefereeEvaluationsAdmin = () => {
   const { t } = useTranslation();
@@ -31,6 +32,19 @@ const RefereeEvaluationsAdmin = () => {
   const matches = useMatches({ page: 1, limit: 200 });
   const ctx = useMatchContext();
   const create = useCreateRefereeEvaluation();
+  const update = useUpdateRefereeEvaluation();
+  const remove = useDeleteRefereeEvaluation();
+
+  const toFormValues = useCallback((r) => ({
+    matchId: r.matchId ?? "",
+    gameControl: r.gameControl ?? "",
+    ruleApplication: r.ruleApplication ?? "",
+    positioning: r.positioning ?? "",
+    communication: r.communication ?? "",
+    physicalCondition: r.physicalCondition ?? "",
+    conflictedDecisions: r.conflictedDecisions ?? "",
+    reportNotes: r.reportNotes ?? "",
+  }), []);
 
   const items = referees.data?.items ?? [];
   const matchOptions = (matches.data?.items ?? []).map((m) => ({
@@ -67,8 +81,7 @@ const RefereeEvaluationsAdmin = () => {
       rows={evaluations.data ?? []}
       loading={Boolean(refereeId) && evaluations.isLoading}
       loadError={evaluations.isError ? evaluations.error?.message : undefined}
-      busy={create.isPending || !refereeId}
-      editable={false}
+      busy={create.isPending || update.isPending || remove.isPending || !refereeId}
       fields={[
         { name: "matchId", label: "Match", type: "select", options: matchOptions, placeholder: "Optional" },
         score("gameControl", "Game control"),
@@ -87,9 +100,10 @@ const RefereeEvaluationsAdmin = () => {
         { key: "positioning", label: "Pos.", align: "center" },
         { key: "communication", label: "Comm.", align: "center" },
       ]}
-      toFormValues={() => ({})}
+      toFormValues={toFormValues}
       onCreate={(values) => create.mutateAsync({ ...values, refereeId })}
-      onUpdate={() => Promise.resolve()}
+      onUpdate={(id, values) => update.mutateAsync({ id, refereeId, input: values })}
+      onDelete={(id) => remove.mutateAsync({ id, refereeId })}
     />
   );
 };

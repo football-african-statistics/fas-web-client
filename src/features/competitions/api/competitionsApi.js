@@ -397,6 +397,63 @@ export async function fetchCupBracket(stageId, { signal } = {}) {
   return data.cupBracket;
 }
 
+const TOP_ASSISTS_QUERY = `
+  query TopAssists($stageId: ID!, $limit: Int) {
+    topAssists(stageId: $stageId, limit: $limit) {
+      position
+      playerId
+      teamId
+      assists
+    }
+  }
+`;
+
+const TEAM_FORM_QUERY = `
+  query TeamForm($stageId: ID!, $teamId: ID!, $last: Int) {
+    teamForm(stageId: $stageId, teamId: $teamId, last: $last) {
+      teamId
+      form
+      results {
+        matchId
+        kickOff
+        opponentTeamId
+        isHome
+        goalsFor
+        goalsAgainst
+        outcome
+      }
+    }
+  }
+`;
+
+/** Máximos asistentes de una fase (desc por asistencias). Solo ids: resolver nombres aparte. */
+export async function fetchTopAssists(stageId, { limit = 10, signal } = {}) {
+  const data = await graphqlRequest(TOP_ASSISTS_QUERY, { stageId, limit }, { signal });
+  return data.topAssists;
+}
+
+/**
+ * Racha reciente de un equipo en una fase: `form` es la cadena de resultados
+ * (p. ej. "LWLWW", el más reciente primero) y `results` el detalle por partido,
+ * en el mismo orden.
+ */
+export async function fetchTeamForm(stageId, teamId, { last = 5, signal } = {}) {
+  const data = await graphqlRequest(TEAM_FORM_QUERY, { stageId, teamId, last }, { signal });
+  return data.teamForm;
+}
+
+const COMPETITIONS_SEARCH_QUERY = `
+  query CompetitionsSearch($query: String!, $limit: Int) {
+    competitionsSearch(query: $query, limit: $limit) { ${COMPETITION_FIELDS} }
+  }
+`;
+
+/** Búsqueda de competiciones por texto (nombre o código). */
+export async function searchCompetitions(query, { limit = 10, signal } = {}) {
+  const data = await graphqlRequest(COMPETITIONS_SEARCH_QUERY, { query, limit }, { signal });
+  return data.competitionsSearch;
+}
+
 /* ─────────────── Generación de calendarios (SUPER_ADMIN) ─────────────── */
 
 const LEAGUE_SCHEDULE_GENERATE = `

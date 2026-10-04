@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
@@ -8,14 +9,14 @@ import { selectReferees, selectCountries } from "../../../app/slices/dataSlice";
 import { useReferees } from "../../officials/hooks/useOfficials";
 import { useFederations } from "../../governance/hooks/useGovernance";
 import { fullName } from "../../../lib/entityFormat";
-
-const emailFor = (name) => `${(name || "ref").toLowerCase().replace(/[^a-z]+/g, ".")}@referee.fas`;
+import { refereeEmailFor as emailFor } from "../utils/refereeEmail";
 
 /**
  * Directorio público de árbitros. Consume la API real (`useReferees`) con
  * fallback a `dataSlice.staff` (mock) cuando la API no devuelve filas o falla,
  * siguiendo el patrón de `useAfricaCountries`. Las filas se normalizan a un
- * shape común { id, name, nationality, org, games, country }.
+ * shape común { id, name, nationality, org, games, country }. Cada nombre
+ * enlaza a la ficha del árbitro (`/referees/:id`).
  */
 const RefereesDirectoryPage = () => {
   const { t } = useTranslation();
@@ -65,7 +66,7 @@ const RefereesDirectoryPage = () => {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td style={{ fontWeight: 700 }}>{r.name}</td>
+                  <td style={{ fontWeight: 700 }}><Link to={`/referees/${r.id}`} style={{ color: "var(--text)" }}>{r.name}</Link></td>
                   <td>{r.nationality}</td>
                   <td>{r.org}</td>
                   <td className="c"><span className="mn">{r.games}</span></td>

@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
 import MatchPicker from "./MatchPicker";
-import { useMatchEvents, useCreateMatchEvent } from "../hooks/useMatches";
+import { useMatchEvents, useCreateMatchEvent, useUpdateMatchEvent, useDeleteMatchEvent } from "../hooks/useMatches";
 import { useMatchContext } from "../hooks/useMatchContext";
 import { usePlayers } from "../../players/hooks/usePlayers";
 import { MATCH_EVENT_TYPES } from "../api/matchesApi";
@@ -14,7 +14,7 @@ const GEO = "platform:configure";
 /**
  * Panel admin de eventos de partido (goles, tarjetas, cambios). Se elige el
  * partido arriba; el formulario ofrece solo sus dos equipos y sus jugadores.
- * La API no expone edición ni borrado de eventos: el panel es de solo alta.
+ * Los eventos se pueden editar y borrar (matchEventUpdate / matchEventDelete).
  */
 const MatchEventsAdmin = () => {
   const { t } = useTranslation();
@@ -23,6 +23,18 @@ const MatchEventsAdmin = () => {
   const players = usePlayers({ page: 1, limit: 500 });
   const ctx = useMatchContext();
   const create = useCreateMatchEvent();
+  const update = useUpdateMatchEvent();
+  const remove = useDeleteMatchEvent();
+
+  const toFormValues = useCallback((r) => ({
+    teamId: r.teamId ?? "",
+    eventType: r.eventType ?? "",
+    minute: r.minute ?? "",
+    addedTime: r.addedTime ?? "",
+    playerId: r.playerId ?? "",
+    secondaryPlayerId: r.secondaryPlayerId ?? "",
+    notes: r.notes ?? "",
+  }), []);
 
   const teamIds = match ? [match.homeTeamId, match.awayTeamId] : [];
   const teamOptions = teamIds.map((id) => ({ value: id, label: ctx.teamName(id) ?? id }));
@@ -48,8 +60,7 @@ const MatchEventsAdmin = () => {
       rows={rows}
       loading={Boolean(match) && events.isLoading}
       loadError={events.isError ? events.error?.message : undefined}
-      busy={create.isPending || !match}
-      editable={false}
+      busy={create.isPending || update.isPending || remove.isPending || !match}
       fields={[
         { name: "teamId", label: "Team", type: "select", required: true, options: teamOptions, placeholder: "Select a team" },
         { name: "eventType", label: "Event", type: "select", required: true, options: MATCH_EVENT_TYPES.map((v) => ({ value: v, label: v })), placeholder: "Select an event" },
@@ -66,9 +77,10 @@ const MatchEventsAdmin = () => {
         { key: "player", label: "Player", render: (r) => (r.playerId ? playerName(r.playerId) : "—") },
         { key: "view", label: "", align: "right", render: (r) => <Link to={`/match-event/${r.id}`} className="blue" style={{ fontSize: 12 }}>View</Link> },
       ]}
-      toFormValues={() => ({})}
+      toFormValues={toFormValues}
       onCreate={(values) => create.mutateAsync({ ...values, matchId: match.id })}
-      onUpdate={() => Promise.resolve()}
+      onUpdate={(id, values) => update.mutateAsync({ id, input: values })}
+      onDelete={(id) => remove.mutateAsync(id)}
     />
   );
 };

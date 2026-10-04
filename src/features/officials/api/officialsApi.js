@@ -13,6 +13,7 @@ import { graphqlRequest } from "../../../lib/graphqlClient";
 const REFEREE_FIELDS = `
   id
   federationId
+  userId
   firstName
   lastName
   dateOfBirth
@@ -100,6 +101,32 @@ export async function updateReferee(id, input) {
 export async function deleteReferee(id) {
   const data = await graphqlRequest(REFEREE_DELETE, { id }, { auth: true });
   return data.refereeDelete;
+}
+
+/* ─────────────── Vínculo cuenta ↔ árbitro ─────────────── */
+
+const MY_REFEREE_QUERY = `
+  query MyReferee {
+    myReferee { ${REFEREE_FIELDS} }
+  }
+`;
+
+const REFEREE_LINK_USER = `
+  mutation RefereeLinkUser($refereeId: ID!, $userId: String) {
+    refereeLinkUser(refereeId: $refereeId, userId: $userId) { ${REFEREE_FIELDS} }
+  }
+`;
+
+/** Ficha de árbitro vinculada a la cuenta logueada (null si no hay). Requiere auth. */
+export async function fetchMyReferee({ signal } = {}) {
+  const data = await graphqlRequest(MY_REFEREE_QUERY, {}, { auth: true, signal });
+  return data.myReferee;
+}
+
+/** Vincula un árbitro a una cuenta (SUPER_ADMIN). `userId` null desvincula. */
+export async function linkRefereeUser(refereeId, userId) {
+  const data = await graphqlRequest(REFEREE_LINK_USER, { refereeId, userId: userId ?? null }, { auth: true });
+  return data.refereeLinkUser;
 }
 
 /* ─────────────── Designaciones (terna por partido) ─────────────── */
@@ -255,4 +282,28 @@ export async function fetchRefereeMatchHistory(refereeId, { signal } = {}) {
 export async function createRefereeEvaluation(input) {
   const data = await graphqlRequest(REFEREE_EVALUATION_CREATE, { input }, { auth: true });
   return data.refereeEvaluationCreate;
+}
+
+const REFEREE_EVALUATION_UPDATE = `
+  mutation RefereeEvaluationUpdate($input: UpdateRefereeEvaluationInput!) {
+    refereeEvaluationUpdate(input: $input) { ${EVALUATION_FIELDS} }
+  }
+`;
+
+const REFEREE_EVALUATION_DELETE = `
+  mutation RefereeEvaluationDelete($id: ID!) {
+    refereeEvaluationDelete(id: $id)
+  }
+`;
+
+/** Actualiza una evaluación (el id va dentro de input, como en el resto de *Update). */
+export async function updateRefereeEvaluation(id, input) {
+  const data = await graphqlRequest(REFEREE_EVALUATION_UPDATE, { input: { id, ...input } }, { auth: true });
+  return data.refereeEvaluationUpdate;
+}
+
+/** Elimina una evaluación. Devuelve Boolean. */
+export async function deleteRefereeEvaluation(id) {
+  const data = await graphqlRequest(REFEREE_EVALUATION_DELETE, { id }, { auth: true });
+  return data.refereeEvaluationDelete;
 }

@@ -16,6 +16,19 @@ export const COMPETITION_CODES = {
   WCQ: "WCQ",
 };
 
+/* Competiciones con página propia (por familia de código). */
+const COMPETITION_PAGES = [
+  [COMPETITION_CODES.AFCON, "/international/afcon"],
+  [COMPETITION_CODES.CAF_CL, "/international/caf-cl"],
+  [COMPETITION_CODES.CAF_CC, "/international/caf-conf"],
+  [COMPETITION_CODES.CHAN, "/international/chan"],
+  [COMPETITION_CODES.WCQ, "/international/wc-qualifiers"],
+];
+
+/** Ruta pública de una competición: su página propia o `/league/:id` (ligas y copas nacionales). */
+export const competitionPath = (competition) =>
+  COMPETITION_PAGES.find(([base]) => matchesCode(competition?.code, base))?.[1] ?? `/league/${competition?.id}`;
+
 /** ¿`code` pertenece a la familia `base`? ("AFCON-2025" ∈ "AFCON"; "AFCONX" no). */
 export const matchesCode = (code, base) => {
   const c = String(code ?? "").toUpperCase();
@@ -77,7 +90,8 @@ export const signed = (n) => (n > 0 ? `+${n}` : String(n ?? 0));
 /**
  * Fila de standings de la API → fila de la tabla completa de LeaguePage.
  * Zonas: las `promotionSpots` primeras en verde, las `relegationSpots` últimas
- * en rojo (descenso). La API no expone la racha, así que `form` va vacío.
+ * en rojo (descenso). La racha se pide aparte por equipo (teamForm), así que
+ * `form` va vacío.
  */
 export const toLeagueRow = (standing, { teamName, promotionSpots = 0, relegationSpots = 0, total = 0 } = {}) => {
   const releg = relegationSpots > 0 && standing.position > total - relegationSpots;

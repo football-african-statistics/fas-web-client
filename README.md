@@ -20,9 +20,14 @@ El proyecto usa **pnpm** (versión fijada en `packageManager`; se activa con cor
 ```bash
 corepack enable
 pnpm install
-cp .env.example .env      # VITE_API_URL=https://fas-dev.site/graphql
+cp .env.example .env.local   # VITE_API_URL=https://fas-dev.site/graphql
 pnpm dev
 ```
+
+> **Importante:** sin `VITE_API_URL` el cliente llama a `http://localhost:3000/graphql` y, si ahí no hay
+> backend, **todas las páginas muestran el contenido de demostración** (no hay error visible). Desde el
+> 3/10/2026 el HTTPS de dev (`https://fas-dev.site`) rechaza conexiones: mientras dure, usar
+> `VITE_API_URL=http://fas-dev.site/graphql` y `GRAPHQL_URL=http://fas-dev.site/graphql pnpm validate:graphql`.
 
 ## Scripts
 
@@ -43,7 +48,7 @@ src/
   app/            store de Redux (auth y datos de demostración)
   components/     atoms / molecules / organisms del design system
   features/<x>/   api/ (GraphQL) · hooks/ (TanStack Query) · components/ · pages/ · utils/
-  lib/            cliente GraphQL, tokens, fechas, vínculos cuenta ↔ entidad
+  lib/            cliente GraphQL, tokens, fechas, formato de entidades, vínculos cuenta ↔ entidad
   routes/         árbol de rutas (AppRoutes.jsx)
   i18n/           traducciones
   test/           utilidades de test

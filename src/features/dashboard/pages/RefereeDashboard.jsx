@@ -20,9 +20,11 @@ import {
   useRefereeMatchHistory,
   useRefereeEvaluations,
   useRefereeEvaluationSummary,
+  useMyReferee,
 } from "../../officials/hooks/useOfficials";
 import { useTeamLookup } from "../../competitions/hooks/useEntityLookup";
 import { getLinkedRefereeId, setLinkedRefereeId, clearLinkedRefereeId } from "../../../lib/myRefereeLink";
+import { getIdToken } from "../../../lib/authToken";
 import { fullName } from "../../../lib/entityFormat";
 import { splitDateTime } from "../../../lib/dateTime";
 
@@ -61,7 +63,8 @@ LinkRefereeCard.propTypes = { onLink: PropTypes.func.isRequired };
 /**
  * Referee panel: availability, appointments (own match assignments), certs.
  *
- * API-first: si la cuenta vinculó su ficha real (myRefereeLink), el perfil, las
+ * API-first: la ficha es la vinculada por el admin (myReferee) o, si no hay, la
+ * elegida en el cliente (myRefereeLink). Con ella, el perfil, las
  * designaciones (refereeMatchHistory, que carga el admin con refereeAssign) y
  * las evaluaciones vienen de la API. Si no, se ofrece vincularla y se mantienen
  * las designaciones de demostración (dataSlice).
@@ -70,8 +73,11 @@ const RefereeDashboard = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
   const dispatch = useDispatch();
-  const [linkedId, setLinkedId] = useState(() => getLinkedRefereeId(user?.email));
-  const referee = useReferee(linkedId);
+  const myReferee = useMyReferee({ enabled: Boolean(getIdToken()) });
+  const [localId, setLocalId] = useState(() => getLinkedRefereeId(user?.email));
+  const serverLinked = Boolean(myReferee.data);
+  const linkedId = myReferee.data?.id ?? localId;
+  const referee = useReferee(serverLinked ? null : localId);
   const history = useRefereeMatchHistory(linkedId);
   const evaluations = useRefereeEvaluations(linkedId);
   const summary = useRefereeEvaluationSummary(linkedId);
@@ -79,9 +85,9 @@ const RefereeDashboard = () => {
   const appointments = useSelector(selectAppointments);
   const mine = appointments.filter((a) => a.refereeEmail === user?.email);
 
-  const real = referee.data;
-  const link = (id) => { setLinkedRefereeId(user?.email, id); setLinkedId(id); };
-  const unlink = () => { clearLinkedRefereeId(user?.email); setLinkedId(null); };
+  const real = myReferee.data ?? referee.data;
+  const link = (id) => { setLinkedRefereeId(user?.email, id); setLocalId(id); };
+  const unlink = () => { clearLinkedRefereeId(user?.email); setLocalId(null); };
 
   const historyRows = (history.data ?? []).map((h) => {
     const { date } = splitDateTime(h.kickOff);
@@ -136,9 +142,11 @@ const RefereeDashboard = () => {
               <DashInfoRow label="Division">{real.refereeDivision ?? "—"}</DashInfoRow>
               <DashInfoRow label="Nationality">{real.nationality || "—"}</DashInfoRow>
               <DashInfoRow label="City">{real.city || "—"}</DashInfoRow>
-              <DashInfoRow label={t("dash.referee.realProfile", "Real profile")}>
-                <button type="button" className="dash-btn dash-btn-o" onClick={unlink}>{t("dash.player.change", "Change")}</button>
-              </DashInfoRow>
+              {!serverLinked && (
+                <DashInfoRow label={t("dash.referee.realProfile", "Real profile")}>
+                  <button type="button" className="dash-btn dash-btn-o" onClick={unlink}>{t("dash.player.change", "Change")}</button>
+                </DashInfoRow>
+              )}
             </div>
           )}
         </CardBody></Card>

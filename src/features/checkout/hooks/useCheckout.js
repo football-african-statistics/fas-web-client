@@ -20,6 +20,10 @@ import {
   fetchUserSubscriptions,
   createUserSubscription,
   refundSubscription,
+  updatePlan,
+  deletePlan,
+  updateCategory,
+  deleteCategory,
 } from "../api/checkoutApi";
 
 export const membershipKeys = {
@@ -132,3 +136,38 @@ export function useRefundSubscription() {
 }
 
 export default useCheckout;
+
+/* ─────────────── Edición de planes y categorías ─────────────── */
+
+export function useUpdatePlan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }) => updatePlan(id, input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["membership", "plans"] }),
+  });
+}
+
+export function useDeletePlan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deletePlan,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["membership", "plans"] }),
+  });
+}
+
+/* Una categoría cambia también la agrupación de los planes. */
+export function useUpdateCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }) => updateCategory(id, input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["membership"] }),
+  });
+}
+
+export function useDeleteCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deleteCategory,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["membership"] }),
+  });
+}

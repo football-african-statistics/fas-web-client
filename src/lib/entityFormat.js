@@ -39,5 +39,13 @@ export const positionGroup = (position) => {
   return "MID";
 };
 
+/** Valor de mercado: 45000000 → "€45M"; 850000 → "€850K"; null → "—". */
+export const formatValue = (v) => {
+  if (v === null || v === undefined) return "—";
+  if (v >= 1_000_000) return `€${Math.round(v / 100_000) / 10}M`;
+  if (v >= 1_000) return `€${Math.round(v / 1_000)}K`;
+  return `€${v}`;
+};
+
 /** ¿El teamGender corresponde a fútbol femenino? (tolerante a MALE/FEMALE/WOMEN…). */
 export const isWomenGender = (gender) => /f|w/i.test(String(gender ?? "").trim().charAt(0));

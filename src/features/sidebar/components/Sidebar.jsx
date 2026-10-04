@@ -6,12 +6,14 @@ import { africaMapData } from "../../map/data/africaMapData";
 import StatsCard from "./StatsCard";
 import FeaturedCountries from "./FeaturedCountries";
 import LiveCompetitions from "./LiveCompetitions";
+import { useCurrentSeason } from "../../stats/hooks/useStats";
 
 /** Home page sidebar (mockup .map-sidebar). */
 const Sidebar = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { season } = useCurrentSeason();
 
   const exploreCameroon = () => {
     const data = africaMapData.countries.cameroon;
@@ -22,7 +24,7 @@ const Sidebar = () => {
   return (
     <aside className="map-sidebar">
       <div className="platform-hero sidebar-section">
-        <div className="ph-badge">{t("home.badge")}</div>
+        <div className="ph-badge">{season ? `${t("home.liveLabel", "Live")} · ${season.name}` : t("home.badge")}</div>
         <div className="ph-title">
           Football<br />
           <span className="g">African</span><br />
