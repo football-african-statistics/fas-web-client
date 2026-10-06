@@ -1,219 +1,53 @@
+import { buildPerf } from "../../../lib/profilePerf";
 /**
- * Academias de demostración. La API todavía no tiene la entidad academia, así
- * que el directorio (`/academies`) y la ficha (`/academies/:id`) usan estos
- * datos, marcados en la UI como "Datos de ejemplo", hasta que el backend la exponga.
+ * Academias de fútbol africanas reales (academies.json), mientras la API no
+ * tenga la entidad academia. Fuente: Wikipedia (artículo de cada academia),
+ * extraídas el 2026-10-04: sede, año de fundación, fundador, web y sexo de sus
+ * jugadores cuando el artículo lo indica (`gender`: "M" | "F" | "mixed" | null).
  *
- * `squads` tiene la plantilla publicada de cada categoría; las categorías sin
- * entrada muestran solo el número de jugadores (`ageGroups[].count`).
+ * Forma: { id, name, iso, city, founded, founder, website, gender, leagues[], ageGroups[] (edades U..),
+ *   squad[[dorsal, pos, nac, nombre]], club ({ league, leagueName, club, clubName } | null), description, wiki, revised }
+ * `leagues` = competiciones del infobox; `ageGroups` = categorías por edad citadas en el artículo
+ * (sin las referidas a selecciones o torneos internacionales); `club` = equipo con el mismo nombre en
+ * la liga nacional del país (data/countryLeagues.js).
  */
-export const ACADEMIES = [
-  {
-    id: "afy",
-    name: "AFY — Académie de Football Yaoundé",
-    short: "AFY",
-    country: "Cameroon",
-    flag: "🇨🇲",
-    city: "Yaoundé",
-    status: "active",
-    president: "Paul Mbarga",
-    owner: "AFY Foundation",
-    director: "Roger Atangana",
-    founded: "2001",
-    ground: "Complexe Mvan",
-    capacity: "2,000",
-    kit: "Green / White",
-    website: "afy-cm.org",
-    ageGroups: [
-      { g: "U19", count: 18 }, { g: "U17", count: 20 }, { g: "U15", count: 22 }, { g: "U13", count: 24 },
-    ],
-    staff: [
-      ["U19 Coach", "Claude Essama"], ["U17 Coach", "Pierre Nkomo"], ["U15 Coach", "Henri Fogue"],
-      ["GK Coach", "Albert Ndi"], ["Fitness", "Jean Abanda"], ["Physio", "Marie Owono"],
-    ],
-    squads: {
-      U19: [
-        { n: 1, name: "Thierry Mbida", pos: "GK", age: 18 },
-        { n: 2, name: "Christophe Ngono", pos: "RB", age: 17 },
-        { n: 4, name: "Josué Ateba", pos: "CB", age: 18 },
-        { n: 5, name: "Simon Mvondo", pos: "CB", age: 17 },
-        { n: 8, name: "Élysée Fouda", pos: "CM", age: 18 },
-        { n: 10, name: "Aurélio Beyala", pos: "AM", age: 17, star: true },
-        { n: 11, name: "Raphaël Enow", pos: "LW", age: 16 },
-        { n: 9, name: "Hector Ekome", pos: "ST", age: 18 },
-      ],
-      U17: [
-        { n: 1, name: "Brice Ondoa", pos: "GK", age: 16 },
-        { n: 3, name: "Yannick Essomba", pos: "LB", age: 16 },
-        { n: 6, name: "Gaël Manga", pos: "DM", age: 16 },
-        { n: 7, name: "Samuel Ndjock", pos: "RW", age: 15, star: true },
-        { n: 10, name: "Junior Abega", pos: "AM", age: 16 },
-        { n: 9, name: "Franck Nlend", pos: "ST", age: 16 },
-      ],
-    },
-  },
-  {
-    id: "lagos-stars",
-    name: "Lagos Stars Football Academy",
-    short: "LSFA",
-    country: "Nigeria",
-    flag: "🇳🇬",
-    city: "Lagos",
-    status: "active",
-    president: "Adewale Ogunleye",
-    owner: "Stars Sports Group",
-    director: "Emeka Nwosu",
-    founded: "2008",
-    ground: "Ikeja Youth Park",
-    capacity: "3,500",
-    kit: "Gold / Black",
-    website: "lagosstars.ng",
-    ageGroups: [{ g: "U19", count: 22 }, { g: "U17", count: 24 }, { g: "U15", count: 20 }],
-    staff: [
-      ["U19 Coach", "Tunde Bakare"], ["U17 Coach", "Ifeanyi Okeke"], ["GK Coach", "Yusuf Danladi"],
-      ["Fitness", "Kola Adeyemi"], ["Scout", "Chinedu Obi"], ["Physio", "Ngozi Eze"],
-    ],
-    squads: {
-      U19: [
-        { n: 1, name: "Daniel Akpan", pos: "GK", age: 18 },
-        { n: 4, name: "Ibrahim Lawal", pos: "CB", age: 18 },
-        { n: 8, name: "Chukwuma Obi", pos: "CM", age: 17 },
-        { n: 10, name: "Samuel Adebayo", pos: "AM", age: 17, star: true },
-        { n: 11, name: "Victor Okon", pos: "LW", age: 18 },
-        { n: 9, name: "Musa Garba", pos: "ST", age: 18 },
-      ],
-    },
-  },
-  {
-    id: "etoile-dakar",
-    name: "Académie Étoile de Dakar",
-    short: "AED",
-    country: "Senegal",
-    flag: "🇸🇳",
-    city: "Dakar",
-    status: "active",
-    president: "Mamadou Diop",
-    owner: "Fondation Étoile",
-    director: "Cheikh Ndiaye",
-    founded: "2003",
-    ground: "Stade de Thiès-Nord",
-    capacity: "1,800",
-    kit: "Blue / White",
-    website: "etoile-dakar.sn",
-    ageGroups: [{ g: "U19", count: 20 }, { g: "U17", count: 21 }, { g: "U15", count: 19 }, { g: "U13", count: 16 }],
-    staff: [
-      ["U19 Coach", "Ousmane Faye"], ["U17 Coach", "Lamine Sarr"], ["U15 Coach", "Abdou Seck"],
-      ["GK Coach", "Pape Gueye"], ["Fitness", "Aliou Ba"], ["Physio", "Fatou Diallo"],
-    ],
-    squads: {
-      U19: [
-        { n: 1, name: "Moustapha Fall", pos: "GK", age: 18 },
-        { n: 5, name: "Ibrahima Sow", pos: "CB", age: 18 },
-        { n: 6, name: "Babacar Thiam", pos: "DM", age: 17 },
-        { n: 10, name: "Modou Camara", pos: "AM", age: 17, star: true },
-        { n: 7, name: "Assane Mbaye", pos: "RW", age: 16 },
-        { n: 9, name: "El Hadji Kane", pos: "ST", age: 18 },
-      ],
-    },
-  },
-  {
-    id: "atlas-youth",
-    name: "Atlas Youth Academy",
-    short: "AYA",
-    country: "Morocco",
-    flag: "🇲🇦",
-    city: "Casablanca",
-    status: "active",
-    president: "Karim Benali",
-    owner: "Atlas Sport SA",
-    director: "Youssef El Idrissi",
-    founded: "2011",
-    ground: "Centre Sportif Bouskoura",
-    capacity: "2,500",
-    kit: "Red / Green",
-    website: "atlasyouth.ma",
-    ageGroups: [{ g: "U19", count: 19 }, { g: "U17", count: 22 }, { g: "U15", count: 24 }],
-    staff: [
-      ["U19 Coach", "Rachid Amrani"], ["U17 Coach", "Hicham Tazi"], ["GK Coach", "Said Ouali"],
-      ["Fitness", "Nabil Chraibi"], ["Analyst", "Omar Bennani"], ["Physio", "Salma Kettani"],
-    ],
-    squads: {
-      U19: [
-        { n: 1, name: "Anas Lahlou", pos: "GK", age: 18 },
-        { n: 3, name: "Zakaria Berrada", pos: "LB", age: 17 },
-        { n: 8, name: "Ilyas Fassi", pos: "CM", age: 18 },
-        { n: 10, name: "Adam Saidi", pos: "AM", age: 17, star: true },
-        { n: 11, name: "Mehdi Alaoui", pos: "LW", age: 17 },
-        { n: 9, name: "Ayoub Raji", pos: "ST", age: 18 },
-      ],
-    },
-  },
-  {
-    id: "nile-valley",
-    name: "Nile Valley Football Academy",
-    short: "NVFA",
-    country: "Egypt",
-    flag: "🇪🇬",
-    city: "Cairo",
-    status: "active",
-    president: "Hossam Farouk",
-    owner: "Nile Valley Holding",
-    director: "Ahmed Samir",
-    founded: "2006",
-    ground: "6th of October Training Centre",
-    capacity: "4,000",
-    kit: "White / Red",
-    website: "nilevalley-fa.eg",
-    ageGroups: [{ g: "U19", count: 21 }, { g: "U17", count: 23 }, { g: "U15", count: 20 }, { g: "U13", count: 18 }],
-    staff: [
-      ["U19 Coach", "Tarek Mostafa"], ["U17 Coach", "Mahmoud Adel"], ["U15 Coach", "Sherif Kamal"],
-      ["GK Coach", "Walid Hassan"], ["Fitness", "Amr Fathy"], ["Physio", "Mona Rashad"],
-    ],
-    squads: {
-      U19: [
-        { n: 1, name: "Omar Gaber", pos: "GK", age: 18 },
-        { n: 2, name: "Youssef Nabil", pos: "RB", age: 17 },
-        { n: 6, name: "Karim Hany", pos: "DM", age: 18 },
-        { n: 10, name: "Ziad Mansour", pos: "AM", age: 17, star: true },
-        { n: 7, name: "Mostafa Ezz", pos: "RW", age: 17 },
-        { n: 9, name: "Hamza Lotfy", pos: "ST", age: 18 },
-      ],
-    },
-  },
-  {
-    id: "kumasi-golden",
-    name: "Kumasi Golden Boots Academy",
-    short: "KGBA",
-    country: "Ghana",
-    flag: "🇬🇭",
-    city: "Kumasi",
-    status: "pending",
-    president: "Kwame Asante",
-    owner: "Golden Boots Trust",
-    director: "Kofi Mensah",
-    founded: "2015",
-    ground: "Ejisu Community Pitch",
-    capacity: "1,200",
-    kit: "Yellow / Green",
-    website: "goldenboots.gh",
-    ageGroups: [{ g: "U17", count: 20 }, { g: "U15", count: 22 }, { g: "U13", count: 25 }],
-    staff: [
-      ["U17 Coach", "Yaw Boateng"], ["U15 Coach", "Kojo Owusu"], ["GK Coach", "Ebo Quansah"],
-      ["Fitness", "Nana Agyeman"], ["Welfare", "Akosua Darko"],
-    ],
-    squads: {
-      U17: [
-        { n: 1, name: "Kwabena Ofori", pos: "GK", age: 16 },
-        { n: 4, name: "Isaac Amoah", pos: "CB", age: 16 },
-        { n: 8, name: "Felix Addo", pos: "CM", age: 16 },
-        { n: 10, name: "Michael Badu", pos: "AM", age: 15, star: true },
-        { n: 11, name: "Emmanuel Tetteh", pos: "LW", age: 16 },
-        { n: 9, name: "Joseph Antwi", pos: "ST", age: 16 },
-      ],
-    },
-  },
-];
+import data from "./academies.json";
+import { completeAcademies } from "./mockAcademies";
+
+/** Academias reales (con los huecos rellenados) + generadas en los países con pocas (mockAcademies.js). */
+export const ACADEMIES = completeAcademies(data);
 
 export const findAcademy = (id) => ACADEMIES.find((a) => a.id === id) ?? null;
 
-/** Nombre sin el prefijo "XXX — " para ordenar y filtrar por inicial. */
-export const sortName = (a) => a.name.replace(/^[^—]+—\s*/, "");
+/** Nombre para ordenar y filtrar por inicial (sin "FC", "AS"… delante). */
+export const sortName = (a) => a.name.replace(/^(FC|AS|ASC|JS)\s+/i, "");
+
+/** Segmentos de sexo para filtrar (null = la fuente no lo indica). */
+export const GENDERS = ["M", "F", "mixed", "unknown"];
+export const genderOf = (a) => a.gender ?? "unknown";
+
+/** Color del badge de cada segmento de sexo. */
+export const GENDER_VARIANT = { M: "blue", F: "gold", mixed: "green", unknown: "dim" };
+
+/** Categorías por edad presentes en alguna academia (para el filtro). */
+export const AGE_GROUPS = [...new Set(ACADEMIES.flatMap((a) => a.ageGroups))].sort((a, b) => a - b);
+
+/**
+ * Perfil de una academia frente a las demás (lib/profilePerf): años de
+ * actividad, nº de categorías, categoría más joven (menos es mejor) y más
+ * mayor, competiciones, primer equipo en la liga del país y plantilla real.
+ */
+export const academyPerformance = (id, now = 2026) => {
+  const me = ACADEMIES.find((a) => a.id === id);
+  if (!me) return null;
+  const metrics = [
+    { key: "years", better: "high", of: (a) => (a.founded ? now - Number(a.founded) : null) },
+    { key: "ageGroups", better: "high", of: (a) => a.ageGroups.length },
+    { key: "youngest", better: "low", of: (a) => (a.ageGroups.length ? Math.min(...a.ageGroups) : null) },
+    { key: "oldest", better: "high", of: (a) => (a.ageGroups.length ? Math.max(...a.ageGroups) : null) },
+    { key: "competitions", better: "high", of: (a) => (a.club ? 1 : 0) + a.leagues.filter((l) => l !== a.club?.leagueName).length },
+    { key: "seniorTeam", better: "high", of: (a) => (a.club ? 1 : 0) },
+    { key: "squad", better: "high", of: (a) => a.squad.length },
+  ];
+  return buildPerf(ACADEMIES, me, metrics);
+};

@@ -21,7 +21,7 @@ const Field = ({ label, error, children }) => (
   <div>
     <label className="ik" style={{ display: "block", marginBottom: 6 }}>{label}</label>
     {children}
-    {error && <div className="red" style={{ fontSize: 11, marginTop: 4 }}>{error}</div>}
+    {error && <div className="red" style={{ fontSize: "var(--fs-sm)", marginTop: 4 }}>{error}</div>}
   </div>
 );
 Field.propTypes = { label: PropTypes.string.isRequired, error: PropTypes.string, children: PropTypes.node };
@@ -220,7 +220,7 @@ const PaymentForm = ({ onSubmit, loading = false, submitLabel }) => {
         {loading ? t("checkout.processing", "Processing…") : submitLabel}
       </button>
 
-      <div style={{ fontSize: 10, color: "var(--text3)", lineHeight: 1.5 }}>
+      <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", lineHeight: 1.5 }}>
         {t("checkout.secureNote", "Your payment is processed securely. You'll be redirected to complete the payment.")}
       </div>
     </form>

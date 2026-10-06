@@ -49,7 +49,7 @@ const MatchesPage = () => {
               <div style={{ padding: "12px 16px" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
                   <Badge variant="blue">{m.league}</Badge>
-                  <span style={{ fontSize: 11, color: "var(--text3)" }}>
+                  <span style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>
                     {m.apiStatus === "LIVE" && <Badge variant="red">LIVE</Badge>} {m.apiStatus === "POSTPONED" && <Badge variant="dim">Postponed</Badge>} {m.date}{m.time ? ` · ${m.time}` : ""}
                   </span>
                 </div>

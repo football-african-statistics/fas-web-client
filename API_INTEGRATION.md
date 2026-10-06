@@ -177,7 +177,7 @@ los últimos 10 partidos de su equipo. Los campos de lista incluyen `dateOfBirth
 | Página | Datos reales | Demo solo si… |
 |---|---|---|
 | `ClubPage` `/club` | Directorio de clubes (sin selecciones): federación, nº de jugadores, valor | no hay equipos |
-| `ClubPage` `/club?team=` | Competición y posición (Match → Fixture → Stage), balance, racha (`teamForm`), entrenador (`currentTeamId`), edad media, nacionalidades, valor, plantilla, partidos, medias | Estadio, fundación, presidente, web y equipaciones: tarjeta aparte con badge **Datos de ejemplo** (la API no los tiene) |
+| `ClubPage` `/club?team=` | Competición y posición (Match → Fixture → Stage), balance, racha (`teamForm`), entrenador (`currentTeamId`), edad media, nacionalidades, valor, plantilla, partidos, medias | Presidente, fundación, estadio, aforo, dirección, web y equipaciones: valores de ejemplo dentro de "Detalles del club", marcados con * y nota al pie (la API no los tiene) |
 | `CoachPage` `/coach?coach=` | Perfil, balance y % de victorias con los partidos de su equipo, trayectoria (`coachHistories`), atributos | no hay entrenadores |
 | `LeaguePage` `/league/:id` | Liga: tabla, racha, goleadores, asistentes, minutos. Copa/híbrida sin página propia: fases (`CompetitionStages`) y goleadores | no hay liga |
 | `NationalSquadPage` | Selector de selecciones, plantilla, última convocatoria publicada | no hay selecciones |
@@ -221,14 +221,18 @@ Rutas públicas añadidas hoy (todas dentro del `Shell`):
 
 | Ruta | Página |
 |---|---|
-| `/league/:competitionId` | `LeaguePage` de una liga concreta (`/league` = primera liga nacional activa) |
-| `/national-squad/:teamId` | `NationalSquadPage` de una selección concreta |
+| `/league/:competitionId` | `LeaguePage` de una liga concreta (`/league` sin id redirige a `/leagues` desde el 2026-10-05) |
+| `/national-squad/:teamId` | `NationalSquadPage` de una selección concreta (`/national-squad` sin id redirige a `/national-teams`) |
 | `/coach-history/:id` | `CoachHistoryDetailPage` |
 | `/coach-scores/:id` | `AttributeScoreDetailPage` |
 | `/tactical-attributes/:id` | `TacticalAttributeDetailPage` |
 | `/match-event/:id` | `MatchEventDetailPage` |
 
 `/match/:id` ya existía y ahora resuelve partidos reales de la API.
+
+Listados por país (4/10), todos con `?country=<ISO>`: `/leagues` (LeaguesDirectoryPage), `/coaches`
+(CoachesDirectoryPage), `/club`, `/player`, `/referees`, `/agents`, `/academies` y `/women`. Combinan lo que
+hay en la API con `countryLeagues.js` y `data/squads/`; lo que no hay se muestra como pendiente.
 
 Parámetros añadidos el 3/10 (enlaces desde búsqueda, liga, jugador y directorios):
 
@@ -346,20 +350,32 @@ jugadores, clubes (directorio + ficha), entrenador, valor de mercado, selección
 porque `countries` falla en el servidor.
 
 Todo lo que sigue siendo de demostración depende de algo que la API no ofrece todavía, y **se sigue mostrando
-con datos de ejemplo** hasta que el backend lo tenga. Si una ficha con datos reales necesita un dato que la API no
-tiene, ese dato va en una tarjeta aparte con el badge `demo.badge` ("Datos de ejemplo"); nunca se mezcla con
-los campos reales. La lista completa de
+con datos de ejemplo** hasta que el backend lo tenga: primero datos públicos reales (Wikipedia, Wikidata, ESPN) y,
+si no hay fuente, datos generados deterministas por entidad. Desde el 2026-10-04 la web **no los etiqueta** (sin
+badge "Datos de ejemplo", asteriscos ni notas): qué valores son generados se documenta en el código (campo `mock`
+o `demo`), en el CHANGELOG y en el README de cada carpeta de `scripts/`, para sustituirlos cuando la API los tenga. La lista completa de
 peticiones está en [`reports/FAS-peticiones-backend-2026-09-28.pdf`](reports/FAS-peticiones-backend-2026-09-28.pdf).
 
 | Vista / función | Falta en la API |
 |---|---|
-| Noticias, FAS TV, multimedia y moderación | Entidades de noticias y medios |
-| Transferencias; tendencia del valor de mercado | Entidad de transferencias; histórico de `marketValue` |
-| Jugadores en el extranjero (`/abroad`) | Relación jugador ↔ liga extranjera |
+| Noticias, FAS TV, multimedia y moderación | Entidades de noticias y medios. Mientras tanto, `/news` genera noticias solo con hechos reales de FAS (`src/features/news/data/generatedNews.js`: resultados y campeones de ESPN, líderes de liga de Wikipedia) junto a las publicadas desde el admin |
+| Transferencias; tendencia del valor de mercado | Entidad de transferencias; histórico de `marketValue`. Mientras tanto: `/transfers` reúne los traspasos de las fichas de jugador (trayectorias de Wikipedia, importes generados) y `/market-value` usa los valores generados de las plantillas y de los convocados en el extranjero; si la API tiene jugadores con `marketValue`, su ranking va primero |
+| Jugadores en el extranjero (`/abroad`, ficha `/national-teams/:iso/player/:slug`) | Relación jugador ↔ liga extranjera. Mientras tanto: convocados reales de las selecciones cuyo club juega fuera de África (`src/features/abroad/data/`, banderas con `pnpm data:abroad`) |
+| Competiciones internacionales (`/international`, `/international/:code`) | Ediciones, grupos, partidos y árbitros de AFCON, CHAN, WAFCON, clasificaciones y CAF CL/CC. Mientras tanto: ESPN (`src/features/competitions/data/international.json`, `pnpm data:international`); si la API tiene la edición con sus fases, se muestran en el Resumen |
+| Ámbito FIFA / CAF de los árbitros | Designaciones arbitrales. Mientras tanto: árbitro de cada partido en ESPN cruzado con la lista FIFA (`cafAppointments.json`) |
+| Directorio de jugadores (`/player`) sin jugadores en la API | Mientras la API devuelva 0 jugadores, se muestran los de FAS (plantillas de liga y convocados en el extranjero) |
 | Club: estadio, fundación, presidente, web, equipaciones | Campos en `TeamType` (los partidos tampoco traen `stadiumId`) |
 | `CountryPage` y países destacados de la portada | `countries` falla en el servidor (`dataloader_1.default is not a constructor`) |
+| Clubes de cada país con entrenador y plantilla (`CountryClubPage`, `/country/:slug/club/:club`) | Clubes, jugadores y entrenadores por país. Mientras tanto: `src/features/country/data/squads/<iso>.json`, generado con `pnpm data:squads` (Wikipedia) |
+| Ligas y equipos de cada país (`CountryPage`: divisiones; `CountryLeaguePage`, `/country/:slug/league/:league`: equipos por liga) | Competiciones por país con equipos vinculados. Mientras tanto: `src/features/country/data/countryLeagues.js` (54 países, fuente Wikipedia) |
 | Mensajes, ofertas, favoritos, notificaciones | Mensajería; GraphQL Subscriptions (tiempo real) |
-| Agentes, academias (directorio y ficha de academias en `src/features/academies/data/academies.js`; dashboards) | Entidades de agente y academia |
+| Academias (directorio y ficha) | Entidad academia. Mientras tanto: 34 academias reales de Wikipedia en `src/features/academies/data/academies.json` (`pnpm data:academies`) |
+| Árbitros internacionales de cada país (`/referees`) | Árbitros por federación. Mientras tanto: lista FIFA 2026 en `src/features/directories/data/fifaReferees.json` (`pnpm data:referees`) |
+| Selecciones nacionales por país (`/national-teams`, tarjeta de la página de país) | Ficha y convocatoria de cada selección. Mientras tanto: `src/features/nationalTeams/data/` (Wikipedia, `pnpm data:national-teams`); `/national-squad/:teamId` sigue mostrando las selecciones de la API |
+| Clasificaciones de las ligas nacionales (`/country/:slug/league/:league`, `/leagues`) | Competición, fase y standings de cada país. Mientras tanto: tablas de Wikipedia de 38 países en `src/features/country/data/standings.json` (`pnpm data:standings`); las competiciones que ya están en la API siguen en `/league/:id` |
+| Goleadores, calendario y resultados de las ligas nacionales (`/country/:slug/league/:league` y `/…/:section`) | Partidos y estadísticas por competición. Mientras tanto: ESPN (`src/features/country/data/matches.json`, `pnpm data:matches`, 7 ligas) y goleadores de Wikipedia (`standings.json`) |
+| Escudos de los clubes de las ligas nacionales | Logo de cada equipo. Mientras tanto: 391 escudos de Wikipedia en `public/crests/` + metadatos/atribución en `src/features/country/data/clubCrests.json` (`pnpm data:crests`; la mayoría son logos no libres usados con atribución) |
+| Agentes (directorio y dashboards) | Entidad agente. Sin fuente pública reutilizable: enlace al registro oficial de FIFA |
 | Fichajes, analítica, historial de partidos y facturación de los dashboards de club, entrenador y jugador | Transferencias, facturas y partidos por equipo/jugador |
 | Recálculo de estadísticas | Mutation de recálculo |
 | Búsqueda de países, árbitros, agentes y noticias | `search` solo indexa jugadores, equipos y entrenadores |

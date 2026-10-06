@@ -45,7 +45,7 @@ const RegisterForm = ({ onSubmit, error, loading = false, onChange, checkEmailTa
           },
         })}
       />
-      {errors.email && <div className="red" style={{ fontSize: 11, marginTop: 4 }}>{errors.email.message}</div>}
+      {errors.email && <div className="red" style={{ fontSize: "var(--fs-sm)", marginTop: 4 }}>{errors.email.message}</div>}
 
       <label className="ik" style={{ display: "block", margin: "16px 0 6px" }}>{t("auth.password")}</label>
       <input
@@ -59,7 +59,7 @@ const RegisterForm = ({ onSubmit, error, loading = false, onChange, checkEmailTa
           minLength: { value: 8, message: t("auth.passwordMin") },
         })}
       />
-      {errors.password && <div className="red" style={{ fontSize: 11, marginTop: 4 }}>{errors.password.message}</div>}
+      {errors.password && <div className="red" style={{ fontSize: "var(--fs-sm)", marginTop: 4 }}>{errors.password.message}</div>}
 
       <label className="ik" style={{ display: "block", margin: "16px 0 6px" }}>{t("auth.userType")}</label>
       <select
@@ -74,7 +74,7 @@ const RegisterForm = ({ onSubmit, error, loading = false, onChange, checkEmailTa
           <option key={role} value={role}>{t(`auth.roles.${role}`)}</option>
         ))}
       </select>
-      {errors.userType && <div className="red" style={{ fontSize: 11, marginTop: 4 }}>{errors.userType.message}</div>}
+      {errors.userType && <div className="red" style={{ fontSize: "var(--fs-sm)", marginTop: 4 }}>{errors.userType.message}</div>}
 
       {error && (
         <div role="alert" style={{ marginTop: 14, padding: "9px 12px", borderRadius: 6, background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)", color: "var(--red)", fontSize: 12 }}>

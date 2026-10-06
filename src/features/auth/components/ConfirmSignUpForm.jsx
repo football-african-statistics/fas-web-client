@@ -37,7 +37,7 @@ const ConfirmSignUpForm = ({ onSubmit, onCancel, email, error, loading = false, 
           pattern: { value: /^\d{6}$/, message: t("auth.confirmCodeInvalid") },
         })}
       />
-      {errors.code && <div className="red" style={{ fontSize: 11, marginTop: 4 }}>{errors.code.message}</div>}
+      {errors.code && <div className="red" style={{ fontSize: "var(--fs-sm)", marginTop: 4 }}>{errors.code.message}</div>}
 
       {error && (
         <div role="alert" style={{ marginTop: 14, padding: "9px 12px", borderRadius: 6, background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)", color: "var(--red)", fontSize: 12 }}>

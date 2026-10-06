@@ -1,109 +1,257 @@
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import PropTypes from "prop-types";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import PageHero from "../../../components/molecules/PageHero";
-import Badge from "../../../components/atoms/Badge";
-import { Card, CardHead } from "../../../components/atoms/Card";
+import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
+import EntityLogo from "../../../components/atoms/EntityLogo";
+import PersonHeader from "../../../components/molecules/PersonHeader";
+import TabBar from "../../../components/molecules/TabBar";
+import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
+import PlayerTile, { Silhouette } from "../../country/components/PlayerTile";
+import ClubCrest from "../../country/components/ClubCrest";
+import NationalCrest from "../../nationalTeams/components/NationalCrest";
+import { nationalCrestOf, nationalCrestUrl, nationalBadgeUrl } from "../../nationalTeams/data/teams";
+import { clubCrestSrc } from "../../country/data/clubBadge";
+import { clubSlug } from "../../country/data/countryLeagues";
+import { formatEuros } from "../../country/data/clubProfile";
+import { AFRICA_COUNTRIES } from "../../map/data/africaCountries";
+import { playerPhotoByName } from "../../player/data/playerPhotos";
+import { nationalityName } from "../../../lib/nationality";
+import { fullName, formatValue } from "../../../lib/entityFormat";
 import { usePlayers } from "../../players/hooks/usePlayers";
 import { useTeams } from "../../teams/hooks/useTeams";
-import { fullName, formatValue } from "../../../lib/entityFormat";
+import { hostFlagUrl, hostName } from "../../abroad/data/hosts";
+import { FlagImg, BarRow } from "../../abroad/components/AbroadParts";
+import { useValuedPlayers, sumBy } from "../data/marketValue";
 
-const TOP = 20;
+const PAGE = 48;
+const SHIRT = { men: "#2b6cd4", women: "#c2185b" };
+const POSITIONS = ["GK", "DF", "MF", "FW"];
 
-const players = [
-  { rank: 1, name: "Victor Osimhen", club: "Galatasaray 🇹🇷 · ST", value: "€110M", trend: "up", trendV: "+€10M" },
-  { rank: 2, name: "Achraf Hakimi", club: "PSG 🇫🇷 · RB", value: "€80M", trend: "up", trendV: "+€5M" },
-  { rank: 3, name: "Mohammed Kudus", club: "West Ham 🏴 · AM", value: "€60M", trend: "up", trendV: "+€8M" },
-  { rank: 4, name: "A-F. Zambo Anguissa", club: "SSC Napoli 🇮🇹 · CM", value: "€55M", trend: "down", trendV: "−€3M" },
-  { rank: 5, name: "Serhou Guirassy", club: "Dortmund 🇩🇪 · ST", value: "€45M", trend: "up", trendV: "+€12M" },
-  { rank: 6, name: "Ademola Lookman", club: "Atalanta 🇮🇹 · FW", value: "€42M", trend: "up", trendV: "+€6M" },
-  { rank: 7, name: "Ernest Nuamah", club: "Lyon 🇫🇷 · LW", value: "€35M", trend: "down", trendV: "−€2M" },
-  { rank: 8, name: "Sébastien Haller", club: "Dortmund 🇩🇪 · ST", value: "€18M", trend: "down", trendV: "−€7M" },
-];
+/** Club (con escudo si es de una liga africana) o club y país (si juega fuera). */
+const ClubLine = ({ p }) => {
+  const { i18n } = useTranslation();
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+      {p.host ? <FlagImg src={hostFlagUrl(p.host.iso)} title={hostName(p.host.iso, i18n.language)} w={14} /> : p.clubIso ? <ClubCrest iso={p.clubIso} name={p.club} size={14} /> : null}
+      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.club ?? "—"}</span>
+    </span>
+  );
+};
+ClubLine.propTypes = { p: PropTypes.object.isRequired };
 
 /**
- * Ranking de valor de mercado. API-first: los jugadores con `marketValue`,
- * de mayor a menor (top 20). La API no guarda el histórico del valor, así que
- * la tendencia se muestra aparte con datos de ejemplo (badge "Demo") hasta que
- * el backend lo exponga.
+ * Valor de mercado (`/market-value`, `?gender=women`): ranking de todos los
+ * jugadores de FAS (plantillas de las ligas africanas y convocados que juegan
+ * fuera), con cabecera de cifras y pestañas (`?tab=`): Resumen (top 20 y
+ * valor por selección y por liga), Jugadores (mosaico con filtros), Clubes
+ * (plantillas más valiosas) y Selecciones. Si la API tiene jugadores con
+ * valor, su ranking va primero en el Resumen.
  */
 const MarketValuePage = () => {
-  const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const [params, setParams] = useSearchParams();
+  const [shown, setShown] = useState(PAGE);
+  const all = useValuedPlayers().data;
   const apiPlayers = usePlayers({ page: 1, limit: 1000 });
   const apiTeams = useTeams({ page: 1, limit: 500 });
+  const gender = params.get("gender") === "women" ? "women" : "men";
+
   const teamName = (id) => (apiTeams.data?.items ?? []).find((tm) => tm.id === id)?.name;
-  const ranked = (apiPlayers.data?.items ?? [])
-    .filter((p) => p.marketValue)
-    .sort((a, b) => b.marketValue - a.marketValue)
-    .slice(0, TOP)
-    .map((p, i) => ({
-      rank: i + 1,
-      id: p.id,
-      name: fullName(p),
-      club: [teamName(p.teamId) ?? "Free agent", p.position].filter(Boolean).join(" · "),
-      value: formatValue(p.marketValue),
-    }));
-  const usingApi = ranked.length > 0;
-  const rows = usingApi ? ranked : players;
+  const ranked = (apiPlayers.data?.items ?? []).filter((p) => p.marketValue).sort((a, b) => b.marketValue - a.marketValue).slice(0, 20);
+
+  const set = (k, v) => {
+    const p = new URLSearchParams(params);
+    if (v == null || v === "") p.delete(k); else p.set(k, v);
+    setParams(p, { replace: true });
+    setShown(PAGE);
+  };
+  const list = (all ?? []).filter((p) => p.gender === gender);
+  const total = list.reduce((s, p) => s + p.value, 0);
+  const byNation = sumBy(list, (p) => p.nation);
+  const byLeague = sumBy(list.filter((p) => !p.abroad), (p) => p.clubIso);
+  const byClub = sumBy(list.filter((p) => !p.abroad), (p) => `${p.clubIso}|${p.club}`);
+  const abroadValue = list.filter((p) => p.abroad).reduce((s, p) => s + p.value, 0);
+  const best = list[0];
+
+  const TABS = [
+    { id: "overview", label: t("mv.tabs.overview", "Overview"), icon: "🏠" },
+    { id: "players", label: t("mv.tabs.players", "Players"), icon: "👥" },
+    { id: "clubs", label: t("mv.tabs.clubs", "Clubs"), icon: "🏟" },
+    { id: "nations", label: t("mv.tabs.nations", "National teams"), icon: "🛡" },
+  ];
+  const tab = TABS.some((x) => x.id === params.get("tab")) ? params.get("tab") : "overview";
+  const scope = params.get("scope");
+  const fNation = params.get("nation"), fPos = params.get("pos");
+  const filtered = list.filter((p) => (!scope || (scope === "abroad") === p.abroad) && (!fNation || p.nation === fNation) && (!fPos || p.pos === fPos));
+  const photoOf = (p) => playerPhotoByName(p.name);
+
+  const genderSwitch = (
+    <div role="tablist" style={{ display: "flex", gap: 4, marginTop: 4 }}>
+      {["men", "women"].map((g) => (
+        <button key={g} type="button" role="tab" aria-selected={gender === g} onClick={() => { const p = new URLSearchParams(); if (g === "women") p.set("gender", "women"); setParams(p, { replace: true }); setShown(PAGE); }} className={`dash-btn ${gender === g ? "dash-btn-g" : "dash-btn-o"}`} style={{ fontSize: "var(--fs-xs)", padding: "4px 8px" }}>
+          {t(`nationalTeams.gender.${g}`)}
+        </button>
+      ))}
+    </div>
+  );
+
+  const row = (p, i) => (
+    <Link key={p.key} to={p.path} className="mv-row" style={{ color: "inherit" }}>
+      <div className="mv-rank">{i + 1}</div>
+      {p.nation ? <NationalCrest iso={p.nation} gender={gender} size={20} /> : <span style={{ width: 20 }} />}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="mv-name">{p.name}</div>
+        <div className="mv-club"><ClubLine p={p} />{p.pos ? ` · ${t(`pages.countryClub.pos.${p.pos}`)}` : ""}</div>
+      </div>
+      <div className="mv-value">{formatEuros(p.value)}</div>
+    </Link>
+  );
+
   return (
     <div>
-      <PageHero
-        style={{ background: "var(--bg2)" }}
-        eyebrow={t("p5.mv.eyebrow")}
-        title="📈 Market Value Rankings"
-        subtitle={usingApi ? t("p5.mv.subLive", "Players ranked by their current market value on FAS.") : t("p5.mv.sub")}
-        badges={usingApi ? <Badge variant="green">Top {ranked.length}</Badge> : <><Badge variant="green">{t("p5.mv.bTop100")}</Badge><Badge variant="gold">{t("p5.mv.bLive")}</Badge></>}
+      <PersonHeader
+        photo={<span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#fff" }}><EntityLogo src={null} name="CAF" size={72} /></span>}
+        name={t("mv.title", "Market value")}
+        lines={[t("mv.sub", "African league squads and African internationals playing abroad")]}
+        badges={genderSwitch}
+        stats={[
+          { label: t("mv.players", "Players valued"), value: list.length || "—" },
+          { label: t("mv.total", "Total value"), value: formatEuros(total), color: "var(--gold)" },
+          { label: t("mv.average", "Average"), value: list.length ? formatEuros(total / list.length) : "—" },
+          { label: t("mv.abroadShare", "Abroad"), value: total ? `${Math.round((100 * abroadValue) / total)}%` : "—", sub: formatEuros(abroadValue) },
+          { label: t("mv.topLeague", "Most valuable league"), value: byLeague[0] ? <NationalCrest iso={byLeague[0][0]} size={28} /> : "—", sub: byLeague[0] ? `${nationalityName(byLeague[0][0], lang)} · ${formatEuros(byLeague[0][1])}` : null },
+          { label: t("mv.topNation", "Most valuable national pool"), value: byNation[0] ? <NationalCrest iso={byNation[0][0]} gender={gender} size={28} /> : "—", sub: byNation[0] ? `${nationalityName(byNation[0][0], lang)} · ${formatEuros(byNation[0][1])}` : null },
+        ]}
+        aside={best ? (
+          <Link to={best.path} style={{ color: "inherit", display: "flex", flexDirection: "column", alignItems: "center" }}>
+            <div className="ch-lbl">{t("mv.mostValuable", "Most valuable")}</div>
+            <span className="pt-hero-photo">{photoOf(best) ? <img src={photoOf(best).url} alt={best.name} /> : <Silhouette shirt={SHIRT[gender]} />}</span>
+            <div style={{ fontWeight: 900, marginTop: 6, textAlign: "center" }}>{best.name}</div>
+            <div className="ch-big gold" style={{ fontSize: 20 }}>{formatEuros(best.value)}</div>
+          </Link>
+        ) : null}
       />
+
       <div className="wrap">
-        <Card style={{ maxWidth: 760 }}>
-          <CardHead title={t("p5.mv.title")} right={<Badge variant="green">{usingApi ? `Top ${ranked.length}` : t("p5.mv.bTop8")}</Badge>} />
-          <div style={{ padding: "4px 16px" }}>
-            {rows.map((p) => (
-              <div className="mv-row" key={p.rank} onClick={() => navigate(p.id ? `/player/${p.id}` : "/player")}>
-                <div className="mv-rank">{p.rank}</div>
-                <div style={{ flex: 1 }}>
-                  <div className="mv-name">{p.name}</div>
-                  <div className="mv-club">{p.club}</div>
-                </div>
-                <div>
-                  <div className="mv-value">{p.value}</div>
-                  {p.trend && (
-                    <div className={`mv-sub mv-trend ${p.trend === "up" ? "mv-up" : "mv-down"}`}>
-                      {p.trend === "up" ? "▲" : "▼"} {p.trendV}
-                    </div>
-                  )}
-                </div>
+        <TabBar tabs={TABS} active={tab} />
+        {!all && <div className="dash-empty">{t("comp.loading", "Loading…")}</div>}
+
+        {all && tab === "overview" && (
+          <div className="ov-grid">
+            <div style={{ minWidth: 0, display: "grid", gap: 14 }}>
+              {ranked.length > 0 && (
+                <Card>
+                  <CardHead title={t("mv.fasRanking", "FAS ranking")} />
+                  <div style={{ padding: "4px 16px" }}>
+                    {ranked.map((p, i) => (
+                      <Link key={p.id} to={`/player/${p.id}`} className="mv-row" style={{ color: "inherit" }}>
+                        <div className="mv-rank">{i + 1}</div>
+                        <div style={{ flex: 1 }}><div className="mv-name">{fullName(p)}</div><div className="mv-club">{[teamName(p.teamId) ?? "—", p.position].filter(Boolean).join(" · ")}</div></div>
+                        <div className="mv-value">{formatValue(p.marketValue)}</div>
+                      </Link>
+                    ))}
+                  </div>
+                </Card>
+              )}
+              <Card>
+                <CardHead title={`💎 ${t("mv.top20", "Top 20")}`} />
+                <div style={{ padding: "4px 16px" }}>{list.slice(0, 20).map(row)}</div>
+              </Card>
+            </div>
+            <div style={{ display: "grid", gap: 14 }}>
+              <Card>
+                <CardHead title={`🛡 ${t("mv.byNation", "Value by nationality")}`} />
+                <CardBody>
+                  {byNation.slice(0, 10).map(([iso, v]) => (
+                    <Link key={iso} to={`?${new URLSearchParams({ ...(gender === "women" ? { gender } : {}), tab: "players", nation: iso })}`} style={{ color: "inherit", display: "block" }}>
+                      <BarRow label={<><NationalCrest iso={iso} gender={gender} size={16} />{nationalityName(iso, lang)}</>} n={Math.round(v / 1e6)} max={Math.round(byNation[0][1] / 1e6)} />
+                    </Link>
+                  ))}
+                  <div className="ch-split" style={{ textAlign: "right" }}>{t("mv.millions", "€ millions")}</div>
+                </CardBody>
+              </Card>
+              <Card>
+                <CardHead title={`🏆 ${t("mv.byLeague", "Value by African league")}`} />
+                <CardBody>
+                  {byLeague.slice(0, 10).map(([iso, v]) => (
+                    <Link key={iso} to={`/country/${AFRICA_COUNTRIES[iso]?.slug}`} style={{ color: "inherit", display: "block" }}>
+                      <BarRow label={<><NationalCrest iso={iso} size={16} />{nationalityName(iso, lang)}</>} n={Math.round(v / 1e6)} max={Math.round(byLeague[0][1] / 1e6)} />
+                    </Link>
+                  ))}
+                  <div className="ch-split" style={{ textAlign: "right" }}>{t("mv.millions", "€ millions")}</div>
+                </CardBody>
+              </Card>
+            </div>
+          </div>
+        )}
+
+        {all && tab === "players" && (
+          <>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12, alignItems: "center" }}>
+              <div role="group" aria-label={t("mv.scope", "Where they play")} style={{ display: "flex", gap: 4 }}>
+                {[null, "africa", "abroad"].map((s) => (
+                  <button key={s ?? "all"} type="button" aria-pressed={scope === s} onClick={() => set("scope", s)} className={`dash-btn ${scope === s ? "dash-btn-g" : "dash-btn-o"}`} style={{ fontSize: "var(--fs-sm)" }}>
+                    {t(`mv.scopes.${s ?? "all"}`)}
+                  </button>
+                ))}
               </div>
-            ))}
-          </div>
-          <div style={{ padding: "10px 16px", fontSize: 10, color: "var(--text3)", borderTop: "1px solid var(--border)" }}>
-            {t("p5.mv.footerPre")}<span style={{ color: "var(--blue)", cursor: "pointer" }}>{t("p5.mv.footerLink")}</span>
-          </div>
-        </Card>
-        {usingApi && (
-          <Card style={{ maxWidth: 760, marginTop: 14 }}>
-            <CardHead
-              title={t("p5.mv.trendsTitle", "Value trends")}
-              right={<Badge variant="dim" title={t("demo.hint", "Sample content until the API provides this data")}>{t("demo.badge", "Demo data")}</Badge>}
-            />
-            <div style={{ padding: "4px 16px" }}>
-              {players.map((p) => (
-                <div className="mv-row" key={p.rank}>
-                  <div className="mv-rank">{p.rank}</div>
-                  <div style={{ flex: 1 }}>
-                    <div className="mv-name">{p.name}</div>
-                    <div className="mv-club">{p.club}</div>
-                  </div>
-                  <div>
-                    <div className="mv-value">{p.value}</div>
-                    <div className={`mv-sub mv-trend ${p.trend === "up" ? "mv-up" : "mv-down"}`}>
-                      {p.trend === "up" ? "▲" : "▼"} {p.trendV}
-                    </div>
-                  </div>
-                </div>
+              <select aria-label={t("abroadHub.nation", "National team")} value={fNation ?? ""} onChange={(e) => set("nation", e.target.value)} className="dash-input" style={{ maxWidth: 220 }}>
+                <option value="">{t("abroadHub.allNations", "All national teams")}</option>
+                {byNation.map(([iso, , n]) => <option key={iso} value={iso}>{nationalityName(iso, lang)} ({n})</option>)}
+              </select>
+              <div role="group" aria-label={t("abroadHub.position", "Position")} style={{ display: "flex", gap: 4 }}>
+                {[null, ...POSITIONS].map((pos) => (
+                  <button key={pos ?? "all"} type="button" aria-pressed={fPos === pos} onClick={() => set("pos", pos)} className={`dash-btn ${fPos === pos ? "dash-btn-g" : "dash-btn-o"}`} style={{ fontSize: "var(--fs-sm)" }}>
+                    {pos ? t(`pages.countryClub.pos.${pos}`) : t("abroadHub.allPositions", "All")}
+                  </button>
+                ))}
+              </div>
+              <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--text2)" }}>{t("abroadHub.nPlayers", { count: filtered.length, defaultValue: "{{count}} players" })}</span>
+            </div>
+            <div className="player-grid">
+              {filtered.slice(0, shown).map((p) => (
+                <PlayerTile
+                  key={p.key}
+                  to={p.path}
+                  p={{ name: p.name, pos: p.pos, no: null, nat: p.nat }}
+                  photo={photoOf(p)?.url ?? null}
+                  shirt={SHIRT[gender]}
+                  meta={<><span>{p.nation ? nationalityName(p.nation, lang) : p.nat ?? "—"}</span><span className="gold" style={{ fontWeight: 700 }}>{formatEuros(p.value)}</span></>}
+                  sub={<ClubLine p={p} />}
+                />
               ))}
             </div>
-          </Card>
+            {filtered.length > shown && (
+              <div style={{ textAlign: "center", marginTop: 14 }}>
+                <button type="button" className="dash-btn dash-btn-o" onClick={() => setShown((n) => n + PAGE)}>{t("abroadHub.more", "Show more")} ({filtered.length - shown})</button>
+              </div>
+            )}
+          </>
+        )}
+
+        {all && tab === "clubs" && (
+          <CrestGrid>
+            {byClub.slice(0, 60).map(([key, v, n]) => {
+              const [iso, club] = key.split("|");
+              return <CrestTile key={key} to={`/country/${AFRICA_COUNTRIES[iso]?.slug}/club/${clubSlug(club)}`} src={clubCrestSrc(iso, club)} name={club} caption={formatEuros(v)} title={`${club} · ${n} · ${formatEuros(v)}`} />;
+            })}
+          </CrestGrid>
+        )}
+
+        {all && tab === "nations" && (
+          <CrestGrid>
+            {byNation.map(([iso, v]) => (
+              <CrestTile
+                key={iso}
+                to={`/national-teams/${iso}${gender === "women" ? "?gender=women" : ""}`}
+                src={nationalCrestOf(iso, gender) ? nationalCrestUrl(iso, gender) : nationalBadgeUrl(iso)}
+                name={nationalityName(iso, lang)}
+                caption={formatEuros(v)}
+              />
+            ))}
+          </CrestGrid>
         )}
       </div>
     </div>

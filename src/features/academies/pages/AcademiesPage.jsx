@@ -1,40 +1,46 @@
+import { academyLogoUrl } from "../data/academyLogos";
+import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
-import { Card, CardBody } from "../../../components/atoms/Card";
-import Badge from "../../../components/atoms/Badge";
-import { ACADEMIES, sortName } from "../data/academies";
+import { ACADEMIES, AGE_GROUPS, GENDERS, genderOf, sortName } from "../data/academies";
+import { AFRICA_COUNTRIES } from "../../map/data/africaCountries";
+import { useCountryFilter } from "../../country/hooks/useCountryFilter";
+import { CountryPicker, PendingCountry } from "../../country/components/CountryBrowse";
 
+const academyCounts = ACADEMIES.reduce((acc, a) => { acc[a.iso] = (acc[a.iso] ?? 0) + 1; return acc; }, {});
 const initialOf = (a) => sortName(a).charAt(0).toUpperCase();
 
 /**
- * Directorio de academias (`/academies`). La API no tiene academias todavía:
- * los datos son de ejemplo (data/academies.js) y la página lo indica con el
- * badge "Datos de ejemplo". Filtro por inicial, búsqueda por nombre/ciudad/país
- * y país; cada tarjeta abre la ficha (`/academies/:id`).
+ * Directorio de academias reales por país (`/academies`). Datos de Wikipedia
+ * (data/academies.json) mientras la API no tenga academias. Filtros: inicial,
+ * búsqueda, país (`?country=`, los 54 países: sin academias → pendiente) y
+ * sexo (masculina, femenina, mixta o sin especificar en la fuente). En mosaico de
+ * logos (o escudo de la federación), con sede, categorías y liga en el texto emergente.
  */
 const AcademiesPage = () => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [letter, setLetter] = useState("");
   const [q, setQ] = useState("");
-  const [country, setCountry] = useState("");
+  const [gender, setGender] = useState("");
+  const [age, setAge] = useState("");
+  const [iso, setIso] = useCountryFilter();
 
   const sorted = [...ACADEMIES].sort((a, b) => sortName(a).localeCompare(sortName(b)));
   const letters = [...new Set(sorted.map(initialOf))];
-  const countries = [...new Set(sorted.map((a) => a.country))].sort();
   const term = q.trim().toLowerCase();
   const rows = sorted.filter((a) =>
     (!letter || initialOf(a) === letter)
-    && (!country || a.country === country)
-    && (!term || [a.name, a.city, a.country].some((v) => v.toLowerCase().includes(term))));
+    && (!iso || a.iso === iso)
+    && (!gender || genderOf(a) === gender)
+    && (!age || a.ageGroups.includes(Number(age)))
+    && (!term || [a.name, a.city, AFRICA_COUNTRIES[a.iso]?.name].some((v) => v && v.toLowerCase().includes(term))));
 
   const pill = (active) => ({
-    background: active ? "var(--green)" : "var(--card)",
+    background: active ? "var(--green-fill)" : "var(--card)",
     color: active ? "#000" : "var(--text2)",
     border: active ? "none" : "1px solid var(--border)",
-    padding: "5px 13px", borderRadius: 6, fontSize: 11, fontWeight: active ? 800 : 700, cursor: "pointer",
+    padding: "5px 13px", borderRadius: 6, fontSize: "var(--fs-sm)", fontWeight: active ? 800 : 700, cursor: "pointer",
   });
 
   return (
@@ -43,8 +49,7 @@ const AcademiesPage = () => {
         style={{ background: "var(--bg2)" }}
         eyebrow={t("pages.academies.dirEyebrow", "Youth development")}
         title={t("pages.academies.title")}
-        subtitle={t("pages.academies.dirSub", { count: ACADEMIES.length, defaultValue: "{{count}} academies · Browse alphabetically or search" })}
-        badges={<Badge variant="dim" title={t("demo.hint", "Sample content until the API provides this data")}>{t("demo.badge", "Demo data")}</Badge>}
+        subtitle={t("pages.academies.dirSubReal", { count: ACADEMIES.length, countries: Object.keys(academyCounts).length, defaultValue: "{{count}} academies in {{countries}} countries · Browse by country, gender or name" })}
       >
         <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 14 }}>
           <button type="button" style={pill(!letter)} onClick={() => setLetter("")}>{t("pages.academies.all", "All")}</button>
@@ -57,41 +62,43 @@ const AcademiesPage = () => {
       <div className="wrap">
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
           <input className="dash-input" style={{ maxWidth: 260 }} aria-label="Search academies" placeholder={t("pages.academies.search", "Search by name, city or country…")} value={q} onChange={(e) => setQ(e.target.value)} />
-          <select className="dash-select" style={{ maxWidth: 200 }} aria-label="Country" value={country} onChange={(e) => setCountry(e.target.value)}>
-            <option value="">{t("pages.academies.allCountries", "All countries")}</option>
-            {countries.map((c) => <option key={c} value={c}>{c}</option>)}
+          <CountryPicker value={iso} onChange={setIso} counts={academyCounts} />
+          <select className="dash-select" style={{ maxWidth: 200 }} aria-label="Gender" value={gender} onChange={(e) => setGender(e.target.value)}>
+            <option value="">{t("pages.academies.allGenders", "All genders")}</option>
+            {GENDERS.map((g) => <option key={g} value={g}>{t(`pages.academies.gender.${g}`)}</option>)}
           </select>
+          <select className="dash-select" style={{ maxWidth: 180 }} aria-label="Age group" value={age} onChange={(e) => setAge(e.target.value)}>
+            <option value="">{t("pages.academies.allAgeGroups", "All age groups")}</option>
+            {AGE_GROUPS.map((n) => <option key={n} value={n}>U{n}</option>)}
+          </select>
+          <span className="mn" style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{t("pages.academies.resultCount", { count: rows.length, defaultValue: "{{count}} academies" })}</span>
+          {(letter || q || gender || age) && (
+            <button type="button" className="dash-btn dash-btn-o" onClick={() => { setLetter(""); setQ(""); setGender(""); setAge(""); }}>{t("pages.academies.clearFilters", "Clear filters")}</button>
+          )}
         </div>
 
-        {rows.length === 0 && <div className="dash-empty">{t("pages.academies.noResults", "No academies match these filters.")}</div>}
+        {rows.length === 0 && (iso && !academyCounts[iso]
+          ? <PendingCountry iso={iso} what={t("browse.academiesWhat", "registered academies")} />
+          : <div className="dash-empty">{t("pages.academies.noResults", "No academies match these filters.")}</div>)}
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: 12 }}>
-          {rows.map((a) => {
-            const players = a.ageGroups.reduce((n, g) => n + g.count, 0);
-            return (
-              <Card key={a.id} style={{ cursor: "pointer" }} onClick={() => navigate(`/academies/${a.id}`)}>
-                <CardBody>
-                  <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                    <div style={{ width: 44, height: 44, borderRadius: 8, background: "var(--bg3)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 12, flexShrink: 0 }}>
-                      {a.short}
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 800 }}>{a.name}</div>
-                      <div style={{ fontSize: 11, color: "var(--text3)" }}>{a.flag} {a.city}, {a.country} · {t("pages.academies.kFounded")} {a.founded}</div>
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
-                    <Badge variant={a.status === "active" ? "green" : "gold"}>
-                      {a.status === "active" ? t("pages.academies.active") : t("pages.academies.pending", "Pending approval")}
-                    </Badge>
-                    <Badge variant="blue">{players} {t("pages.academies.players")}</Badge>
-                    {a.ageGroups.map((g) => <Badge key={g.g} variant="dim">{g.g}</Badge>)}
-                  </div>
-                </CardBody>
-              </Card>
-            );
-          })}
-        </div>
+        <CrestGrid>
+          {rows.map((a) => (
+            <CrestTile
+              key={a.id}
+              to={`/academies/${a.id}`}
+              src={academyLogoUrl(a.id, a.iso)}
+              name={a.name}
+              caption={a.founded ?? a.city ?? null}
+              title={[
+                a.name,
+                [a.city, AFRICA_COUNTRIES[a.iso]?.name].filter(Boolean).join(", "),
+                t(`pages.academies.gender.${genderOf(a)}`),
+                a.ageGroups.length ? a.ageGroups.map((n) => `U${n}`).join(" ") : null,
+                a.club?.leagueName ?? a.leagues[0] ?? null,
+              ].filter(Boolean).join(" · ")}
+            />
+          ))}
+        </CrestGrid>
       </div>
     </div>
   );

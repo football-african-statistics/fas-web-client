@@ -41,7 +41,7 @@ describe("PlayersListPage", () => {
 
     await waitFor(() => expect(screen.getByText("Sadio Mané")).toBeInTheDocument());
     expect(screen.getByText("Forward")).toBeInTheDocument();
-    expect(screen.getByText("Senegal")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Senegal" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "Al Nassr" })).toBeInTheDocument();
     expect(screen.getByText("Achraf Hakimi")).toBeInTheDocument();
     expect(screen.getByText(/free agent/i)).toBeInTheDocument();
@@ -61,7 +61,7 @@ describe("PlayersListPage", () => {
     await waitFor(() => expect(screen.getByText("Player Profile")).toBeInTheDocument());
   });
 
-  it("shows an empty state when there are no players", async () => {
+  it("shows the FAS players (league squads and internationals abroad) while the API has none", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() =>
@@ -75,6 +75,8 @@ describe("PlayersListPage", () => {
 
     renderAt("/player");
 
-    await waitFor(() => expect(screen.getByText(/no players listed yet/i)).toBeInTheDocument());
-  });
+    await waitFor(() => expect(document.querySelectorAll(".player-tile").length).toBeGreaterThan(20), { timeout: 60000 });
+    expect(document.querySelector(".player-tile").getAttribute("href")).toMatch(/\/player\//);
+    expect(screen.queryByText(/no players listed yet/i)).not.toBeInTheDocument();
+  }, 90000);
 });

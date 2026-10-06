@@ -185,7 +185,7 @@ const DocumentUpload = ({ onDocumentCreated }) => {
                       className="w-8 h-8 object-cover rounded"
                     />
                   ) : (
-                    <span className="w-8 h-8 flex items-center justify-center rounded" style={{ background: "var(--border)", fontSize: 10 }}>
+                    <span className="w-8 h-8 flex items-center justify-center rounded" style={{ background: "var(--border)", fontSize: "var(--fs-xs)" }}>
                       {f.name.split(".").pop()?.toUpperCase()}
                     </span>
                   )}

@@ -10,7 +10,7 @@ const PageHero = ({ eyebrow, title, subtitle, badges, style, children }) => (
   <div className="page-hero" style={style}>
     <div className="page-inner">
       {eyebrow && (
-        <div style={{ fontSize: 10, color: "var(--text3)", letterSpacing: ".8px", textTransform: "uppercase", marginBottom: 6 }}>
+        <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", letterSpacing: ".8px", textTransform: "uppercase", marginBottom: 6 }}>
           {eyebrow}
         </div>
       )}

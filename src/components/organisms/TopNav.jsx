@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PropTypes from "prop-types";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ImageLogo from "../../assets/logo-fas-two.png";
@@ -7,6 +8,7 @@ import { homeForRole } from "../../features/auth/config/roles";
 import LanguageSwitcher from "../atoms/LanguageSwitcher";
 import ThemeSwitcher from "../atoms/ThemeSwitcher";
 import NotificationBell from "../../features/realtime/components/NotificationBell";
+import { NAV_SECTIONS, sectionOf } from "./navSections";
 
 /** Chevron used in nav links with dropdowns. */
 const Chevron = () => (
@@ -25,6 +27,7 @@ const MenuIcon = ({ open }) => (
     )}
   </svg>
 );
+MenuIcon.propTypes = { open: PropTypes.bool };
 
 const DropItem = ({ to, icon, title, sub }) => (
   <Link to={to} className="dd-item">
@@ -32,22 +35,26 @@ const DropItem = ({ to, icon, title, sub }) => (
     {sub ? (
       <div>
         <div style={{ fontWeight: 700 }}>{title}</div>
-        <div style={{ fontSize: 10, color: "var(--text3)" }}>{sub}</div>
+        <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{sub}</div>
       </div>
     ) : (
       title
     )}
   </Link>
 );
+DropItem.propTypes = { to: PropTypes.string.isRequired, icon: PropTypes.string, title: PropTypes.string.isRequired, sub: PropTypes.string };
 
 /**
- * Primary navigation bar — matches the FAS mockup.
+ * Barra principal en 5 secciones (navSections.js): Competiciones (desplegable
+ * grande en 3 columnas: ligas nacionales, selecciones y clubes), Equipos,
+ * Jugadores, Datos y Noticias. A la derecha, el buscador, notificaciones,
+ * tema, idioma, Membresía (botón) y Entrar / Mi panel. Soporte, FAQ y
+ * Términos van en el pie.
  *
- * Desktop: hover dropdowns driven by the design-system CSS.
- * Tablet/mobile (<= 1024px): a hamburger toggles a drawer (`.nav-collapse`,
- * `display:contents` on desktop so it doesn't affect that layout). Inside the
- * drawer, sections with a dropdown act as accordions — tapping the top-level
- * link expands its sub-items instead of navigating (`openSection` state).
+ * Escritorio: desplegables al pasar el ratón (CSS del design system).
+ * Tablet/móvil (<= 1024px): el botón hamburguesa abre un cajón; en él, cada
+ * sección es un acordeón (tocarla despliega sus opciones en vez de navegar).
+ * La navegación anterior está en legacy-nav/ (ver config/navigation.js).
  */
 const TopNav = () => {
   const { pathname } = useLocation();
@@ -57,6 +64,7 @@ const TopNav = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openSection, setOpenSection] = useState(null);
   const [query, setQuery] = useState("");
+  const current = sectionOf(pathname);
 
   const submitSearch = (e) => {
     e.preventDefault();
@@ -64,13 +72,10 @@ const TopNav = () => {
     setMenuOpen(false);
   };
 
-  const isActive = (prefix, exact = false) =>
-    exact ? pathname === prefix : pathname === prefix || pathname.startsWith(prefix + "/");
   const isMobile = () =>
     typeof window !== "undefined" && window.matchMedia("(max-width: 1024px)").matches;
 
-  // On mobile, a section with a dropdown toggles its accordion instead of
-  // navigating; stopPropagation keeps the drawer open. On desktop it navigates.
+  // En móvil, una sección con desplegable abre su acordeón en vez de navegar.
   const handleSection = (key) => (e) => {
     if (isMobile()) {
       e.preventDefault();
@@ -78,14 +83,13 @@ const TopNav = () => {
       setOpenSection((cur) => (cur === key ? null : key));
     }
   };
-  // Closes the drawer when any real navigation link inside it is tapped.
+  // Cierra el cajón al pulsar cualquier enlace de navegación.
   const closeOnNavigate = (e) => {
     if (e.target.closest("a")) {
       setMenuOpen(false);
       setOpenSection(null);
     }
   };
-  const itemClass = (key) => `nav-item${openSection === key ? " open" : ""}`;
 
   return (
     <nav className={`fas-nav${menuOpen ? " open" : ""}`}>
@@ -105,114 +109,32 @@ const TopNav = () => {
 
       <div className="nav-collapse" onClick={closeOnNavigate}>
         <div className="nav-items">
-          {/* Home + Browse platform */}
-          <div className={itemClass("home")}>
-            <Link
-              to="/"
-              className={`nav-link ${isActive("/", true) ? "active" : ""}`}
-              onClick={handleSection("home")}
-            >
-              {t("topnav.home")} <Chevron />
-            </Link>
-            <div className="dropdown" style={{ minWidth: 260 }}>
-              <div style={{ padding: "8px 16px 4px", fontSize: 9, fontWeight: 800, letterSpacing: ".8px", textTransform: "uppercase", color: "var(--text3)" }}>
-                {t("nav.browse")}
+          {NAV_SECTIONS.map((s) => {
+            const mega = s.groups.length > 1;
+            return (
+              <div key={s.id} className={`nav-item${openSection === s.id ? " open" : ""}`}>
+                <Link to={s.to} className={`nav-link ${current === s.id ? "active" : ""}`} onClick={handleSection(s.id)}>
+                  {t(s.labelKey)} <Chevron />
+                </Link>
+                <div className={`dropdown${mega ? " dd-mega" : ""}`} style={mega ? undefined : { minWidth: 260 }}>
+                  <div className={mega ? "dd-cols" : undefined}>
+                    {s.groups.map((g, gi) => (
+                      <div key={g.titleKey ?? gi} className={mega ? "dd-col" : undefined}>
+                        {g.titleKey && <div className="dd-head">{t(g.titleKey)}</div>}
+                        {g.items.map((it) => <DropItem key={it.to} to={it.to} icon={it.icon} title={t(it.labelKey)} sub={it.subKey ? t(it.subKey) : undefined} />)}
+                      </div>
+                    ))}
+                  </div>
+                  {s.footer && (
+                    <>
+                      <div className="dd-sep" />
+                      <Link to={s.footer.to} className="dd-item dd-all">{t(s.footer.labelKey)} →</Link>
+                    </>
+                  )}
+                </div>
               </div>
-              <DropItem to="/" icon="🌍" title={t("nav.countriesTitle")} sub={t("nav.countriesSub")} />
-              <div className="dd-sep" />
-              <DropItem to="/league" icon="📋" title={t("nav.leaguesTitle")} sub={t("nav.leaguesSub")} />
-              <DropItem to="/club" icon="🏟" title={t("nav.clubsTitle")} sub={t("nav.clubsSub")} />
-              <DropItem to="/player" icon="👤" title={t("nav.playersTitle")} sub={t("nav.playersSub")} />
-              <div className="dd-sep" />
-              <DropItem to="/coach" icon="🧑‍💼" title={t("nav.coachesTitle")} sub={t("nav.coachesSub")} />
-              <DropItem to="/referees" icon="🟨" title={t("nav.refereesTitle")} sub={t("nav.refereesSub")} />
-              <DropItem to="/academies" icon="🎓" title={t("nav.academiesTitle")} sub={t("nav.academiesSub")} />
-              <DropItem to="/agents" icon="🤝" title={t("nav.agentsTitle")} sub={t("nav.agentsSub")} />
-              <div className="dd-sep" />
-              <DropItem to="/matches" icon="📅" title={t("nav.matchesTitle", "Match Center")} sub={t("nav.matchesSub", "Fixtures & results")} />
-              <DropItem to="/stats" icon="📈" title={t("nav.statsTitle", "Statistics")} sub={t("nav.statsSub", "Continental leaderboards")} />
-              <DropItem to="/compare" icon="⚖️" title={t("nav.compareTitle", "Compare")} sub={t("nav.compareSub", "Player comparison")} />
-              <DropItem to="/women" icon="⚽" title={t("nav.womenTitle", "Women's Football")} sub={t("nav.womenSub", "Leagues & players")} />
-            </div>
-          </div>
-
-          {/* International Competitions */}
-          <div className={itemClass("international")}>
-            <Link
-              to="/international"
-              className={`nav-link ${isActive("/international") ? "active" : ""}`}
-              onClick={handleSection("international")}
-            >
-              {t("topnav.international")} <Chevron />
-            </Link>
-            <div className="dropdown">
-              <DropItem to="/international" icon="🌍" title={t("nav.allIntl")} />
-              <div className="dd-sep" />
-              <DropItem to="/international/afcon" icon="🏆" title={t("nav.afcon")} />
-              <DropItem to="/international/caf-cl" icon="⭐" title={t("nav.cafCl")} />
-              <DropItem to="/international/caf-conf" icon="🌐" title={t("nav.cafConf")} />
-              <DropItem to="/international/chan" icon="🎖" title={t("nav.chan")} />
-              <DropItem to="/international/wc-qualifiers" icon="🌏" title={t("nav.wcQualifiers")} />
-            </div>
-          </div>
-
-          {/* Club International */}
-          <div className={itemClass("clubIntl")}>
-            <Link
-              to="/club-international"
-              className={`nav-link ${isActive("/club-international") ? "active" : ""}`}
-              onClick={handleSection("clubIntl")}
-            >
-              {t("topnav.clubIntl")} <Chevron />
-            </Link>
-            <div className="dropdown">
-              <DropItem to="/club-international" icon="🏟" title={t("nav.allClub")} />
-              <div className="dd-sep" />
-              <DropItem to="/international/caf-cl" icon="⭐" title={t("nav.cafCl")} />
-              <DropItem to="/international/caf-conf" icon="🥈" title={t("nav.cafConf")} />
-              <DropItem to="/club-international" icon="🏅" title={t("nav.cafSuperCup")} />
-            </div>
-          </div>
-
-          <div className="nav-item">
-            <Link to="/fas-tv" className={`nav-link ${isActive("/fas-tv") ? "active" : ""}`}>
-              {t("topnav.fastv", "FAS TV")}
-            </Link>
-          </div>
-
-          <div className="nav-item">
-            <Link to="/membership" className={`nav-link ${isActive("/membership") ? "active" : ""}`}>
-              {t("topnav.membership")}
-            </Link>
-          </div>
-
-          {/* Support */}
-          <div className={itemClass("support")}>
-            <Link
-              to="/support"
-              className={`nav-link ${isActive("/support") ? "active" : ""}`}
-              onClick={handleSection("support")}
-            >
-              {t("topnav.support")} <Chevron />
-            </Link>
-            <div className="dropdown">
-              <DropItem to="/support" icon="🛟" title={t("nav.helpCenter")} />
-              <DropItem to="/support" icon="✉️" title={t("nav.contactUs")} />
-              <DropItem to="/faq" icon="❓" title={t("topnav.faq")} />
-            </div>
-          </div>
-
-          <div className="nav-item">
-            <Link to="/faq" className={`nav-link ${isActive("/faq") ? "active" : ""}`}>
-              {t("topnav.faq")}
-            </Link>
-          </div>
-
-          <div className="nav-item">
-            <Link to="/terms" className={`nav-link ${isActive("/terms") ? "active" : ""}`}>
-              {t("topnav.terms")}
-            </Link>
-          </div>
+            );
+          })}
         </div>
 
         <div className="nav-actions">
@@ -221,23 +143,21 @@ const TopNav = () => {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("topnav.search", "Search…")}
+              placeholder={t("nav2.searchPlaceholder", "Search players, clubs, competitions…")}
               aria-label={t("topnav.search", "Search")}
-              style={{ width: 130, padding: "6px 10px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--card2)", color: "var(--text)", fontSize: 12 }}
+              className="nav-search"
             />
           </form>
           <NotificationBell />
           <ThemeSwitcher />
           <LanguageSwitcher />
+          <Link to="/membership" className="btn-sub" style={{ textDecoration: "none" }}>{t("topnav.membership")}</Link>
           {isAuthenticated ? (
-            <Link to={homeForRole(user.role)} className="btn-sub" style={{ textDecoration: "none" }}>
+            <Link to={homeForRole(user.role)} className="btn-login" style={{ textDecoration: "none" }}>
               {t("topnav.myDashboard")}
             </Link>
           ) : (
-            <>
-              <Link to="/login" className="btn-login" style={{ textDecoration: "none" }}>{t("topnav.login")}</Link>
-              <button className="btn-sub">{t("topnav.subscribe")}</button>
-            </>
+            <Link to="/login" className="btn-login" style={{ textDecoration: "none" }}>{t("topnav.login")}</Link>
           )}
         </div>
       </div>

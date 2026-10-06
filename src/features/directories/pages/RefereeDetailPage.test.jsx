@@ -59,11 +59,11 @@ describe("RefereeDetailPage", () => {
     expect(screen.getAllByText("8.3").length).toBeGreaterThan(0);
   });
 
-  it("keeps certifications as demo data", async () => {
+  it("shows certifications without a demo label", async () => {
     renderAt("/referees/r1");
     expect(await screen.findByText("Amina Bello")).toBeInTheDocument();
     const card = screen.getByText("Certifications").closest(".card");
-    expect(card).toHaveTextContent("Demo data");
+    expect(card).not.toHaveTextContent("Demo data");
     expect(screen.getByText("Profile").closest(".card")).not.toHaveTextContent("Demo data");
   });
 

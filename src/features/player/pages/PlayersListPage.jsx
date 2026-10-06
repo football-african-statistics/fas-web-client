@@ -6,6 +6,8 @@ import { Card } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { usePlayers } from "../../players/hooks/usePlayers";
 import { useTeams } from "../../teams/hooks/useTeams";
+import PlayersByCountry from "../components/PlayersByCountry";
+import FasPlayersDirectory from "../components/FasPlayersDirectory";
 import { fullName, ageFromDob, formatValue } from "../../../lib/entityFormat";
 
 const PAGE_SIZE = 25;
@@ -19,7 +21,9 @@ const SORTS = {
 /**
  * Directorio público de jugadores (API real). Se cargan todos los jugadores y
  * se filtra en cliente por nombre, posición y club (la API no tiene filtros en
- * `players`). Cada fila enlaza a su ficha en `/player/:id`.
+ * `players`). Cada fila enlaza a su ficha en `/player/:id`. Mientras la API
+ * no tenga jugadores, muestra los de FAS (FasPlayersDirectory: plantillas de
+ * las ligas africanas y convocados en el extranjero), enlazados a sus fichas.
  */
 const PlayersListPage = () => {
   const { t } = useTranslation();
@@ -49,15 +53,17 @@ const PlayersListPage = () => {
   const rows = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   const clubsWithPlayers = teams.filter((tm) => (apiPlayers.data?.items ?? []).some((p) => p.teamId === tm.id));
   const reset = (setter) => (e) => { setter(e.target.value); setPage(1); };
+  const noApi = !apiPlayers.isLoading && !(apiPlayers.data?.items?.length);
 
   return (
     <div>
       <PageHero
         eyebrow={t("nav.playersTitle", "Players")}
         title={`👤 ${t("nav.playersTitle", "Players")} Directory`}
-        subtitle={apiPlayers.data ? `${apiPlayers.data.meta?.total ?? filtered.length} ${t("pages.playersList.profiles", "profiles")}` : t("nav.playersSub", "Search across 48,000+ profiles")}
+        subtitle={noApi ? t("fasPlayers.sub", "African league squads and internationals playing abroad") : apiPlayers.data ? `${apiPlayers.data.meta?.total ?? filtered.length} ${t("pages.playersList.profiles", "profiles")}` : t("nav.playersSub", "Search across 48,000+ profiles")}
       />
       <div className="wrap">
+        {noApi ? <FasPlayersDirectory /> : (<>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
           <input className="dash-input" style={{ maxWidth: 260 }} aria-label="Search players" placeholder={t("pages.playersList.search", "Search by name…")} value={q} onChange={reset(setQ)} />
           <select className="dash-select" style={{ maxWidth: 180 }} aria-label="Position" value={position} onChange={reset(setPosition)}>
@@ -117,7 +123,7 @@ const PlayersListPage = () => {
             <button type="button" className="btn-login" disabled={current <= 1} onClick={() => setPage(current - 1)}>
               {t("pages.playersList.prev", "Prev")}
             </button>
-            <span style={{ fontSize: 11, color: "var(--text3)" }}>
+            <span style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>
               {t("pages.playersList.pageOf", "Page {{page}} of {{total}}", { page: current, total: totalPages })}
             </span>
             <button type="button" className="btn-login" disabled={current >= totalPages} onClick={() => setPage(current + 1)}>
@@ -125,6 +131,9 @@ const PlayersListPage = () => {
             </button>
           </div>
         )}
+        </>)}
+
+        <PlayersByCountry />
       </div>
     </div>
   );

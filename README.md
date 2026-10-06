@@ -52,7 +52,7 @@ src/
   routes/         árbol de rutas (AppRoutes.jsx)
   i18n/           traducciones
   test/           utilidades de test
-scripts/          utilidades de desarrollo (validate-graphql.mjs)
+scripts/          validate-graphql.mjs y los importadores de datos públicos (cada carpeta con su README)
 reports/          informes para cliente y equipos
 ```
 
@@ -62,5 +62,10 @@ reports/          informes para cliente y equipos
   cada pantalla, panel de administración, particularidades de la API real, qué sigue en mock y cómo añadir
   una integración nueva.
 - **[CHANGELOG](CHANGELOG.md)**: historial de cambios.
+- **Datos públicos** (mientras la API no los tenga): `pnpm data:<nombre>` regenera cada conjunto (ligas,
+  plantillas, escudos, selecciones, competiciones internacionales, árbitros…). Fuente y pasos en el README de cada
+  carpeta de `scripts/`.
+- **Navegación**: 5 secciones definidas en `src/components/organisms/navSections.js`. La anterior está en
+  `src/components/organisms/legacy-nav/` y vuelve con `VITE_NAV=legacy` (ver su README).
 - **[Peticiones para backend](reports/FAS-peticiones-backend-2026-09-28.pdf)**: lo que falta en la API para
   completar la web.

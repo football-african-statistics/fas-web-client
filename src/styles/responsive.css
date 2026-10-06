@@ -131,7 +131,7 @@
     left: 0;
     right: 0;
     flex-direction: column;
-    background: var(--nav-bg);
+    background: var(--bg2); /* sólido: con el fondo translúcido de la barra se leía la página de detrás */
     backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--border);
     box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
@@ -180,6 +180,9 @@
   /* Neutraliza la apertura por hover en táctil. */
   .nav-item:hover .dropdown { opacity: 1; }
   .dd-item { padding-left: 28px; }
+  .dd-mega { min-width: 0; }
+  .dd-cols { display: block; }
+  .nav-search { width: 100%; }
 
   /* Acciones (login/subscribe/idioma) al pie del panel */
   .nav-actions {
@@ -198,3 +201,7 @@
   .fas-nav.open .nav-collapse { animation: none !important; }
   .nav-item .dropdown { transition: none !important; }
 }
+
+/* Etiquetas del gráfico polar del club: el SVG se escala, así que en móvil
+   se agrandan para no bajar de ~11px en pantalla. */
+@media (max-width:600px){.polar-lbl{font-size:20px}}

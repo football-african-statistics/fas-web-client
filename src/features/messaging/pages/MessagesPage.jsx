@@ -50,7 +50,7 @@ const MessagesPage = () => {
                 }}
               >
                 <div style={{ fontWeight: 700, fontSize: 13 }}>{other(th)}</div>
-                <div style={{ fontSize: 11, color: "var(--text3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{th.subject}</div>
+                <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{th.subject}</div>
               </button>
             ))}
           </Card>
@@ -61,7 +61,7 @@ const MessagesPage = () => {
               <>
                 <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)" }}>
                   <div style={{ fontWeight: 800 }}>{other(active)}</div>
-                  <div style={{ fontSize: 11, color: "var(--text3)" }}>{active.subject}</div>
+                  <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{active.subject}</div>
                 </div>
                 <div style={{ flex: 1, overflowY: "auto", padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
                   {active.messages.map((m, i) => {
@@ -69,7 +69,7 @@ const MessagesPage = () => {
                     return (
                       <div key={i} style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "75%", background: mine ? "var(--green)" : "var(--card2)", color: mine ? "#04120a" : "var(--text)", padding: "8px 12px", borderRadius: 10, fontSize: 13 }}>
                         <div>{m.text}</div>
-                        <div className="mn" style={{ fontSize: 9, opacity: 0.7, marginTop: 2 }}>{new Date(m.at).toLocaleString()}</div>
+                        <div className="mn" style={{ fontSize: "var(--fs-2xs)", opacity: 0.7, marginTop: 2 }}>{new Date(m.at).toLocaleString()}</div>
                       </div>
                     );
                   })}

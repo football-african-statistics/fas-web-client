@@ -55,7 +55,7 @@ const LoginPage = () => {
               {t("auth.subtitle")}
             </p>
           </div>
-          <div style={{ fontSize: 11, color: "var(--text3)" }}>
+          <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>
             {t("auth.demoPassword")} <span className="mn green">{DEMO_PASSWORD}</span>
           </div>
         </div>

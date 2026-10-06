@@ -15,7 +15,7 @@ const PlanGate = ({ children, feature = "this content" }) => {
   return (
     <div style={{ padding: "14px 16px", borderRadius: 10, border: "1px dashed var(--border)", background: "var(--card2)", textAlign: "center" }}>
       <div style={{ fontSize: 13, fontWeight: 700 }}>🔒 Subscribe to unlock {feature}</div>
-      <div style={{ fontSize: 11, color: "var(--text3)", margin: "4px 0 10px" }}>Available to members on an eligible plan.</div>
+      <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)", margin: "4px 0 10px" }}>Available to members on an eligible plan.</div>
       <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
         <Link to="/membership" className="dash-btn dash-btn-g" style={{ textDecoration: "none" }}>View plans</Link>
         <Link to="/login" className="dash-btn dash-btn-o" style={{ textDecoration: "none" }}>Log in</Link>

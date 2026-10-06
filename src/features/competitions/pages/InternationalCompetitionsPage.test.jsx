@@ -8,10 +8,17 @@ describe("InternationalCompetitionsPage", () => {
     expect(screen.getByText("International Competitions")).toBeInTheDocument();
   });
 
-  it("renders competition cards", () => {
+  it("shows national team and club competitions as tiles linked to their pages", () => {
     render(<InternationalCompetitionsPage />);
-    // "AFCON 2025" appears in both a tab card and a content card title.
-    expect(screen.getAllByText(/AFCON 2025/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/FIFA WC 2026 Qualifiers/)).toBeInTheDocument();
+    expect(screen.getByText("AFCON", { selector: ".ct-name" }).closest("a")).toHaveAttribute("href", "/international/afcon");
+    expect(screen.getByRole("link", { name: /WAFCON/ })).toHaveAttribute("href", "/international/wafcon");
+    expect(screen.getByRole("link", { name: /CAF Champions League/ })).toHaveAttribute("href", "/international/caf-cl");
+  });
+
+  it("lists the latest champions with links", () => {
+    render(<InternationalCompetitionsPage />);
+    const table = screen.getByText(/Latest champions/).closest(".card");
+    expect(table).toHaveTextContent("Morocco");
+    expect(table).toHaveTextContent("Mamelodi Sundowns");
   });
 });

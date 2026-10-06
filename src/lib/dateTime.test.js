@@ -29,3 +29,13 @@ describe("dateTime", () => {
     expect(splitDateTime(null)).toEqual({ date: "", time: "" });
   });
 });
+
+describe("formatDayMonthYear", () => {
+  it("shows a full date as day/month/year without time-zone shifts", async () => {
+    const { formatDayMonthYear } = await import("./dateTime");
+    expect(formatDayMonthYear("1988-12-17")).toBe("17/12/1988");
+    expect(formatDayMonthYear("2001-01-01")).toBe("01/01/2001");
+    expect(formatDayMonthYear("1994")).toBe("1994");
+    expect(formatDayMonthYear(null)).toBeNull();
+  });
+});

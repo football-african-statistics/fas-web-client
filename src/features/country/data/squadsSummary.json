@@ -1,0 +1,267 @@
+{
+ "DZ": {
+  "clubs": 16,
+  "coaches": 14,
+  "players": 449
+ },
+ "AO": {
+  "clubs": 13,
+  "coaches": 13,
+  "players": 94
+ },
+ "BJ": {
+  "clubs": 4,
+  "coaches": 3,
+  "players": 63
+ },
+ "BW": {
+  "clubs": 4,
+  "coaches": 4,
+  "players": 0
+ },
+ "BF": {
+  "clubs": 8,
+  "coaches": 8,
+  "players": 0
+ },
+ "BI": {
+  "clubs": 11,
+  "coaches": 11,
+  "players": 199
+ },
+ "CV": {
+  "clubs": 10,
+  "coaches": 10,
+  "players": 109
+ },
+ "CM": {
+  "clubs": 7,
+  "coaches": 7,
+  "players": 40
+ },
+ "CF": {
+  "clubs": 2,
+  "coaches": 2,
+  "players": 0
+ },
+ "TD": {
+  "clubs": 1,
+  "coaches": 1,
+  "players": 21
+ },
+ "KM": {
+  "clubs": 9,
+  "coaches": 9,
+  "players": 0
+ },
+ "CG": {
+  "clubs": 3,
+  "coaches": 3,
+  "players": 0
+ },
+ "CD": {
+  "clubs": 16,
+  "coaches": 16,
+  "players": 69
+ },
+ "CI": {
+  "clubs": 7,
+  "coaches": 7,
+  "players": 110
+ },
+ "DJ": {
+  "clubs": 4,
+  "coaches": 4,
+  "players": 65
+ },
+ "EG": {
+  "clubs": 20,
+  "coaches": 16,
+  "players": 573
+ },
+ "GQ": {
+  "clubs": 8,
+  "coaches": 8,
+  "players": 33
+ },
+ "SZ": {
+  "clubs": 2,
+  "coaches": 2,
+  "players": 0
+ },
+ "ET": {
+  "clubs": 14,
+  "coaches": 13,
+  "players": 357
+ },
+ "GA": {
+  "clubs": 3,
+  "coaches": 3,
+  "players": 25
+ },
+ "GM": {
+  "clubs": 7,
+  "coaches": 7,
+  "players": 14
+ },
+ "GH": {
+  "clubs": 12,
+  "coaches": 12,
+  "players": 166
+ },
+ "GN": {
+  "clubs": 11,
+  "coaches": 11,
+  "players": 51
+ },
+ "GW": {
+  "clubs": 7,
+  "coaches": 7,
+  "players": 0
+ },
+ "KE": {
+  "clubs": 14,
+  "coaches": 13,
+  "players": 56
+ },
+ "LS": {
+  "clubs": 7,
+  "coaches": 7,
+  "players": 0
+ },
+ "LR": {
+  "clubs": 6,
+  "coaches": 6,
+  "players": 137
+ },
+ "LY": {
+  "clubs": 5,
+  "coaches": 5,
+  "players": 112
+ },
+ "MG": {
+  "clubs": 5,
+  "coaches": 5,
+  "players": 0
+ },
+ "MW": {
+  "clubs": 8,
+  "coaches": 8,
+  "players": 99
+ },
+ "ML": {
+  "clubs": 7,
+  "coaches": 7,
+  "players": 50
+ },
+ "MR": {
+  "clubs": 8,
+  "coaches": 8,
+  "players": 86
+ },
+ "MU": {
+  "clubs": 8,
+  "coaches": 8,
+  "players": 0
+ },
+ "MA": {
+  "clubs": 16,
+  "coaches": 16,
+  "players": 339
+ },
+ "MZ": {
+  "clubs": 9,
+  "coaches": 9,
+  "players": 102
+ },
+ "NA": {
+  "clubs": 8,
+  "coaches": 8,
+  "players": 0
+ },
+ "NE": {
+  "clubs": 11,
+  "coaches": 11,
+  "players": 34
+ },
+ "NG": {
+  "clubs": 20,
+  "coaches": 20,
+  "players": 262
+ },
+ "RW": {
+  "clubs": 8,
+  "coaches": 8,
+  "players": 24
+ },
+ "ST": {
+  "clubs": 8,
+  "coaches": 8,
+  "players": 0
+ },
+ "SN": {
+  "clubs": 7,
+  "coaches": 7,
+  "players": 20
+ },
+ "SC": {
+  "clubs": 4,
+  "coaches": 4,
+  "players": 51
+ },
+ "SL": {
+  "clubs": 9,
+  "coaches": 9,
+  "players": 0
+ },
+ "SO": {
+  "clubs": 6,
+  "coaches": 6,
+  "players": 20
+ },
+ "ZA": {
+  "clubs": 15,
+  "coaches": 15,
+  "players": 360
+ },
+ "SS": {
+  "clubs": 3,
+  "coaches": 3,
+  "players": 0
+ },
+ "SD": {
+  "clubs": 8,
+  "coaches": 8,
+  "players": 127
+ },
+ "TZ": {
+  "clubs": 7,
+  "coaches": 7,
+  "players": 24
+ },
+ "TG": {
+  "clubs": 8,
+  "coaches": 7,
+  "players": 34
+ },
+ "TN": {
+  "clubs": 16,
+  "coaches": 16,
+  "players": 362
+ },
+ "UG": {
+  "clubs": 12,
+  "coaches": 12,
+  "players": 121
+ },
+ "ZM": {
+  "clubs": 10,
+  "coaches": 10,
+  "players": 29
+ },
+ "ZW": {
+  "clubs": 9,
+  "coaches": 9,
+  "players": 0
+ }
+}

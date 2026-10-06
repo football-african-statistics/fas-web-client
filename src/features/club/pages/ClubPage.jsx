@@ -15,6 +15,8 @@ import { useMatchContext } from "../../matches/hooks/useMatchContext";
 import { teamFixtures } from "../../matches/utils/matchHelpers";
 import { useStages, useCompetitions, useStandings, useTeamForm } from "../../competitions/hooks/useCompetitions";
 import { useCurrentSeason, useTeamSeasonAverages } from "../../stats/hooks/useStats";
+import ClubsByCountry from "../components/ClubsByCountry";
+import EntityLogo from "../../../components/atoms/EntityLogo";
 
 const GROUP_KEY = { GK: "Goalkeepers", DEF: "Defenders", MID: "Midfielders", FWD: "Strikers / Wingers" };
 
@@ -54,19 +56,63 @@ const squad = {
 };
 
 /*
- * Estadio e identidad del club: la API no tiene estos campos en TeamType.
- * Se muestran como datos de ejemplo (con badge "Demo") hasta que el backend los exponga.
+ * Presidente, fundación, estadio, equipaciones, web y dirección: la API no tiene
+ * estos campos en TeamType. Se muestran con valores de ejemplo (marcados con *)
+ * hasta que el backend los exponga.
  */
-const demoIdentityRows = (t) => [
-  { k: t("pages.club.kPresident"), v: "Mbappé Léppé" },
-  { k: t("pages.club.kFounded"), v: "1930" },
-  { k: t("pages.club.kStadium"), v: "Stade Ahmadou Ahidjo" },
-  { k: t("pages.club.kCapacity"), v: "38,500" },
-  { k: t("pages.club.kHomeKit"), v: t("pages.club.vHomeKit") },
-  { k: t("pages.club.kAwayKit"), v: t("pages.club.vAwayKit") },
-  { k: t("pages.club.kWebsite"), v: "canonsportif.cm", vClassName: "blue" },
-  { k: t("pages.club.kAddress"), v: "BP 1621, Yaoundé, Cameroon" },
+const DEMO_IDENTITY = {
+  president: "Mbappé Léppé",
+  founded: "1930",
+  stadium: "Stade Ahmadou Ahidjo",
+  capacity: "38,500",
+  website: "canonsportif.cm",
+  address: "BP 1621, Yaoundé, Cameroon",
+};
+
+/** Filas de identidad del club (bloque "Club"), sin el entrenador. */
+const identityRows = (t, { demo }) => ({
+  president: { k: t("pages.club.kPresident"), v: DEMO_IDENTITY.president, demo },
+  founded: { k: t("pages.club.kFounded"), v: DEMO_IDENTITY.founded, demo },
+  stadium: { k: t("pages.club.kStadium"), v: DEMO_IDENTITY.stadium, demo },
+  capacity: { k: t("pages.club.kCapacity"), v: DEMO_IDENTITY.capacity, demo },
+  address: { k: t("pages.club.kAddress"), v: DEMO_IDENTITY.address, demo },
+  website: { k: t("pages.club.kWebsite"), v: DEMO_IDENTITY.website, vClassName: "blue", demo },
+});
+
+/** Categoría del equipo (enum de la API: MASCULINE, FEMININE…) en el idioma activo. */
+const genderLabel = (t, gender) => (gender ? t(`pages.club.gender.${gender}`, gender) : "—");
+
+const kitRows = (t, { demo }) => [
+  { k: t("pages.club.kHomeKit"), v: t("pages.club.vHomeKit"), demo },
+  { k: t("pages.club.kAwayKit"), v: t("pages.club.vAwayKit"), demo },
 ];
+
+/**
+ * Tarjeta "Detalles del club" por bloques (Club, Competición, Equipación,
+ * Plantilla), con el presidente primero.
+ */
+const ClubDetailsCard = ({ sections }) => {
+  const { t } = useTranslation();
+  // `demo` marca los valores de ejemplo (sin dato de la API); no se muestra.
+  const mark = ({ demo, ...row }) => { void demo; return row; };
+  return (
+    <Card style={{ marginBottom: 14 }}>
+      <CardHead title={t("pages.club.details")} />
+      <CardBody>
+        {sections.filter((sec) => sec.rows.length).map((sec, i) => (
+          <div key={sec.title} style={i > 0 ? { marginTop: 10 } : undefined}>
+            <div className="squad-pos-lbl">{sec.title}</div>
+            <InfoList rows={sec.rows.map(mark)} />
+          </div>
+        ))}
+      </CardBody>
+    </Card>
+  );
+};
+
+ClubDetailsCard.propTypes = {
+  sections: PropTypes.arrayOf(PropTypes.shape({ title: PropTypes.string.isRequired, rows: PropTypes.array.isRequired })).isRequired,
+};
 
 const grpMap = {
   Goalkeepers: "grpGoalkeepers",
@@ -75,11 +121,11 @@ const grpMap = {
   "Strikers / Wingers": "grpStrikers",
 };
 
-const initials = (name) => String(name ?? "").split(/\s+/).map((w) => w[0]).join("").slice(0, 3).toUpperCase();
+/** Escudo del equipo de la API; sin logo, el de la CAF (nunca iniciales). */
 
 const Crest = ({ team }) => (
-  <div className="clu-crest" style={{ overflow: "hidden", fontSize: team.logoUrl ? undefined : 22, fontWeight: 900 }}>
-    {team.logoUrl ? <img src={team.logoUrl} alt={team.name} style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : initials(team.name)}
+  <div className="clu-crest" style={{ overflow: "hidden" }}>
+    <EntityLogo src={team.logoUrl} name={team.name} size={64} />
   </div>
 );
 
@@ -106,8 +152,8 @@ const SquadCard = ({ groups, badge }) => {
               >
                 <span className={`pr-num ${p.star ? "green" : ""}`}>{p.n}</span>
                 <div className={`pr-name ${p.star ? "green" : ""}`}>{p.name}{p.id && p.star ? " (C)" : ""}</div>
-                <span style={{ fontSize: 11, color: "var(--text3)" }}>{p.id ? (p.nat ?? "") : "🇨🇲"}</span>
-                {p.id && p.value ? <span className="mn gold" style={{ fontSize: 11 }}>{formatValue(p.value)}</span> : null}
+                <span style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{p.id ? (p.nat ?? "") : "🇨🇲"}</span>
+                {p.id && p.value ? <span className="mn gold" style={{ fontSize: "var(--fs-sm)" }}>{formatValue(p.value)}</span> : null}
                 <span className="pr-pos">{p.pos}</span>
               </div>
             ))}
@@ -132,7 +178,7 @@ const FixturesCard = ({ rows }) => {
         {rows.map((f, i) => (
           <div key={i} onClick={f.id ? () => navigate(`/match/${f.id}`) : undefined} style={{ cursor: f.id ? "pointer" : undefined, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: i < rows.length - 1 ? "1px solid var(--border)" : "none" }}>
             <div>
-              <div style={{ fontSize: 10, color: f.next ? "var(--green)" : "var(--text3)" }}>{f.date}</div>
+              <div style={{ fontSize: "var(--fs-xs)", color: f.next ? "var(--green)" : "var(--text3)" }}>{f.date}</div>
               <div style={{ fontSize: 12, fontWeight: 600, marginTop: 2 }}>{f.match}</div>
             </div>
             <div style={{ fontFamily: "var(--head)", fontSize: f.next ? 16 : 20, fontWeight: 800, color: f.scoreV }}>{f.score}</div>
@@ -187,17 +233,27 @@ const ApiClubView = ({ team }) => {
   const foreigners = new Set(roster.map((p) => p.nationality).filter(Boolean)).size;
   const fixturesRows = teamFixtures(matches, team.id, ctx.teamName);
 
-  const details = [
-    { k: t("pages.club.kFederation", "Federation"), v: federation?.name ?? "—" },
-    { k: t("pages.club.kCompetition", "Competition"), v: competition?.name ?? "—", vClassName: competition ? "blue" : undefined, vStyle: competition ? { cursor: "pointer" } : undefined, onClick: competition ? () => navigate(`/league/${competition.id}`) : undefined },
-    { k: t("pages.club.kHeadCoach"), v: coach ? fullName(coach) : "—", vClassName: coach ? "gold" : undefined, vStyle: coach ? { cursor: "pointer" } : undefined, onClick: coach ? () => navigate(`/coach?coach=${coach.id}`) : undefined },
-    { k: t("pages.club.kCategory", "Category"), v: team.teamGender ?? "—" },
-    { k: t("pages.club.kSquadSize", "Squad size"), v: String(roster.length) },
-    { k: t("pages.club.kAvgAge", "Average age"), v: avgAge },
-    { k: t("pages.club.kNationalities", "Nationalities"), v: String(foreigners) },
-    { k: t("pages.club.kSquadValue", "Squad value"), v: squadValue ? formatValue(squadValue) : "—", vClassName: squadValue ? "gold" : undefined },
+  const id = identityRows(t, { demo: true });
+  const detailSections = [
+    { title: t("pages.club.secClub", "Club"), rows: [
+      id.president,
+      { k: t("pages.club.kHeadCoach"), v: coach ? fullName(coach) : "—", vClassName: coach ? "gold" : undefined, vStyle: coach ? { cursor: "pointer" } : undefined, onClick: coach ? () => navigate(`/coach?coach=${coach.id}`) : undefined },
+      id.founded, id.stadium, id.capacity, id.address, id.website,
+    ] },
+    { title: t("pages.club.secCompetition", "Competition"), rows: [
+      { k: t("pages.club.kCompetition", "Competition"), v: competition?.name ?? "—", vClassName: competition ? "blue" : undefined, vStyle: competition ? { cursor: "pointer" } : undefined, onClick: competition ? () => navigate(`/league/${competition.id}`) : undefined },
+      { k: t("pages.club.kFederation", "Federation"), v: federation?.name ?? "—" },
+      { k: t("pages.club.kCategory", "Category"), v: genderLabel(t, team.teamGender) },
+      ...(team.isNationalTeam ? [{ k: "FIFA ranking", v: team.fifaRanking ? `#${team.fifaRanking}` : "—" }] : []),
+    ] },
+    { title: t("pages.club.secKit", "Kit"), rows: kitRows(t, { demo: true }) },
+    { title: t("pages.club.secSquad", "Squad"), rows: [
+      { k: t("pages.club.kSquadSize", "Squad size"), v: String(roster.length) },
+      { k: t("pages.club.kAvgAge", "Average age"), v: avgAge },
+      { k: t("pages.club.kNationalities", "Nationalities"), v: String(foreigners) },
+      { k: t("pages.club.kSquadValue", "Squad value"), v: squadValue ? formatValue(squadValue) : "—", vClassName: squadValue ? "gold" : undefined },
+    ] },
   ];
-  if (team.isNationalTeam) details.push({ k: "FIFA ranking", v: team.fifaRanking ? `#${team.fifaRanking}` : "—" });
 
   return (
     <div>
@@ -231,17 +287,7 @@ const ApiClubView = ({ team }) => {
         </div>
         <div className="grid-2">
           <div>
-            <Card style={{ marginBottom: 14 }}>
-              <CardHead title={t("pages.club.details")} />
-              <CardBody><InfoList rows={details} /></CardBody>
-            </Card>
-            <Card style={{ marginBottom: 14 }}>
-              <CardHead
-                title={t("pages.club.identity", "Stadium & identity")}
-                right={<Badge variant="dim" title={t("demo.hint", "Sample content until the API provides this data")}>{t("demo.badge", "Demo data")}</Badge>}
-              />
-              <CardBody><InfoList rows={demoIdentityRows(t)} /></CardBody>
-            </Card>
+            <ClubDetailsCard sections={detailSections} />
             <FixturesCard rows={fixturesRows} />
             {averages && averages.matchesCounted > 0 && (
               <Card style={{ marginTop: 14 }}>
@@ -302,23 +348,25 @@ const ClubsDirectory = ({ teams }) => {
                 <CardBody>
                   <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                     <div style={{ width: 44, height: 44, borderRadius: 8, background: "var(--bg3)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, overflow: "hidden" }}>
-                      {tm.logoUrl ? <img src={tm.logoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : initials(tm.name)}
+                      <EntityLogo src={tm.logoUrl} name={tm.name} size={44} />
                     </div>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 800 }}>{tm.name}</div>
-                      <div style={{ fontSize: 11, color: "var(--text3)" }}>{fedName(tm.federationId) ?? "—"}</div>
+                      <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{fedName(tm.federationId) ?? "—"}</div>
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
                     <Badge variant="green">{roster.length} {t("pages.club.playersShort", "players")}</Badge>
                     {value ? <Badge variant="gold">{formatValue(value)}</Badge> : null}
-                    {tm.teamGender && tm.teamGender !== "MASCULINE" ? <Badge variant="blue">{tm.teamGender}</Badge> : null}
+                    {tm.teamGender && tm.teamGender !== "MASCULINE" ? <Badge variant="blue">{genderLabel(t, tm.teamGender)}</Badge> : null}
                   </div>
                 </CardBody>
               </Card>
             );
           })}
         </div>
+        {clubs.length === 0 && <div className="dash-empty">{t("browse.noApiClubs", "No clubs on FAS yet: browse the clubs of each country below.")}</div>}
+        <ClubsByCountry />
       </div>
     </div>
   );
@@ -331,6 +379,7 @@ ClubsDirectory.propTypes = { teams: PropTypes.array.isRequired };
 const MockClubView = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const mockIdentity = identityRows(t, { demo: false });
   return (
     <div>
       <div className="club-hero">
@@ -352,17 +401,15 @@ const MockClubView = () => {
       <div className="wrap">
         <div className="grid-2">
           <div>
-            <Card style={{ marginBottom: 14 }}>
-              <CardHead title={t("pages.club.details")} />
-              <CardBody>
-                <InfoList
-                  rows={[
-                    { k: t("pages.club.kHeadCoach"), v: "Jean-Paul Akono 🇨🇲", vClassName: "gold", vStyle: { cursor: "pointer" }, onClick: () => navigate("/coach") },
-                    ...demoIdentityRows(t),
-                  ]}
-                />
-              </CardBody>
-            </Card>
+            {/* Toda la ficha es de demostración: sin asteriscos. */}
+            <ClubDetailsCard sections={[
+              { title: t("pages.club.secClub", "Club"), rows: [
+                mockIdentity.president,
+                { k: t("pages.club.kHeadCoach"), v: "Jean-Paul Akono", vClassName: "gold", vStyle: { cursor: "pointer" }, onClick: () => navigate("/coach") },
+                mockIdentity.founded, mockIdentity.stadium, mockIdentity.capacity, mockIdentity.address, mockIdentity.website,
+              ] },
+              { title: t("pages.club.secKit", "Kit"), rows: kitRows(t, { demo: false }) },
+            ]} />
             <FixturesCard rows={fixtures} />
           </div>
           <SquadCard groups={squad} badge={t("pages.club.squadBadge")} />
@@ -378,8 +425,9 @@ const MockClubView = () => {
  *   racha, entrenador, valor y edad media de la plantilla, partidos y medias).
  *   La API no tiene estadio, fundación, presidente ni web del club: se muestran
  *   datos de ejemplo marcados como demo hasta que el backend los exponga.
- * - `/club`: directorio de clubes reales (sin selecciones).
- * - Sin equipos en la API: ficha de demostración (Canon Yaoundé).
+ * - `/club`: directorio de clubes de la API (sin selecciones) + clubes de cada
+ *   país por liga (ClubsByCountry, data/countryLeagues.js).
+ * - `/club?team=` sin equipos en la API: ficha de demostración (Canon Yaoundé).
  */
 const ClubPage = () => {
   const [params] = useSearchParams();
@@ -389,8 +437,9 @@ const ClubPage = () => {
   const team = wanted ? teams.find((tm) => tm.id === wanted) : null;
 
   if (team) return <ApiClubView team={team} />;
-  if (teams.length > 0) return <ClubsDirectory teams={teams} />;
-  return <MockClubView />;
+  // Ficha de demostración solo si se pide un club concreto y la API no tiene equipos.
+  if (wanted && teams.length === 0) return <MockClubView />;
+  return <ClubsDirectory teams={teams} />;
 };
 
 export default ClubPage;

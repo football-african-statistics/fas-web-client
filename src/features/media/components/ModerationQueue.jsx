@@ -40,7 +40,7 @@ const ModerationQueue = () => {
               </div>
               <CardBody>
                 <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 2 }}>{a.title}</div>
-                <div style={{ fontSize: 11, color: "var(--text3)", marginBottom: 10 }}>{a.entity} · {a.kind} · {a.uploadedBy}</div>
+                <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)", marginBottom: 10 }}>{a.entity} · {a.kind} · {a.uploadedBy}</div>
                 <div style={{ display: "flex", gap: 8 }}>
                   <DashAction permission="content:moderate" variant="g" onClick={() => dispatch(setMediaStatus({ id: a.id, status: "approved" }))}>Approve</DashAction>
                   <DashAction permission="content:moderate" variant="r" onClick={() => reject(a.id)}>Reject</DashAction>

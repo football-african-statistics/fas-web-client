@@ -26,7 +26,7 @@ const PlayerControls = () => (
     <div style={{ flex: 1, height: 4, borderRadius: 2, background: "var(--border)", position: "relative" }}>
       <div style={{ width: "30%", height: "100%", borderRadius: 2, background: "var(--green)" }} />
     </div>
-    <span className="mn" style={{ fontSize: 11 }}>2:31 / 8:42</span>
+    <span className="mn" style={{ fontSize: "var(--fs-sm)" }}>2:31 / 8:42</span>
     <span style={{ fontSize: 16, cursor: "pointer" }} title="Fullscreen">⛶</span>
   </div>
 );
@@ -80,11 +80,11 @@ const FasTvPage = () => {
                 >
                   <div style={{ position: "relative", width: 72, height: 46, borderRadius: 6, background: "var(--card2)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0 }}>
                     {v.thumb}
-                    <span style={{ position: "absolute", bottom: 2, right: 3, fontSize: 9, background: "rgba(0,0,0,.7)", color: "#fff", padding: "0 3px", borderRadius: 3 }} className="mn">{v.duration}</span>
+                    <span style={{ position: "absolute", bottom: 2, right: 3, fontSize: "var(--fs-2xs)", background: "rgba(0,0,0,.7)", color: "#fff", padding: "0 3px", borderRadius: 3 }} className="mn">{v.duration}</span>
                   </div>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.25, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{v.title}</div>
-                    <div style={{ fontSize: 10, color: "var(--text3)", marginTop: 2 }}>{v.channel} · {v.views}</div>
+                    <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", marginTop: 2 }}>{v.channel} · {v.views}</div>
                   </div>
                 </button>
               ))}

@@ -157,10 +157,10 @@ const LeaguePage = () => {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
           <div>
             <div style={{ fontFamily: "var(--head)", fontSize: 22, fontWeight: 800 }}>{usingApi ? competition.name : tr("pages.league.header")}</div>
-            <div style={{ fontSize: 11, color: "var(--text3)" }}>{usingApi ? stage.name : tr("pages.league.sub")}</div>
+            <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{usingApi ? stage.name : tr("pages.league.sub")}</div>
           </div>
           {!usingApi && <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10, fontWeight: 800, color: "var(--red)", textTransform: "uppercase", letterSpacing: ".5px" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: "var(--fs-xs)", fontWeight: 800, color: "var(--red)", textTransform: "uppercase", letterSpacing: ".5px" }}>
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--red)", display: "inline-block" }} /> Live
             </span>
             <Badge variant="gold">MD 22</Badge>
@@ -192,8 +192,8 @@ const LeaguePage = () => {
                         <div className="team-cell">
                           <div className="t-logo" style={{ background: t.bg }}>{t.logo}</div>
                           <div>
-                            <div className="t-name">{t.name} {t.star && <span className="gold" style={{ fontSize: 9 }}>★</span>}</div>
-                            {t.releg && <div style={{ fontSize: 9, color: "var(--red)" }}>{tr("pages.league.relegationZone")}</div>}
+                            <div className="t-name">{t.name} {t.star && <span className="gold" style={{ fontSize: "var(--fs-2xs)" }}>★</span>}</div>
+                            {t.releg && <div style={{ fontSize: "var(--fs-2xs)", color: "var(--red)" }}>{tr("pages.league.relegationZone")}</div>}
                           </div>
                         </div>
                       </td>
@@ -213,9 +213,9 @@ const LeaguePage = () => {
                 </tbody>
               </table>
               <div style={{ padding: "10px 14px", borderTop: "1px solid var(--border)", display: "flex", gap: 16 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 10, color: "var(--text3)" }}><span style={{ width: 8, height: 8, borderRadius: 2, background: "rgba(0,212,106,.3)", display: "inline-block" }} />CAF CL</div>
-                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 10, color: "var(--text3)" }}><span style={{ width: 8, height: 8, borderRadius: 2, background: "rgba(72,149,239,.3)", display: "inline-block" }} />CAF Conf</div>
-                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 10, color: "var(--text3)" }}><span style={{ width: 8, height: 8, borderRadius: 2, background: "rgba(230,57,70,.2)", display: "inline-block" }} />{tr("pages.league.legendRelegation")}</div>
+                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "var(--fs-xs)", color: "var(--text3)" }}><span style={{ width: 8, height: 8, borderRadius: 2, background: "rgba(0,212,106,.3)", display: "inline-block" }} />CAF CL</div>
+                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "var(--fs-xs)", color: "var(--text3)" }}><span style={{ width: 8, height: 8, borderRadius: 2, background: "rgba(72,149,239,.3)", display: "inline-block" }} />CAF Conf</div>
+                <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "var(--fs-xs)", color: "var(--text3)" }}><span style={{ width: 8, height: 8, borderRadius: 2, background: "rgba(230,57,70,.2)", display: "inline-block" }} />{tr("pages.league.legendRelegation")}</div>
               </div>
             </Card>
           </div>

@@ -7,7 +7,7 @@ const fieldStyle = {
   width: "100%", background: "var(--card2)", border: "1px solid var(--border)", borderRadius: 6,
   padding: "9px 12px", color: "var(--text)", fontFamily: "var(--body)", fontSize: 12, outline: "none",
 };
-const labelStyle = { fontSize: 10, color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".4px", marginBottom: 5 };
+const labelStyle = { fontSize: "var(--fs-xs)", color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".4px", marginBottom: 5 };
 
 const SupportPage = () => {
   const navigate = useNavigate();
@@ -59,12 +59,12 @@ const SupportPage = () => {
               <div>
                 <div style={labelStyle}>{t("p5.sup.lblName")}</div>
                 <input style={fieldStyle} placeholder={t("p5.sup.phName")} {...register("name", { required: true })} />
-                {errors.name && <div style={{ color: "var(--red)", fontSize: 10, marginTop: 4 }}>{t("p5.sup.errName")}</div>}
+                {errors.name && <div style={{ color: "var(--red)", fontSize: "var(--fs-xs)", marginTop: 4 }}>{t("p5.sup.errName")}</div>}
               </div>
               <div>
                 <div style={labelStyle}>{t("p5.sup.lblEmail")}</div>
                 <input style={fieldStyle} placeholder={t("p5.sup.phEmail")} {...register("email", { required: true, pattern: /^\S+@\S+$/ })} />
-                {errors.email && <div style={{ color: "var(--red)", fontSize: 10, marginTop: 4 }}>{t("p5.sup.errEmail")}</div>}
+                {errors.email && <div style={{ color: "var(--red)", fontSize: "var(--fs-xs)", marginTop: 4 }}>{t("p5.sup.errEmail")}</div>}
               </div>
               <div>
                 <div style={labelStyle}>{t("p5.sup.lblSubject")}</div>
