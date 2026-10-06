@@ -1,17 +1,20 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { NAV_SECTIONS } from "../organisms/navSections";
 
+/** Enlaces de ayuda y legales (salieron de la barra principal). */
 const footerLinks = [
-  { key: "topnav.home", path: "/" },
   { key: "topnav.membership", path: "/membership" },
-  { key: "nav.transfers", path: "/transfers" },
-  { key: "nav.news", path: "/news" },
-  { key: "topnav.support", path: "/support" },
+  { key: "nav2.supportContact", path: "/support" },
   { key: "topnav.faq", path: "/faq" },
   { key: "topnav.terms", path: "/terms" },
 ];
 
-/** Global footer — FAS mockup style. */
+/**
+ * Pie global: las 5 secciones de la navegación y los enlaces de ayuda y
+ * legales (Membresía, Soporte y contacto, FAQ, Términos). El pie anterior
+ * está en organisms/legacy-nav/.
+ */
 const Footer = () => {
   const { t } = useTranslation();
   return (
@@ -19,16 +22,21 @@ const Footer = () => {
       <div className="f-logo">
         FAS<span>·</span>AF
       </div>
-      <div style={{ fontSize: 11, color: "var(--text3)", maxWidth: 520, margin: "0 auto" }}>
+      <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)", maxWidth: 520, margin: "0 auto" }}>
         {t("footer.tagline")}
       </div>
-      <div className="f-links">
+      <nav className="f-links" aria-label={t("nav2.sections", "Sections")}>
+        {NAV_SECTIONS.map((s) => (
+          <Link key={s.id} to={s.to} className="f-link">{t(s.labelKey)}</Link>
+        ))}
+      </nav>
+      <nav className="f-links" aria-label={t("nav2.help", "Help")}>
         {footerLinks.map((link) => (
           <Link key={link.key} to={link.path} className="f-link">
             {t(link.key)}
           </Link>
         ))}
-      </div>
+      </nav>
     </footer>
   );
 };

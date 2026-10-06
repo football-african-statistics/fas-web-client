@@ -45,7 +45,7 @@ const OffersPage = () => {
                     <DashAction variant="g" onClick={() => dispatch(setOfferStatus({ id: r.id, status: "accepted" }))}>Accept</DashAction>
                     <DashAction variant="r" onClick={() => dispatch(setOfferStatus({ id: r.id, status: "rejected" }))}>Reject</DashAction>
                   </span>
-                ) : <span style={{ color: "var(--text3)", fontSize: 11 }}>—</span>
+                ) : <span style={{ color: "var(--text3)", fontSize: "var(--fs-sm)" }}>—</span>
               ) },
             ]}
           />

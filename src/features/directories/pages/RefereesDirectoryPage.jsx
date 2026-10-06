@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
-import { Card } from "../../../components/atoms/Card";
+import { Card, CardHead } from "../../../components/atoms/Card";
 import ContactButton from "../../messaging/components/ContactButton";
 import FollowButton from "../../favorites/components/FollowButton";
 import { selectReferees, selectCountries } from "../../../app/slices/dataSlice";
@@ -10,13 +10,20 @@ import { useReferees } from "../../officials/hooks/useOfficials";
 import { useFederations } from "../../governance/hooks/useGovernance";
 import { fullName } from "../../../lib/entityFormat";
 import { refereeEmailFor as emailFor } from "../utils/refereeEmail";
+import { AFRICA_COUNTRIES } from "../../map/data/africaCountries";
+import { matchesCountry } from "../../country/data/fifaCodes";
+import { useCountryFilter } from "../../country/hooks/useCountryFilter";
+import { CountryPicker } from "../../country/components/CountryBrowse";
+import FifaRefereesList from "../components/FifaRefereesList";
 
 /**
  * Directorio público de árbitros. Consume la API real (`useReferees`) con
  * fallback a `dataSlice.staff` (mock) cuando la API no devuelve filas o falla,
  * siguiendo el patrón de `useAfricaCountries`. Las filas se normalizan a un
  * shape común { id, name, nationality, org, games, country }. Cada nombre
- * enlaza a la ficha del árbitro (`/referees/:id`).
+ * enlaza a la ficha del árbitro (`/referees/:id`). Debajo, la lista FIFA de
+ * árbitros internacionales de cada federación (FifaRefereesList), con filtros
+ * por sexo y función.
  */
 const RefereesDirectoryPage = () => {
   const { t } = useTranslation();
@@ -30,8 +37,14 @@ const RefereesDirectoryPage = () => {
 
   const apiRows = apiReferees.data?.items ?? [];
   const usingApi = apiRows.length > 0;
+  const [iso, setIso] = useCountryFilter();
+  const selected = iso ? AFRICA_COUNTRIES[iso] : null;
+  // Árbitro del país elegido: por nacionalidad (código FIFA, ISO o nombre) o por el país del store mock.
+  const ofCountry = (nationality, countryId) => !selected
+    || matchesCountry(nationality, iso, selected.name)
+    || String(countryId ?? "").toUpperCase() === iso;
 
-  const rows = usingApi
+  const allRows = usingApi
     ? apiRows.map((r) => ({
         id: r.id,
         name: fullName(r),
@@ -39,6 +52,7 @@ const RefereesDirectoryPage = () => {
         org: `${r.badgeType}${r.isFifaBadge ? " · FIFA" : ""}`,
         games: r.refereeDivision != null ? `D${r.refereeDivision}` : "—",
         country: federationName(r.federationId) ?? r.nationality ?? "—",
+        countryId: null,
       }))
     : mockReferees.map((r) => ({
         id: r.id,
@@ -47,7 +61,9 @@ const RefereesDirectoryPage = () => {
         org: r.org,
         games: r.games,
         country: countryName(r.countryId),
+        countryId: r.countryId,
       }));
+  const rows = allRows.filter((r) => ofCountry(r.nationality, r.countryId));
 
   return (
     <div>
@@ -58,7 +74,12 @@ const RefereesDirectoryPage = () => {
         subtitle={t("directories.refereesSub", "Licensed referees across African competitions. Contact details for members.")}
       />
       <div className="wrap">
-        <Card style={{ overflowX: "auto", maxWidth: 900 }}>
+        <div style={{ marginBottom: 12 }}>
+          <CountryPicker value={iso} onChange={setIso} />
+        </div>
+        {rows.length > 0 && (
+        <Card style={{ overflowX: "auto", marginBottom: 14 }}>
+          <CardHead title={t("browse.onPlatform", "On FAS")} />
           <table>
             <thead>
               <tr><th>Name</th><th>Nationality</th><th>Category</th><th className="c">Division</th><th>Federation</th><th className="r">Contact</th></tr>
@@ -81,9 +102,10 @@ const RefereesDirectoryPage = () => {
               ))}
             </tbody>
           </table>
-          {apiReferees.isLoading && rows.length === 0 && <div className="dash-empty">Loading…</div>}
-          {rows.length === 0 && !apiReferees.isLoading && <div className="dash-empty">No referees listed yet.</div>}
         </Card>
+        )}
+        {/* Lista FIFA oficial de cada federación (árbitros, asistentes, VAR, futsal y playa). */}
+        <FifaRefereesList iso={iso} onPickCountry={setIso} />
       </div>
     </div>
   );

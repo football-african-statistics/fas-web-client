@@ -73,3 +73,38 @@ export function resolveCountry(properties, lookup = {}) {
   const iso = isoFromProperties(properties);
   return iso ? lookup[iso] || null : null;
 }
+
+const toRad = (deg) => (deg * Math.PI) / 180;
+
+/** Ángulo central (radianes) entre dos puntos { lat, lng } de la esfera. */
+export function centralAngle(a, b) {
+  const cos = Math.sin(toRad(a.lat)) * Math.sin(toRad(b.lat))
+    + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(toRad(b.lng - a.lng));
+  return Math.acos(Math.min(1, Math.max(-1, cos)));
+}
+
+/** Margen (radianes, ~3°) para ocultar una bandera un poco antes de que cruce el horizonte. */
+const HORIZON_MARGIN = 0.05;
+
+/**
+ * ¿El punto queda en la cara visible del globo desde el punto de vista `pov`
+ * ({ lat, lng, altitude } de react-globe.gl, altitud en radios del globo)?
+ * Desde una cámara a distancia R·(1+altitude) del centro, el horizonte está a
+ * un ángulo central de acos(1 / (1 + altitude)).
+ */
+export function isOnVisibleSide(pov, point) {
+  if (!pov || !point) return false;
+  const horizon = Math.acos(1 / (1 + Math.max(0, pov.altitude)));
+  return centralAngle(pov, point) < horizon - HORIZON_MARGIN;
+}
+
+/**
+ * Altitud de cámara para encuadrar la misma zona en cajas de distinta forma:
+ * `base` es la altitud pensada para una caja de proporción `referenceAspect`
+ * (ancho/alto); en cajas más estrechas (móvil en vertical) la cámara se aleja
+ * en proporción, hasta `max`. En cajas más anchas se mantiene `base`.
+ */
+export function fitAltitude({ width, height }, { base, referenceAspect, max }) {
+  const aspect = width > 0 && height > 0 ? width / height : referenceAspect;
+  return Math.min(max, base * Math.max(1, referenceAspect / aspect));
+}

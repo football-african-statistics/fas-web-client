@@ -66,7 +66,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 6px;
   font-family: 'Barlow', sans-serif;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   font-weight: 700;
   padding: 6px 8px;
   cursor: pointer;
@@ -119,3 +119,39 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--text3);
 }
+
+/* Tooltip del globo (react-globe.gl / float-tooltip): sin el fondo negro
+   semitransparente de la librería y por encima de las banderas. La tarjeta la
+   pinta AfricaMap con fondo sólido. */
+.africa-globe .float-tooltip-kap {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  z-index: 1000; /* el renderizador CSS2D da a cada bandera un z-index por profundidad (hasta ~54) */
+}
+
+/* Caja del globo de la portada: casi toda la pantalla (menos barra superior,
+   subnav y cabecera del mapa), para que los países pequeños se aprecien. */
+.map-area .africa-globe {
+  flex: none; /* sin crecer hasta la altura de la barra lateral */
+  width: 100%;
+  height: max(560px, calc(100vh - 210px));
+}
+@media (max-width: 1024px) {
+  .map-area .africa-globe { height: max(420px, 70vh); }
+}
+@media (max-width: 640px) {
+  /* Móvil: caja casi cuadrada para no desperdiciar alto con el globo encajado a lo ancho. */
+  .map-area .africa-globe { height: min(100vw, 70vh); }
+}
+
+/* Asterisco de los valores de ejemplo en fichas con datos reales (p. ej. presidente del club). */
+.demo-mark {
+  color: var(--gold);
+  font-weight: 800;
+  cursor: help;
+}
+
+/* Vista de liga: clasificación + líderes (goles, asistencias, minutos) */
+.league-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .league-layout { grid-template-columns: 1fr; } }

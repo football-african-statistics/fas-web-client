@@ -52,7 +52,7 @@ const HomePage = () => {
                       {teamName(f.teamId)}
                     </div>
                     {f.featuredReason && (
-                      <div style={{ fontSize: 11, color: "var(--text3)" }}>{f.featuredReason}</div>
+                      <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{f.featuredReason}</div>
                     )}
                   </div>
                   <Badge variant="gold">★</Badge>

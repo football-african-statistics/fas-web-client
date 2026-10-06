@@ -9,7 +9,7 @@ const DashField = ({ label, error, children }) => (
   <label className="dash-field">
     <span className="ik">{label}</span>
     {children}
-    {error && <span className="red" style={{ fontSize: 11 }}>{error}</span>}
+    {error && <span className="red" style={{ fontSize: "var(--fs-sm)" }}>{error}</span>}
   </label>
 );
 

@@ -31,3 +31,6 @@ docs
 .env
 
 .claude
+
+# Intermedios de los scripts de datos (scripts/*)
+.cache/

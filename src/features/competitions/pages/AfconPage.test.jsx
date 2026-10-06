@@ -29,15 +29,10 @@ describe("AfconPage", () => {
     mockApi();
   });
 
-  it("renders the page title", () => {
+  it("renders the real edition from ESPN with its champion", () => {
     render(<AfconPage />);
-    expect(screen.getByText(/AFCON 2025/)).toBeInTheDocument();
-  });
-
-  it("renders the demo group tables when the competition is not in the API", () => {
-    render(<AfconPage />);
-    expect(screen.getByText("Group A")).toBeInTheDocument();
-    expect(screen.getByText("Group C")).toBeInTheDocument();
+    expect(screen.getByText("AFCON 2025", { selector: ".ch-name" })).toBeInTheDocument();
+    expect(screen.getByText("Morocco", { selector: ".ch-pitch a" })).toHaveAttribute("href", "/national-teams/MA");
   });
 
   it("renders the API edition with its group standings", async () => {
@@ -53,7 +48,7 @@ describe("AfconPage", () => {
     render(<AfconPage />);
     expect(await screen.findByText(/AFCON 2027/)).toBeInTheDocument();
     expect(await screen.findByText("Kenya")).toBeInTheDocument();
-    expect(screen.getByText("Uganda")).toBeInTheDocument();
-    expect(screen.queryByText("Group C")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Uganda").length).toBeGreaterThan(0);
+    expect(screen.getByText("AFCON 2027", { selector: ".ch-name" })).toBeInTheDocument();
   });
 });

@@ -42,7 +42,7 @@ const NotificationsPage = () => {
               <div key={ev.id} style={{ padding: "10px 14px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 10 }}>
                 <Badge variant={TYPE_VARIANT[ev.type]}>{ev.type}</Badge>
                 <span style={{ flex: 1, fontSize: 13 }}>{ev.text}</span>
-                <span className="mn" style={{ fontSize: 10, color: "var(--text3)" }}>{new Date(ev.at).toLocaleTimeString()}</span>
+                <span className="mn" style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{new Date(ev.at).toLocaleTimeString()}</span>
               </div>
             ))
           )}

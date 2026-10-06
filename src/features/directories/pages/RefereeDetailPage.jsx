@@ -31,11 +31,6 @@ const DEMO_CERTIFICATIONS = [
   { k: "VAR certification", v: "In progress", variant: "gold" },
 ];
 
-const DemoBadge = () => {
-  const { t } = useTranslation();
-  return <Badge variant="dim" title={t("demo.hint", "Sample content until the API provides this data")}>{t("demo.badge", "Demo data")}</Badge>;
-};
-
 const Hero = ({ name, title, meta, badges, actions, rating }) => {
   const { t } = useTranslation();
   return (
@@ -50,7 +45,7 @@ const Hero = ({ name, title, meta, badges, actions, rating }) => {
           <div style={{ display: "flex", gap: 6, marginTop: 10 }}>{actions}</div>
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 10, color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".5px" }}>{t("pages.referee.avgRating", "Avg. rating")}</div>
+          <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".5px" }}>{t("pages.referee.avgRating", "Avg. rating")}</div>
           <div style={{ fontFamily: "var(--head)", fontSize: 56, fontWeight: 900, color: "var(--green)", lineHeight: 1 }}>{rating}</div>
         </div>
       </div>
@@ -76,7 +71,7 @@ const CertificationsCard = () => {
   const { t } = useTranslation();
   return (
     <Card style={{ marginTop: 14 }}>
-      <CardHead title={t("pages.referee.certifications", "Certifications")} right={<DemoBadge />} />
+      <CardHead title={t("pages.referee.certifications", "Certifications")} />
       <CardBody>
         <InfoList rows={DEMO_CERTIFICATIONS.map((c) => ({ k: c.k, v: <Badge variant={c.variant}>{c.v}</Badge> }))} />
       </CardBody>
@@ -88,8 +83,8 @@ const CertificationsCard = () => {
 const ScoreBar = ({ label, value }) => (
   <div style={{ marginBottom: 9 }}>
     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
-      <span style={{ fontSize: 11, color: "var(--text2)" }}>{label}</span>
-      <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--green)" }}>{fmt1(value)}</span>
+      <span style={{ fontSize: "var(--fs-sm)", color: "var(--text2)" }}>{label}</span>
+      <span style={{ fontFamily: "var(--mono)", fontSize: "var(--fs-sm)", color: "var(--green)" }}>{fmt1(value)}</span>
     </div>
     <div className="prog-bar"><div className="prog-fill" style={{ width: `${Math.min(100, (value ?? 0) * 10)}%` }} /></div>
   </div>
@@ -197,7 +192,7 @@ const ApiRefereeView = ({ referee }) => {
                     style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "10px 14px", color: "var(--text)", textDecoration: "none", borderBottom: i < matches.length - 1 ? "1px solid var(--border)" : "none" }}
                   >
                     <div>
-                      <div style={{ fontSize: 10, color: "var(--text3)" }}>{date || "—"} · {m.status}</div>
+                      <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{date || "—"} · {m.status}</div>
                       <div style={{ fontSize: 12, fontWeight: 600, marginTop: 2 }}>{team(m.homeTeamId)?.name ?? "—"} vs {team(m.awayTeamId)?.name ?? "—"}</div>
                     </div>
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -271,7 +266,7 @@ const MockRefereeView = ({ referee }) => {
               {DEMO_MATCHES.map((m, i) => (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", borderBottom: i < DEMO_MATCHES.length - 1 ? "1px solid var(--border)" : "none" }}>
                   <div>
-                    <div style={{ fontSize: 10, color: "var(--text3)" }}>{m.date}</div>
+                    <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{m.date}</div>
                     <div style={{ fontSize: 12, fontWeight: 600, marginTop: 2 }}>{m.match}</div>
                   </div>
                   <div style={{ display: "flex", gap: 8, alignItems: "center" }}>

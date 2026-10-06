@@ -61,7 +61,7 @@ const MediaManager = () => {
           <DashField label="URL (optional)"><input className="dash-input" value={form.url} onChange={set("url")} placeholder="https://…" /></DashField>
           <button type="submit" className="dash-btn dash-btn-g">Upload media</button>
         </form>
-        <div style={{ fontSize: 11, color: "var(--text3)", marginTop: 8 }}>
+        <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)", marginTop: 8 }}>
           Video: MP4, WebM · Image: JPG, PNG, WebP · max {MAX_VIDEOS} videos per entity · scanned & moderated before publishing.
         </div>
         {error && (

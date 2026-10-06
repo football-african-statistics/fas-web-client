@@ -227,7 +227,7 @@ const AdminDashboard = () => {
 
       <DashSection id="audit" title={t("sections.audit")} icon="📜"
         actions={<DashAction permission="audit:view" variant="o">{t("actions.export")}</DashAction>}>
-        <Card><CardBody style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--text2)" }}>
+        <Card><CardBody style={{ fontFamily: "var(--mono)", fontSize: "var(--fs-sm)", color: "var(--text2)" }}>
           <div>[14:02] coach@fas.africa updated squad</div>
           <div>[13:47] club@fas.africa created transfer</div>
           <div>[13:10] admin@fas.africa suspended user u-temp</div>

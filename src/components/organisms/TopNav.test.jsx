@@ -1,26 +1,37 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "../../test/test-utils";
 import TopNav from "./TopNav";
+import { NAV_SECTIONS } from "./navSections";
 
 describe("TopNav", () => {
   it("renders the brand logo linking home", () => {
     render(<TopNav />);
-    // Nombre exacto "FAS" para no colisionar con el enlace "FAS TV".
     expect(screen.getByRole("link", { name: "FAS" })).toHaveAttribute("href", "/");
   });
 
-  it("renders the primary nav links with hrefs", () => {
+  it("shows only the 5 sections in the main bar", () => {
     render(<TopNav />);
-    expect(screen.getByRole("link", { name: /^Home/ })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "Membership" })).toHaveAttribute("href", "/membership");
-    expect(screen.getByRole("link", { name: "FAQ" })).toHaveAttribute("href", "/faq");
-    expect(screen.getByRole("link", { name: /Terms/ })).toHaveAttribute("href", "/terms");
+    const top = [...document.querySelectorAll(".nav-items > .nav-item > .nav-link")].map((a) => a.textContent.trim());
+    expect(top).toEqual(["Competitions", "Teams", "Players", "Data", "News"]);
+    // Ayuda y legales salen de la barra principal (van al pie)
+    expect(screen.queryByRole("link", { name: "FAQ" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Terms/ })).not.toBeInTheDocument();
   });
 
-  it("renders the auth actions (Log In links to /login)", () => {
+  it("groups the competitions in three columns and lists every option once", () => {
     render(<TopNav />);
+    expect([...document.querySelectorAll(".dd-mega .dd-head")].map((h) => h.textContent)).toEqual(["National leagues", "National teams", "Clubs"]);
+    expect(screen.getByRole("link", { name: /AFCON qualifiers/ })).toHaveAttribute("href", "/international/afcon-q");
+    expect(screen.getAllByRole("link", { name: /CAF Champions League/ })).toHaveLength(1);
+    const hrefs = NAV_SECTIONS.flatMap((s) => s.groups.flatMap((g) => g.items.map((it) => it.to)));
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    expect(hrefs).toHaveLength(26);
+  });
+
+  it("puts membership and log in on the right", () => {
+    render(<TopNav />);
+    expect(screen.getByRole("link", { name: "Membership" })).toHaveAttribute("href", "/membership");
     expect(screen.getByRole("link", { name: "Log In" })).toHaveAttribute("href", "/login");
-    expect(screen.getByRole("button", { name: "Subscribe" })).toBeInTheDocument();
   });
 
   it("shows the dashboard link when authenticated", () => {
@@ -30,14 +41,8 @@ describe("TopNav", () => {
     expect(screen.getByRole("link", { name: /My Dashboard/ })).toHaveAttribute("href", "/dashboard/player");
   });
 
-  it("marks the active route", () => {
-    render(<TopNav />, { route: "/membership" });
-    expect(screen.getByRole("link", { name: "Membership" })).toHaveClass("active");
-  });
-
-  it("exposes browse-platform dropdown links", () => {
-    render(<TopNav />);
-    expect(screen.getByRole("link", { name: /Leagues & Standings/ })).toHaveAttribute("href", "/league");
-    expect(screen.getByRole("link", { name: /AFCON 2025/ })).toHaveAttribute("href", "/international/afcon");
+  it("marks the section of the current page", () => {
+    render(<TopNav />, { route: "/country/egypt/club/al-ahly/player/someone" });
+    expect(document.querySelector(".nav-link.active").textContent.trim()).toBe("Players");
   });
 });

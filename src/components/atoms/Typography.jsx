@@ -13,7 +13,7 @@ const Typography = ({
     h4: "text-xl font-semibold",
     body: "text-base",
     small: "text-sm",
-    caption: "text-xs text-gray-500",
+    caption: "text-xs text-[color:var(--text3)]",
   };
 
   return (
