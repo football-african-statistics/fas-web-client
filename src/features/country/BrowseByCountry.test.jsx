@@ -156,7 +156,7 @@ describe("Women's football for one country", () => {
     render(<WomenFootballPage />, { route: "/women?country=EG" });
     const hero = document.querySelector(".ch-hero");
     expect(hero).toHaveTextContent("Egypt");
-    expect(await screen.findByText(/Team profile/)).toBeInTheDocument();
+    expect(await screen.findByText(/National team stats/)).toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: /National teams/ }));
     const tiles = [...document.querySelectorAll(".crest-tile")].map((x) => x.querySelector(".ct-name").textContent);
     expect(tiles).toEqual(["Egypt"]);

@@ -133,3 +133,9 @@ export const agentPerformance = (agent, clientsOf, valueOf, clubs) => {
     { key: "languages", better: "high", of: (x) => x.a.languages.length },
   ]);
 };
+
+/** Agente (generado) que representa a un jugador de la liga, según el mismo reparto de `assignClients`; null si no tiene. */
+export const agentOfPlayer = (iso, players, name, club) => {
+  const byAgent = assignClients(iso, players);
+  return agentsOf(iso).find((a) => byAgent[a.id]?.some((p) => p.name === name && p.club === club)) ?? null;
+};

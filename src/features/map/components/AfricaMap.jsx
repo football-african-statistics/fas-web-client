@@ -280,7 +280,7 @@ const AfricaMap = () => {
 
     if (!isAfrica || !country) {
       return `
-        <div style="background: #0C1625; border: 1px solid #2A4A7F; padding: 6px 10px; color: #C9D4E5; font-family: sans-serif; font-size: 11px; border-radius: 6px;">
+        <div style="background: #0C1625; border: 1px solid #2A4A7F; padding: 6px 10px; color: #FFFFFF; font-family: sans-serif; font-size: 11px; border-radius: 6px;">
           ${bareName}
         </div>
       `;
@@ -288,7 +288,7 @@ const AfricaMap = () => {
 
     const row = (label, value, color) => `
       <div style="display: flex; justify-content: space-between; gap: 20px;">
-        <span style="color: #9FB0C8; font-weight: 700;">${label}</span>
+        <span style="color: #FFFFFF; font-weight: 700;">${label}</span>
         <span style="font-weight: 800; color: ${color || "#FFFFFF"};">${value}</span>
       </div>
     `;
@@ -299,7 +299,7 @@ const AfricaMap = () => {
           <img src="${flagUrl(country.iso)}" alt="" style="width: 36px; height: 24px; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,0.5);" />
           <div>
             <div style="font-weight: 800; font-size: 14px;">${country.name}</div>
-            <div style="font-size: 10px; color: #9FB0C8; text-transform: uppercase; font-weight: 700;">${country.iso}</div>
+            <div style="font-size: 11px; color: #FFFFFF; text-transform: uppercase; font-weight: 700;">${country.iso}</div>
           </div>
         </div>
         <div style="font-size: 12px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #1E3354; padding-top: 8px;">

@@ -1,5 +1,90 @@
 # Changelog
 
+## 2026-10-07 — Fichas de entidad: diseño común, perfil del jugador, partidos, Highlights y vídeo
+
+### Cambiado
+
+- **Textos secundarios en blanco (tema oscuro).** `--text2` y `--text3` pasan a `#ffffff` en
+  `src/styles/design-system.css`. Los grises anteriores (`#8aa6c4`, `#869ebd`) están en el comentario. El tema claro no
+  cambia. El tooltip del mapa de África también pasa a blanco.
+- **Diseño común de las fichas** (club, jugador de liga, jugador de selección, entrenador, árbitro FIFA, agente,
+  academia, selección y fútbol femenino por país):
+  - La columna de detalles / perfil va a la **izquierda** (`.ov-grid.ov-side-left`). En móvil se mantiene el orden del
+    HTML.
+  - Caja de estadísticas (`ClubProfileStats`): **tabla a la izquierda, gráfico a la derecha y barras por defecto**
+    (Polar sigue disponible). Props `chartSide` y `defaultMode` por si alguna ficha necesita otra cosa.
+  - Títulos: "Estadísticas del equipo / del jugador / del entrenador / del árbitro / del agente / de la academia / de
+    la selección" (antes "Perfil del …"), en los 5 idiomas.
+  - Dos tablas iguales lado a lado: 50 % / 50 % (`.grid-2.grid-half`) en Trayectoria del jugador y del entrenador y en
+    Partidos del club (antes 320 px + resto, que cortaba los nombres de "Próximos partidos").
+- **Ficha de club:** el **Cuerpo técnico** pasa a una pestaña propia, al lado de Plantilla. "Detalles del club" se
+  queda con todos los datos de identidad. Se probó recuperar la caja "Estadio e identidad" y se descartó por
+  duplicar datos.
+- **Ficha de jugador de liga:**
+  - La pestaña **Eventos pasa a ser Highlights** (los enlaces viejos `?tab=events` abren Highlights).
+  - **Trayectoria** al 50 % / 50 %.
+
+### Añadido
+
+- **Caja Perfil del jugador** (componente común `src/features/player/components/PlayerProfileCard.jsx`, usado por el
+  jugador de liga y el de selección), en este orden: Nombre, Apellido, Fecha de nacimiento, Lugar de nacimiento,
+  Nacionalidad, Segunda nacionalidad, Copas internacionales con selección mayor, Copas internacionales juveniles,
+  Posición, Número de camiseta, Altura, Peso, Pie preferido, Contrato, Representante / Agente, Estado civil, Hijos,
+  Clubes anteriores, Email, Teléfono móvil.
+  - **Wikidata** (nuevo script `scripts/players/3-wikidata.mjs`, encadenado en `pnpm data:players`): nombre (P735),
+    apellido (P734), nacionalidades (P27 / P1532, ISO alfa-2), peso (P2067), cónyuge (P26) e hijos (P1971 / P40).
+    Cobertura sobre 1.000 artículos: nombre 473, apellido 208, nacionalidades 815 (57 con doble), peso 77, casado 1,
+    hijos 0.
+  - **Copas internacionales:** partidos con la absoluta y con las juveniles (U17–U23, olímpica) de Wikipedia. Las
+    selecciones "A'" (solo liga local) no cuentan como absoluta.
+  - **Clubes anteriores:** trayectoria de Wikipedia, del más reciente al más antiguo.
+  - **Agente:** el agente generado del país que lo tiene como cliente (`agentOfPlayer` en `mockAgents.js`, mismo
+    reparto que la ficha del agente), con enlace.
+  - **Jugador de selección / en el extranjero:** misma caja. Reales: nombre, nacimiento, posición, dorsal y partidos con
+    la absoluta (su convocatoria). Si juega en una liga africana con artículo, también sus datos de Wikipedia /
+    Wikidata y su agente (`src/features/nationalTeams/data/nationalPlayerProfile.js`).
+- **Tabla de partidos común** (`src/features/country/components/MatchesTable.jsx`), usada en **Partidos completos** del
+  jugador y en **Partidos** del entrenador:
+  - Filtros: desde / hasta (calendario), buscar rival, resultado, local / visitante y los propios de cada ficha
+    (rol del jugador). "Más filtros": minutos, aportación y nota (jugador); portería a cero, goles a favor y sistema
+    (entrenador). "Limpiar filtros".
+  - Todas las columnas se ordenan; paginación con filas por página (10 / 25 / 50).
+  - **Acordeón:** al pulsar una fila se despliega el detalle de ese partido (uno abierto a la vez). Jugador: rol,
+    minutos, nota, goles, asistencias, disparos, pases clave, regates, duelos, entradas, intercepciones, pases y
+    precisión, e incidencias con el minuto. Entrenador: sistemas de los dos equipos, posesión, tiros, córneres,
+    faltas, precisión de pase e incidencias.
+- **Temporada del jugador:** filas en acordeón con el mismo detalle.
+- **Highlights del jugador** (`src/features/player/data/playerHighlights.js`): Informe de vídeo automático, Mejores
+  acciones y 19 categorías (goles, asistencias, pases, centros, pases clave, disparos, aceleraciones, duelos
+  defensivos, defensa 1 contra 1, intercepciones, despejes, entradas, posicionamiento defensivo, movimientos sin balón,
+  profundidad de cobertura, duelos aéreos, duelos por balón suelto, faltas y saques de banda).
+  - Ordenadas por lo que más destaca el jugador frente a los de su posición; "Punto fuerte" si está entre los mejores.
+  - Se ocultan las que no corresponden a su posición (un portero no tiene desmarques ni centros).
+- **Vídeo del partido:**
+  - Icono 🎬 (`src/components/atoms/VideoLink.jsx`) en Temporada, Partidos completos, Partidos del entrenador,
+    Resultados del club y resultados de liga.
+  - Lleva a la nueva sección **Vídeo del partido** de la ficha del partido (`#video`).
+  - Sin vídeos todavía, muestra el reproductor con el marcador y "El vídeo de este partido aún no está disponible";
+    acepta `src` en cuanto la API los tenga.
+
+### Datos generados (sin fuente; buscar y reemplazar cuando la API los tenga)
+
+- **Peso:** IMC 21,5–24,5 sobre la altura, si Wikidata no lo tiene. Lista `mock` en `playerProfile`.
+- **Contrato, email y móvil:** email con dominio reservado `.example` y móvil con ceros. Igual en
+  `nationalPlayerProfile`, que además genera altura, peso y pie.
+- **Agente:** generado, como en el directorio de agentes.
+- **Clips de Highlights:** partido, minuto y duración. Goles y asistencias usan las jugadas reales. Las categorías con
+  estadística usan sus totales; centros, despejes, posicionamiento, desmarques, cobertura, duelos aéreos, balón
+  suelto, faltas y saques de banda son generadas por posición.
+- **Nunca se inventan** (salen "—" sin dato real): segunda nacionalidad, estado civil, hijos, internacionalidades sin
+  artículo y clubes anteriores del jugador de selección.
+
+### Tests
+
+- 698 tests unitarios (de 683), lint sin errores. Nuevos: `playerProfile.test.js`, `playerHighlights.test.js`,
+  `nationalPlayerProfile.test.js` y casos de filtros, orden, paginación, acordeón y vídeo en las fichas de jugador y
+  entrenador.
+
 ## 2026-10-06 — Legibilidad de textos pequeños
 
 ### Cambiado

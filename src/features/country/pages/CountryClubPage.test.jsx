@@ -33,9 +33,10 @@ describe("CountryClubPage", () => {
     renderAt("/country/egypt/club/al-ahly");
     expect(screen.getByText("Al Ahly", { selector: ".ch-name" })).toBeInTheDocument();
     expect(screen.getAllByText("Egyptian Premier League").length).toBeGreaterThan(0);
-    expect((await screen.findAllByText(ahly.coach)).length).toBeGreaterThan(0);
 
     const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: /Coaching staff/ }));
+    expect((await screen.findAllByText(ahly.coach)).length).toBeGreaterThan(0);
     await user.click(screen.getByRole("tab", { name: /Squad/ }));
     const squad = screen.getByText("Squad", { selector: ".card-title" }).closest(".card");
     expect(squad.querySelector(".card-head .badge")).toHaveTextContent(String(ahly.squad.length));
@@ -140,7 +141,7 @@ describe("Club header", () => {
   });
 });
 
-describe("Team profile", () => {
+describe("Team stats", () => {
   const load = async () => {
     const { clubMatchesFrom } = await import("../hooks/useClubMatches");
     const { clubPerformance } = await import("../data/clubPerformance");
@@ -170,18 +171,21 @@ describe("Team profile", () => {
     expect(conceded.better).toBe("low");
   });
 
-  it("shows the chart and the table before the club details, and switches to bars", async () => {
+  it("shows the club details first, the table before the chart, and opens on bars", async () => {
     const user = (await import("../../../test/test-utils")).userEvent.setup();
     renderAt("/country/egypt/club/al-ahly");
-    const card = (await screen.findByText(/Team profile/)).closest(".card");
+    const card = (await screen.findByText(/Team stats/)).closest(".card");
     expect(within(card).getAllByText(/Goals conceded/).length).toBeGreaterThan(1); // gráfico y tabla
     expect(within(card).getAllByRole("row")).toHaveLength(14);
-    expect(card.querySelectorAll("svg path")).toHaveLength(13);
+    expect(within(card).getByRole("radio", { name: "Bar" })).toHaveAttribute("aria-checked", "true");
+    expect(card.querySelectorAll("svg path")).toHaveLength(0);
+    expect(card.querySelector(".perf-grid")).toHaveClass("perf-chart-right");
     expect(within(card).getByText(/Egyptian Premier League \(matches/)).toBeInTheDocument();
     const details = screen.getByText(/Club details|Club Details/).closest(".card");
-    expect(card.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    await user.click(within(card).getByRole("radio", { name: "Bar" }));
-    expect(card.querySelectorAll("svg path")).toHaveLength(0);
+    expect(card.closest(".ov-grid")).toHaveClass("ov-side-left");
+    expect(details.closest(".ov-grid")).toBe(card.closest(".ov-grid"));
+    await user.click(within(card).getByRole("radio", { name: "Polar" }));
+    expect(card.querySelectorAll("svg path")).toHaveLength(13);
   });
 });
 
@@ -189,7 +193,7 @@ describe("club tabs", () => {
   it("opens on the overview and has every club tab", () => {
     renderAt("/country/egypt/club/al-ahly");
     const tabs = screen.getAllByRole("tab").map((x) => x.textContent);
-    for (const name of ["Overview", "Squad", "Matches", "Stats", "Transfers", "League", "Multimedia"]) expect(tabs.join("|")).toContain(name);
+    for (const name of ["Overview", "Squad", "Coaching staff", "Matches", "Stats", "Transfers", "League", "Multimedia"]) expect(tabs.join("|")).toContain(name);
     expect(screen.getByRole("tab", { name: /Overview/ })).toHaveAttribute("aria-selected", "true");
     expect(screen.queryByText("Squad", { selector: ".card-title" })).not.toBeInTheDocument();
   });

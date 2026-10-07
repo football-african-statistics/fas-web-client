@@ -49,7 +49,7 @@ describe("AgentPage", () => {
     expect(screen.getByText(a.name).closest("a")).toHaveAttribute("href", agentPath("EG", a.id));
     let view = renderAt(agentPath("EG", a.id));
     expect(screen.getAllByText(a.agency).length).toBeGreaterThan(0);
-    expect(await screen.findByText(/Agent profile/)).toBeInTheDocument();
+    expect(await screen.findByText(/Agent stats/)).toBeInTheDocument();
     view.unmount();
     view = renderAt(`${agentPath("EG", a.id)}?tab=clients`);
     const clients = (await screen.findByText("Players represented", { selector: ".card-title" })).closest(".card");

@@ -1,10 +1,9 @@
 import PropTypes from "prop-types";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { formatDayMonthYear } from "../../../lib/dateTime";
-import { nationalityName } from "../../../lib/nationality";
 import PlayerHeader from "../components/PlayerHeader";
-import { identityOf } from "../../country/data/clubProfile";
+import { identityOf, clubContact } from "../../country/data/clubProfile";
+import { agentOfPlayer, agentPath } from "../../directories/data/mockAgents";
 import { playerPhotoUrl, playerPhotoCredit } from "../data/playerPhotos";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import InfoList from "../../../components/molecules/InfoList";
@@ -14,7 +13,8 @@ import { formatEuros } from "../../country/data/clubProfile";
 import { useCountrySquads, toPlayer } from "../../country/hooks/useCountrySquads";
 import { useClubMatches, useLeagueStats } from "../../country/hooks/useClubMatches";
 import ClubProfileStats from "../../country/components/ClubProfileStats";
-import { PlayerMatchesTab, PlayerEventsTab, PlayerStatsTab, PlayerTransfersTab, PlayerMediaTab } from "../components/PlayerTabs";
+import PlayerProfileCard from "../components/PlayerProfileCard";
+import { PlayerSeasonTab, PlayerMatchesTab, PlayerHighlightsTab, PlayerStatsTab, PlayerTransfersTab, PlayerMediaTab } from "../components/PlayerTabs";
 import { playerPerformance, playerTransfers } from "../data/playerSeason";
 import ClubCrest from "../../country/components/ClubCrest";
 import { playerProfile, playerSlug, seasonStats, useLeaguePlayers } from "../data/playerProfile";
@@ -55,11 +55,11 @@ CareerTable.propTypes = { rows: PropTypes.array.isRequired, iso: PropTypes.strin
  * de su posición en la liga, datos y contrato), Temporada, Partidos,
  * Eventos, Estadísticas, Trayectoria, Traspasos y Multimedia.
  */
-const TABS = ["overview", "season", "matches", "events", "stats", "career", "transfers", "media"];
-const TAB_ICON = { overview: "🏠", season: "📅", matches: "🗓", events: "⚡", stats: "📈", career: "🧭", transfers: "🔁", media: "🎬" };
+const TABS = ["overview", "season", "matches", "highlights", "stats", "career", "transfers", "media"];
+const TAB_ICON = { overview: "🏠", season: "📅", matches: "🗓", highlights: "🎬", stats: "📈", career: "🧭", transfers: "🔁", media: "🎬" };
 const LeaguePlayerPage = () => {
   const { slug, club: clubParam, player: playerParam } = useParams();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { bySlug } = useAfricaCountries();
   const country = bySlug[slug] ?? null;
   const iso = country?.iso ?? null;
@@ -69,7 +69,8 @@ const LeaguePlayerPage = () => {
   const { matches, season } = useClubMatches(club ? iso : null, club);
   const league = useLeagueStats(club ? iso : null, club?.league ?? null);
   const [params, setParams] = useSearchParams();
-  const tab = TABS.includes(params.get("tab")) ? params.get("tab") : TABS[0];
+  const tabParam = params.get("tab") === "events" ? "highlights" : params.get("tab");
+  const tab = TABS.includes(tabParam) ? tabParam : TABS[0];
   const clubPath = club ? `/country/${slug}/club/${clubSlug(club.name)}` : `/country/${slug}`;
   const back = <div style={{ marginBottom: 12 }}><Link to={clubPath} style={{ fontSize: 12, color: "var(--blue)" }}>← {club?.name ?? country?.name ?? t("pages.countryClub.backToCountry", "Back to country")}</Link></div>;
 
@@ -83,7 +84,8 @@ const LeaguePlayerPage = () => {
   const perf = playerPerformance(row.name, club.name, league.players);
   const credit = playerPhotoCredit(iso, club.name, row.name);
   const shirt = identityOf(iso, club.name).kits?.home?.shirt;
-  const born = formatDayMonthYear(p.born);
+  const leaguePlayers = Object.entries(squads.data ?? {}).flatMap(([c, v]) => (v.squad ?? []).map((r) => ({ ...toPlayer(r), club: c })));
+  const agent = agentOfPlayer(iso, leaguePlayers, row.name, club.name);
 
   return (
     <div>
@@ -118,14 +120,16 @@ const LeaguePlayerPage = () => {
 
         {tab === "overview" && (
           <>
-            <div className="ov-grid">
+            <div className="ov-grid ov-side-left">
             <div style={{ minWidth: 0 }}>
             {perf && (
               <ClubProfileStats
                 perf={perf}
                 leagueName={club.league.name}
                 labelPrefix="player.stat"
-                title={t("player.perf.title", "Player profile")}
+                title={t("player.perf.title", "Player stats")}
+                chartSide="right"
+                defaultMode="bar"
                 avgLabel={t("player.col.per90", "Per 90'")}
                 groupLabels={[t("player.perf.groupAvg", "Position average"), t("player.perf.groupMax", "Position max")]}
                 note={t("player.perf.note", { league: club.league.name, n: perf.clubs, pos: t(`player.pos.${p.pos}`, POS_LABEL[p.pos] ?? p.pos ?? ""), defaultValue: "Compared with the {{n}} {{pos}}s of {{league}} with at least 90 minutes" })}
@@ -133,20 +137,7 @@ const LeaguePlayerPage = () => {
             )}
             </div>
             <div>
-            <Card style={{ marginBottom: 14 }}>
-              <CardHead title={t("coach.profile", "Profile")} />
-              <CardBody>
-                <InfoList rows={[
-                  { k: t("browse.nationality", "Nationality"), v: nationalityName(p.nat, i18n.language) ?? "—" },
-                  { k: t("coach.born", "Born"), v: `${born} (${t("coach.age", { count: p.age, defaultValue: "{{count}} years old" })})` },
-                  { k: t("coach.birthPlace", "Place of birth"), v: p.birthPlace ?? "—" },
-                  { k: t("player.height", "Height"), v: `${(p.height / 100).toFixed(2)} m` },
-                  { k: t("player.foot", "Preferred foot"), v: t(`player.feet.${p.foot}`, p.foot) },
-                  { k: t("browse.position", "Position"), v: p.position ?? t(`player.pos.${p.pos}`, POS_LABEL[p.pos] ?? "—") },
-                  { k: t("player.number", "Shirt number"), v: p.no ?? "—" },
-                ]} />
-              </CardBody>
-            </Card>
+            <PlayerProfileCard p={{ ...p, phone: clubContact(iso, club.name).phone }} agent={agent ? { name: agent.name, to: agentPath(iso, agent.id) } : null} />
             <Card style={{ marginBottom: 14 }}>
               <CardHead title={t("player.contract", "Contract & value")} />
               <CardBody>
@@ -163,33 +154,12 @@ const LeaguePlayerPage = () => {
             </div>
           </>
         )}
-        {tab === "season" && (
-          <>
-            <Card>
-              <CardHead title={t("player.season", "Season")} right={season ? <span className="mn" style={{ fontSize: "var(--fs-sm)" }}>{season}</span> : null} />
-              <CardBody>
-                {st.played.map(({ m, goals, assists }) => {
-                  const home = m.home.club === club.name || m.home.team === club.name;
-                  const them = home ? m.away : m.home;
-                  return (
-                    <Link key={m.id} to={`${clubPath}/match/${m.id}`} style={{ display: "grid", gridTemplateColumns: "52px 1fr auto auto", gap: 8, alignItems: "center", padding: "7px 0", borderBottom: "1px solid var(--border)", color: "var(--text)", fontSize: 12 }}>
-                      <span style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{new Date(m.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short" })}</span>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{home ? "vs" : "@"} <ClubCrest iso={iso} name={them.club ?? them.team} size={16} />{them.team}</span>
-                      <span>{goals > 0 ? "⚽".repeat(goals) : ""}{assists > 0 ? "🅰️".repeat(assists) : ""}</span>
-                      <span className="mn" style={{ fontWeight: 800 }}>{m.home.score} – {m.away.score}</span>
-                    </Link>
-                  );
-                })}
-                {st.apps === 0 && <div className="dash-empty">{t("player.noApps", "No appearances this season.")}</div>}
-              </CardBody>
-            </Card>
-          </>
-        )}
-        {tab === "matches" && <PlayerMatchesTab played={st.played} iso={iso} clubPath={clubPath} />}
-        {tab === "events" && <PlayerEventsTab name={row.name} played={st.played} iso={iso} clubPath={clubPath} />}
+        {tab === "season" && <PlayerSeasonTab played={st.played} name={row.name} iso={iso} clubPath={clubPath} season={season ?? undefined} />}
+        {tab === "matches" && <PlayerMatchesTab played={st.played} name={row.name} iso={iso} clubPath={clubPath} />}
+        {tab === "highlights" && <PlayerHighlightsTab name={row.name} club={club.name} pos={row.pos} played={st.played} perf={perf} clubPath={clubPath} />}
         {tab === "stats" && <PlayerStatsTab st={st} />}
         {tab === "career" && (
-          <div className="grid-2">
+          <div className="grid-2 grid-half">
             <div>
             <Card style={{ marginBottom: 14 }}>
               <CardHead title={t("player.career", "Club career")} />

@@ -99,14 +99,14 @@ const NationalTeamPage = () => {
         </div>
 
         {tab === "overview" && (
-          <div className="ov-grid">
+          <div className="ov-grid ov-side-left">
             <div style={{ minWidth: 0 }}>
               {perf && (
                 <ClubProfileStats
                   perf={perf}
                   leagueName=""
                   labelPrefix="nationalTeams.perf.m"
-                  title={t("nationalTeams.perf.title", "Team profile")}
+                  title={t("nationalTeams.perf.title", "National team stats")}
                   avgLabel={t("nationalTeams.perf.value", "Value")}
                   groupLabels={[t("nationalTeams.perf.groupAvg", "African average"), t("nationalTeams.perf.groupMax", "African max")]}
                   note={t("nationalTeams.perf.note", { count: perf.clubs, gender: t(`nationalTeams.gender.${gender}`), defaultValue: "Compared with the {{count}} African national teams ({{gender}})" })}

@@ -84,14 +84,14 @@ const AgentPage = () => {
         <TabBar active={tab} tabs={TABS.map((x) => ({ id: x, icon: TAB_ICON[x], label: t(`agent.tabs.${x}`) }))} />
 
         {tab === "overview" && (
-          <div className="ov-grid">
+          <div className="ov-grid ov-side-left">
             <div style={{ minWidth: 0 }}>
               {perf ? (
                 <ClubProfileStats
                   perf={perf}
                   leagueName=""
                   labelPrefix="agent.perf.m"
-                  title={t("agent.perf.title", "Agent profile")}
+                  title={t("agent.perf.title", "Agent stats")}
                   avgLabel={t("nationalTeams.perf.value", "Value")}
                   groupLabels={[t("referee.perf.groupAvg", "Average"), t("referee.perf.groupMax", "Max")]}
                   note={t("agent.perf.note", { count: perf.clubs, country: country.name, defaultValue: "Compared with the {{count}} agents of {{country}}" })}

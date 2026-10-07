@@ -20,7 +20,7 @@ import { findClub, clubSlug } from "../../country/data/countryLeagues";
 import { useCountryStandings } from "../../country/hooks/useCountryStandings";
 import { useClubMatches, clubMatchesFrom } from "../../country/hooks/useClubMatches";
 import { mainFormationOf, clubSummary } from "../../country/data/clubMatches";
-import { MatchRow } from "../../country/components/LeagueLists";
+import CoachMatchesTab from "../components/CoachMatchesTab";
 import ClubCrest from "../../country/components/ClubCrest";
 import { coachOf, coachProfile, coachPerformance } from "../data/coachProfile";
 
@@ -126,14 +126,14 @@ const ClubCoachPage = () => {
         <TabBar active={tab} tabs={TABS.map((id) => ({ id, icon: TAB_ICON[id], label: t(`coach.tabs.${id}`) }))} />
 
         {tab === "overview" && (
-          <div className="ov-grid">
+          <div className="ov-grid ov-side-left">
             <div style={{ minWidth: 0 }}>
               {perf && (
                 <ClubProfileStats
                   perf={perf}
                   leagueName={club.league.name}
                   labelPrefix="coach.perf.m"
-                  title={t("coach.perf.title", "Coach profile")}
+                  title={t("coach.perf.title", "Coach stats")}
                   avgLabel={t("nationalTeams.perf.value", "Value")}
                   note={t("coach.perf.note", { count: perf.clubs, league: club.league.name, defaultValue: "Compared with the {{count}} coaches of {{league}} (their teams' season)" })}
                 />
@@ -175,16 +175,7 @@ const ClubCoachPage = () => {
           </div>
         )}
 
-        {tab === "matches" && (
-          <Card>
-            <CardHead title={t("coach.lastResults", "Latest results")} right={<Badge variant="green">{matches.length}</Badge>} />
-            <CardBody>
-              {matches.length
-                ? matches.map((m) => <MatchRow key={m.id} m={m} iso={iso} countrySlug={country.slug} summaryTo={(x) => `${clubPath}/match/${x.id}`} />)
-                : <div className="dash-empty">Loading…</div>}
-            </CardBody>
-          </Card>
-        )}
+        {tab === "matches" && <CoachMatchesTab club={club.name} matches={matches} squads={squads.data} iso={iso} clubPath={clubPath} />}
 
         {tab === "squad" && (
           <Card>
@@ -206,7 +197,7 @@ const ClubCoachPage = () => {
         )}
 
         {tab === "career" && (
-          <div className="grid-2">
+          <div className="grid-2 grid-half">
             <Card style={{ marginBottom: 14 }}>
               <CardHead title={t("coach.coachingCareer", "Coaching career")} right={<Badge variant="green">{p.coached.length}</Badge>} />
               <Career rows={p.coached} iso={iso} countrySlug={country.slug} current={club.name} />

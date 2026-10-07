@@ -74,14 +74,42 @@ describe("LeaguePlayerPage", () => {
     expect(await screen.findByText(/🎬 Videos/, { selector: ".card-title" })).toBeInTheDocument();
     expect(await screen.findByText(/📷 Photos/, { selector: ".card-title" })).toBeInTheDocument();
 
+    // "Events" pasó a "Highlights"; los enlaces antiguos (?tab=events) abren Highlights.
     view.unmount();
     renderAt(`${base}?tab=events`);
-    expect(await screen.findByRole("tab", { name: /Events/ })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("tab", { name: /Highlights/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("tab", { name: /Events/ })).not.toBeInTheDocument();
+  });
+
+  it("shows highlight videos by category, ordered by the player's qualities", async () => {
+    const user = userEvent.setup();
+    renderAt(`${playerPath("egypt", "Al Ahly", "Mohamed El Shenawy")}?tab=highlights`);
+    const card = (await screen.findByText(/🎬 Highlights/, { selector: ".card-title" })).closest(".card");
+    const tiles = within(card).getAllByRole("button");
+    expect(tiles[0]).toHaveTextContent("Automatic video report");
+    expect(tiles[1]).toHaveTextContent("Best actions");
+    expect(tiles[0]).toHaveAttribute("aria-pressed", "true");
+    // Un portero: sin clips de desmarques ni de centros.
+    expect(within(card).queryByText(/Off-ball movement/)).not.toBeInTheDocument();
+    expect(within(card).queryByText(/Crosses/)).not.toBeInTheDocument();
+
+    const clearances = within(card).getByRole("button", { name: /Clearances/ });
+    await user.click(clearances);
+    expect(clearances).toHaveAttribute("aria-pressed", "true");
+    const list = screen.getByText(/Clearances/, { selector: ".card-title" }).closest(".card");
+    const videos = within(list).getAllByRole("link");
+    expect(videos.length).toBeGreaterThan(0);
+    expect(videos[0].getAttribute("href")).toMatch(/\/match\/[^/]+#video$/);
   });
 
   it("compares the player with the league players in his position on the overview", async () => {
     renderAt(playerPath("egypt", "Al Ahly", "Mohamed El Shenawy"));
-    const card = (await screen.findByText(/Player profile/)).closest(".card");
+    const card = (await screen.findByText(/Player stats/)).closest(".card");
+    // Igual que la ficha de club: perfil a la izquierda, tabla antes que el gráfico y barras por defecto.
+    expect(card.closest(".ov-grid")).toHaveClass("ov-side-left");
+    expect(card.querySelector(".perf-grid")).toHaveClass("perf-chart-right");
+    expect(card.querySelectorAll("svg path")).toHaveLength(0);
+    await userEvent.setup().click(within(card).getByRole("radio", { name: "Polar" }));
     expect(card.querySelectorAll("svg path")).toHaveLength(12);
     expect(within(card).getByText(/Compared with the \d+ players in his position \(Goalkeeper\)/)).toBeInTheDocument();
   });
@@ -139,14 +167,91 @@ describe("player heat map", () => {
   });
 });
 
+describe("full matches tab", () => {
+  const open = async () => {
+    renderAt(`${playerPath("egypt", "Al Ahly", "Mohamed El Shenawy")}?tab=matches`);
+    const card = (await screen.findByText(/Full matches/, { selector: ".card-title" })).closest(".card");
+    const rows = () => [...card.querySelectorAll("tbody tr.fm-row")];
+    const total = () => Number(card.querySelector(".fm-foot span").textContent.match(/\d+/)[0]);
+    return { card, rows, total, user: userEvent.setup() };
+  };
+
+  it("filters by result, role and venue, and clears the filters", async () => {
+    const { card, rows, total, user } = await open();
+    const all = total();
+    expect(rows()).toHaveLength(Math.min(all, 25));
+    const clear = within(card).getByRole("button", { name: "Clear filters" });
+    expect(clear).toBeDisabled();
+
+    await user.selectOptions(within(card).getByLabelText("All results"), "W");
+    expect(rows().every((r) => r.querySelector(".fp").textContent === "W")).toBe(true);
+    await user.selectOptions(within(card).getByLabelText("Home / Away"), "home");
+    expect(rows().every((r) => /^vs/.test(r.cells[1].textContent))).toBe(true);
+    expect(total()).toBeLessThan(all);
+
+    await user.click(clear);
+    expect(total()).toBe(all);
+    await user.type(within(card).getByLabelText("Search opponent"), "zzzz");
+    expect(within(card).getByText("No matches with these filters.")).toBeInTheDocument();
+  });
+
+  it("shows more filters, sorts by a column and paginates", async () => {
+    const { card, rows, user } = await open();
+    await user.click(within(card).getByRole("button", { name: /More filters/ }));
+    expect(within(card).getByLabelText("Minutes played")).toBeInTheDocument();
+    expect(within(card).getByLabelText("Rating")).toBeInTheDocument();
+
+    await user.click(within(card).getByRole("button", { name: /^Min/ }));
+    const mins = rows().map((r) => parseInt(r.cells[4].textContent, 10));
+    expect(mins).toEqual([...mins].sort((a, b) => b - a));
+
+    await user.selectOptions(within(card).getByLabelText(/Rows per page/), "10");
+    expect(rows().length).toBeLessThanOrEqual(10);
+    expect(within(card).getByRole("button", { name: "Previous" })).toBeDisabled();
+  });
+
+  it("opens a match as an accordion and links its video", async () => {
+    const { card, rows, user } = await open();
+    const first = within(rows()[0]).getByRole("button");
+    await user.click(first);
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    const panel = card.querySelector(`#${first.getAttribute("aria-controls")}`);
+    expect(within(panel).getByText("Minutes")).toBeInTheDocument();
+    expect(within(rows()[0]).getByRole("link", { name: "Watch match video" }).getAttribute("href")).toMatch(/#video$/);
+    await user.click(first);
+    expect(card.querySelector(`#${first.getAttribute("aria-controls")}`)).toBeNull();
+  });
+});
+
 describe("season tab", () => {
   it("lists the season's matches in their own tab, not on the overview", async () => {
     const user = userEvent.setup();
     renderAt(playerPath("egypt", "Al Ahly", "Mohamed El Shenawy"));
-    await screen.findByText(/Player profile/);
+    await screen.findByText(/Player stats/);
     expect(screen.queryByText("Season", { selector: ".card-title" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("tab", { name: /Season/ }));
     const card = screen.getByText("Season", { selector: ".card-title" }).closest(".card");
-    expect(within(card).getAllByRole("link")[0].getAttribute("href")).toMatch(/\/club\/al-ahly\/match\//);
+    expect(within(card).getAllByRole("link", { name: "Watch match video" })[0].getAttribute("href")).toMatch(/\/club\/al-ahly\/match\/[^/]+#video$/);
+  });
+
+  it("opens one match at a time as an accordion with the player's numbers in that match", async () => {
+    const user = userEvent.setup();
+    renderAt(`${playerPath("egypt", "Al Ahly", "Mohamed El Shenawy")}?tab=season`);
+    const card = (await screen.findByText("Season", { selector: ".card-title" })).closest(".card");
+    const [first, second] = within(card).getAllByRole("button");
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    expect(within(card).queryByText("Match page →", { exact: false })).not.toBeInTheDocument();
+
+    await user.click(first);
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    const panel = card.querySelector(`#${first.getAttribute("aria-controls")}`);
+    for (const label of ["Minutes", "Rating", "Passes"]) expect(within(panel).getByText(label)).toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: /Match page/ }).getAttribute("href")).toMatch(/\/match\//);
+
+    await user.click(second);
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    expect(second).toHaveAttribute("aria-expanded", "true");
+    await user.click(second);
+    expect(second).toHaveAttribute("aria-expanded", "false");
   });
 });

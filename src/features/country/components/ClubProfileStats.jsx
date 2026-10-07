@@ -81,9 +81,9 @@ BarChart.propTypes = { metrics: PropTypes.array.isRequired, labelOf: PropTypes.f
  * los de su posición (data/playerSeason.js): `labelPrefix`, `title`,
  * `avgLabel`, `groupLabels` y `note` cambian los textos.
  */
-const ClubProfileStats = ({ perf, leagueName, labelPrefix = "pages.countryClub.perf.m", title, avgLabel, groupLabels, note }) => {
+const ClubProfileStats = ({ perf, leagueName, labelPrefix = "pages.countryClub.perf.m", title, avgLabel, groupLabels, note, chartSide = "right", defaultMode = "bar" }) => {
   const { t } = useTranslation();
-  const [mode, setMode] = useState("polar");
+  const [mode, setMode] = useState(defaultMode);
   const labelOf = (k) => t(`${labelPrefix}.${k}`);
   const fmt = (v) => v.toFixed(1);
   const toggle = (
@@ -97,9 +97,9 @@ const ClubProfileStats = ({ perf, leagueName, labelPrefix = "pages.countryClub.p
   );
   return (
     <Card style={{ marginBottom: 14 }}>
-      <CardHead title={`📊 ${title ?? t("pages.countryClub.perf.title", "Team profile")}`} right={toggle} />
+      <CardHead title={`📊 ${title ?? t("pages.countryClub.perf.title", "Team stats")}`} right={toggle} />
       <CardBody>
-        <div className="perf-grid">
+        <div className={`perf-grid${chartSide === "right" ? " perf-chart-right" : ""}`}>
           <div>{mode === "polar" ? <PolarChart metrics={perf.metrics} labelOf={labelOf} /> : <BarChart metrics={perf.metrics} labelOf={labelOf} />}</div>
           <div style={{ overflowX: "auto" }}>
             <table>
@@ -142,6 +142,9 @@ ClubProfileStats.propTypes = {
   avgLabel: PropTypes.string,
   groupLabels: PropTypes.arrayOf(PropTypes.string),
   note: PropTypes.string,
+  /** Lado del gráfico respecto a la tabla (en móvil, siempre arriba). */
+  chartSide: PropTypes.oneOf(["left", "right"]),
+  defaultMode: PropTypes.oneOf(["polar", "bar"]),
 };
 
 export default ClubProfileStats;

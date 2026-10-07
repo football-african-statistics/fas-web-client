@@ -5,6 +5,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
+import VideoLink from "../../../components/atoms/VideoLink";
 import InfoList from "../../../components/molecules/InfoList";
 import { useAfricaCountries } from "../../map/hooks/useAfricaCountries";
 import { findClub, clubSlug, isWomenLeague } from "../data/countryLeagues";
@@ -73,7 +74,8 @@ const ClubResultRow = ({ m, iso, club, to }) => {
   const us = home ? m.home : m.away, them = home ? m.away : m.home;
   const res = us.score > them.score ? "W" : us.score < them.score ? "L" : "D";
   return (
-    <Link to={to} style={{ display: "grid", gridTemplateColumns: "44px 22px 1fr auto", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: "1px solid var(--border)", color: "var(--text)", textDecoration: "none" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 8, borderBottom: "1px solid var(--border)" }}>
+    <Link to={to} style={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "44px 22px 1fr auto", alignItems: "center", gap: 8, padding: "8px 0", color: "var(--text)", textDecoration: "none" }}>
       <span style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{new Date(m.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short" })}</span>
       <span className={`fp ${res === "W" ? "fw" : res === "D" ? "fd" : "fl"}`}>{t(`pages.countryClub.res.${res}`, res)}</span>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0, fontSize: 12, fontWeight: 600 }}>
@@ -83,6 +85,8 @@ const ClubResultRow = ({ m, iso, club, to }) => {
       </span>
       <span className="mn" style={{ fontWeight: 800, fontSize: 12 }}>{us.score} – {them.score} <span style={{ color: "var(--blue)", fontWeight: 400 }}>›</span></span>
     </Link>
+    <VideoLink to={to} />
+    </div>
   );
 };
 ClubResultRow.propTypes = { m: PropTypes.object.isRequired, iso: PropTypes.string.isRequired, club: PropTypes.string.isRequired, to: PropTypes.string.isRequired };
@@ -140,8 +144,8 @@ const clubGoals = (club, matches, squads) => {
   });
 };
 
-const TABS = ["overview", "squad", "matches", "stats", "transfers", "league", "continental", "media"];
-const TAB_ICON = { overview: "🏠", squad: "👥", matches: "🗓", stats: "📈", transfers: "🔁", league: "🏆", continental: "🌍", media: "🎬" };
+const TABS = ["overview", "squad", "staff", "matches", "stats", "transfers", "league", "continental", "media"];
+const TAB_ICON = { overview: "🏠", squad: "👥", staff: "🧑‍💼", matches: "🗓", stats: "📈", transfers: "🔁", league: "🏆", continental: "🌍", media: "🎬" };
 
 /** InfoList; `demo` marca los valores de ejemplo (sin fuente real) y no se muestra. */
 const MarkedInfoList = ({ rows }) => <InfoList rows={rows.map(({ demo, ...row }) => { void demo; return row; })} />;
@@ -247,9 +251,9 @@ const CountryClubPage = () => {
         </div>
 
         {tab === "overview" && (
-        <div className="ov-grid">
+        <div className="ov-grid ov-side-left">
           <div style={{ minWidth: 0 }}>
-            {perf.data && <ClubProfileStats perf={perf.data} leagueName={club.league.name} />}
+            {perf.data && <ClubProfileStats perf={perf.data} leagueName={club.league.name} chartSide="right" defaultMode="bar" />}
           </div>
           <div>
             <Card style={{ marginBottom: 14 }}>
@@ -275,7 +279,10 @@ const CountryClubPage = () => {
                 ]} />
               </CardBody>
             </Card>
-
+          </div>
+        </div>
+        )}
+        {tab === "staff" && (
             <Card style={{ marginBottom: 14 }}>
               <CardHead title={t("pages.countryClub.staffTitle", "Coaching staff")} />
               <CardBody>
@@ -287,8 +294,6 @@ const CountryClubPage = () => {
                 ]} />
               </CardBody>
             </Card>
-          </div>
-        </div>
         )}
         {tab === "squad" && (
           <>
@@ -312,7 +317,7 @@ const CountryClubPage = () => {
           </>
         )}
         {tab === "matches" && (
-          <div className="grid-2">
+          <div className="grid-2 grid-half">
             <ClubFixturesCard iso={iso} club={club} countrySlug={slug} />
             <ClubResultsCard iso={iso} club={club} countrySlug={slug} all />
           </div>

@@ -19,7 +19,8 @@
   --green: #00d46a; --green-dim: rgba(0,212,106,0.10); --green-border: rgba(0,212,106,0.30);
   --gold: #f5c842; --gold-dim: rgba(245,200,66,0.10); --gold-border: rgba(245,200,66,0.30);
   --red: #ff5a63; --blue: #4895ef;
-  --text: #ddeeff; --text2: #8aa6c4; --text3: #869ebd; /* contraste mín. 6.6:1 / 6.0:1 (WCAG AA) */
+  /* Textos secundarios en blanco (7/10/2026). Para volver a los grises: --text2: #8aa6c4; --text3: #869ebd; */
+  --text: #ddeeff; --text2: #ffffff; --text3: #ffffff;
   /* Rellenos (fondos con texto oscuro encima): mismos tonos vivos que el texto en este tema */
   --green-fill: #00d46a; --gold-fill: #f5c842;
   --tile: #e9edf3; --tile-border: #d3dae4;
@@ -264,6 +265,7 @@ a.btn-sub,.fas a.btn-sub{color:#000}
 .wrap{max-width:1400px;margin:0 auto;padding:24px}
 .page-inner{max-width:1400px;margin:0 auto}
 .grid-2{display:grid;grid-template-columns:320px 1fr;gap:18px}
+.grid-2.grid-half{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
@@ -633,7 +635,9 @@ a.btn-sub,.fas a.btn-sub{color:#000}
 
 /* ── PERFIL DEL EQUIPO (gráfico + tabla) ── */
 .perf-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:center}
-@media (max-width: 1000px){ .perf-grid{grid-template-columns:1fr} }
+.perf-grid.perf-chart-right{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}
+.perf-grid.perf-chart-right > :first-child{order:2}
+@media (max-width: 1000px){ .perf-grid,.perf-grid.perf-chart-right{grid-template-columns:1fr} .perf-grid.perf-chart-right > :first-child{order:0} }
 
 /* ── PLAYER TILES (foto + datos del jugador) ── */
 .player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:14px 10px;margin-top:6px}
@@ -662,8 +666,12 @@ a.btn-sub,.fas a.btn-sub{color:#000}
 /* Resumen del jugador: perfil (gráfico + tabla) y, al lado, sus datos y contrato */
 .ov-grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
 .ov-grid .perf-grid{grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:12px}
+.ov-grid .perf-grid.perf-chart-right{grid-template-columns:minmax(0,5fr) minmax(0,4fr)}
 .ov-grid .perf-grid table th{white-space:normal;line-height:1.2}
-@media (max-width: 1000px){ .ov-grid{grid-template-columns:1fr} .ov-grid .perf-grid{grid-template-columns:1fr} }
+/* Columna lateral a la izquierda (ficha de club). En móvil se mantiene el orden del HTML. */
+.ov-grid.ov-side-left{grid-template-columns:330px minmax(0,1fr)}
+.ov-grid.ov-side-left > :first-child{order:2}
+@media (max-width: 1000px){ .ov-grid,.ov-grid.ov-side-left{grid-template-columns:1fr} .ov-grid .perf-grid,.ov-grid .perf-grid.perf-chart-right{grid-template-columns:1fr} .ov-grid.ov-side-left > :first-child{order:0} }
 /* Competiciones internacionales: filas de partido, cruces y cuadro */
 .intl-match{display:grid;grid-template-columns:96px minmax(0,1fr) 84px minmax(0,1fr);gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
 .intl-match:last-child{border-bottom:none}
@@ -686,3 +694,54 @@ a.btn-sub,.fas a.btn-sub{color:#000}
 .player-tile.static:hover .pt-photo{transform:none;box-shadow:none;border-color:var(--tile-border)}
 .player-tile.static:hover .pt-name{color:inherit}
 .player-tile .pt-meta > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Temporada del jugador: filas en acordeón con el detalle de cada partido y el icono de vídeo */
+.ps-row{border-bottom:1px solid var(--border)}
+.ps-head{display:flex;align-items:center;gap:6px}
+.ps-toggle{flex:1;min-width:0;display:grid;grid-template-columns:52px minmax(0,1fr) auto auto 16px;gap:8px;align-items:center;padding:7px 0;background:none;border:0;color:var(--text);font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.ps-toggle:hover{color:var(--green)}
+.ps-chev{color:var(--text3);transition:transform .15s}
+.ps-row.open .ps-chev{transform:rotate(180deg)}
+.ps-video{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:6px;border:1px solid var(--border2);background:var(--card2);font-size:14px;text-decoration:none;flex:none}
+.ps-video:hover{border-color:var(--green)}
+.ps-detail{padding:4px 0 12px}
+
+/* Partidos completos del jugador: filtros, orden, paginación y filas en acordeón */
+.fm-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:14px 16px;border-bottom:1px solid var(--border)}
+.fm-filters > .fm-field{flex:1 1 140px}
+.fm-filters > .fm-field:has(.fm-search){flex:2 1 200px}
+.fm-field{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-sm);color:var(--text2);min-width:0}
+.fm-field .dash-input{text-align:left}
+.fm-actions{display:flex;align-items:center;gap:12px;white-space:nowrap}
+.fm-actions .dash-btn{display:inline-flex;align-items:center;white-space:nowrap;padding:10px 14px}
+.fm-sep{width:1px;height:28px;background:var(--border2)}
+.fm-clear{background:none;border:0;color:var(--blue);font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:0}
+.fm-clear:disabled{color:var(--text3);cursor:default}
+.fm-more{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,220px));gap:12px}
+.fm-sort{background:none;border:0;padding:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.fm-arrow{color:var(--text3);font-size:var(--fs-2xs)}
+.fm-arrow.on{color:var(--green)}
+.fm-row{cursor:pointer}
+.fm-row:hover td,.fm-row.open td{background:var(--card2)}
+.fm-row.open .ps-chev{transform:rotate(180deg)}
+.fm-toggle{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}
+.fm-detail > td{background:var(--card2);padding:4px 16px 8px}
+.fm-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--text2)}
+.fm-pager{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fm-pager .dash-btn:disabled{opacity:.45;cursor:default}
+@media (max-width: 1200px){ .fm-actions{flex:1 1 100%} }
+
+/* Highlights del jugador: tarjetas de categoría con icono de vídeo */
+.hl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.hl-tile{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.hl-tile:hover{border-color:var(--green-border)}
+.hl-tile.on{border-color:var(--green);background:var(--green-dim)}
+.hl-main .hl-tile{padding:14px 16px}
+.hl-play{flex:none;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--green-fill);color:#06120b;font-size:14px}
+.hl-title{display:block;font-weight:800;font-size:13px}
+.hl-meta{display:block;font-size:var(--fs-sm);color:var(--text2);margin-top:2px}
+.hl-strength{position:absolute;top:6px;right:8px;font-size:var(--fs-2xs);font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--gold)}
+
+/* Detalle de partido del entrenador */
+.cm-tile{background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:8px 10px}
+.cm-tile .mn{font-size:15px;font-weight:800}

@@ -21,6 +21,11 @@ import { hostFlagUrl, hostName } from "../../abroad/data/hosts";
 import { NationalPlayerTile, FlagImg } from "../../abroad/components/AbroadParts";
 import NationalCrest from "../components/NationalCrest";
 import { teamOf } from "../data/teams";
+import { nationalPlayerProfile } from "../data/nationalPlayerProfile";
+import PlayerProfileCard from "../../player/components/PlayerProfileCard";
+import { useLeaguePlayers, playerSlug } from "../../player/data/playerProfile";
+import { useCountrySquads, toPlayer } from "../../country/hooks/useCountrySquads";
+import { agentOfPlayer, agentPath } from "../../directories/data/mockAgents";
 
 const SHIRT = { men: "#2b6cd4", women: "#c2185b" };
 
@@ -41,6 +46,9 @@ const NationalPlayerPage = () => {
   const all = useNationalPlayers().data;
   const country = AFRICA_COUNTRIES[iso] ?? null;
   const p = all?.find((x) => x.nation === iso && x.gender === gender && x.slug === slug) ?? null;
+  const africanIso = p?.african?.iso ?? null;
+  const leagueReal = useLeaguePlayers(africanIso).data;
+  const africanSquads = useCountrySquads(africanIso).data;
   const teamPath = `/national-teams/${iso}${gender === "women" ? "?gender=women" : ""}`;
   const back = <Link to={teamPath} style={{ fontSize: 12, color: "var(--blue)" }}>← {country ? nationalityName(iso, lang) : t("nationalTeams.all", "All national teams")}</Link>;
 
@@ -57,6 +65,10 @@ const NationalPlayerPage = () => {
   const clubNode = p.african
     ? <Link to={`/country/${countrySlugOf(p.african.iso)}/club/${clubSlug(p.african.name)}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--blue)" }}><ClubCrest iso={p.african.iso} name={p.african.name} size={16} />{p.club}</Link>
     : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{p.host && <FlagImg src={hostFlagUrl(p.host.iso)} />}{p.club ?? "—"}</span>;
+  const real = p.african ? leagueReal?.[clubSlug(p.african.name)]?.[playerSlug(p.name)] ?? null : null;
+  const profile = nationalPlayerProfile({ p, iso, gender, real });
+  const leaguePlayers = Object.entries(africanSquads ?? {}).flatMap(([c, v]) => (v.squad ?? []).map((row) => ({ ...toPlayer(row), club: c })));
+  const agent = p.african && leaguePlayers.length ? agentOfPlayer(p.african.iso, leaguePlayers, p.name, p.african.name) : null;
   const goalsPerCap = p.caps ? (p.goals / p.caps).toFixed(2) : "—";
   const TABS = [
     { id: "overview", label: t("abroadHub.tabs.overview", "Overview"), icon: "🏠" },
@@ -101,23 +113,9 @@ const NationalPlayerPage = () => {
         <TabBar tabs={TABS} active={tab} />
 
         {tab === "overview" && (
-          <div className="ov-grid">
-            <Card>
-              <CardHead title={t("abroadHub.profile", "Profile")} />
-              <CardBody>
-                <InfoList rows={[
-                  { k: t("abroadHub.name", "Name"), v: p.name },
-                  { k: t("abroadHub.born", "Born"), v: p.born ? `${formatDayMonthYear(p.born)}${age != null ? ` (${age})` : ""}` : "—" },
-                  { k: t("abroadHub.nationality", "Nationality"), v: nationalityName(iso, lang) },
-                  { k: t("abroadHub.position", "Position"), v: p.pos ? t(`pages.countryClub.pos.${p.pos}`) : "—" },
-                  { k: t("abroadHub.club", "Club"), v: clubNode },
-                  { k: t("abroadHub.leagueCountry", "Club country"), v: p.host ? hostName(p.host.iso, lang) : p.african ? nationalityName(p.african.iso, lang) : "—" },
-                  ...(p.host ? [{ k: t("abroadHub.region", "Region"), v: <Link to={`/abroad/${p.host.region}${gender === "women" ? "?gender=women" : ""}`} style={{ color: "var(--blue)" }}>{t(`abroadHub.regions.${p.host.region}`)}</Link> }] : []),
-                  { k: t("abroadHub.marketValue", "Market value"), v: formatEuros(p.value), vClassName: "gold" },
-                ]} />
-              </CardBody>
-            </Card>
-            <Card>
+          <div className="ov-grid ov-side-left">
+            <div style={{ minWidth: 0 }}>
+            <Card style={{ marginBottom: 14 }}>
               <CardHead title={`🛡 ${t("abroadHub.nationalTeam", "National team")}`} />
               <CardBody>
                 <InfoList rows={[
@@ -130,6 +128,21 @@ const NationalPlayerPage = () => {
                 ]} />
               </CardBody>
             </Card>
+            <Card style={{ marginBottom: 14 }}>
+              <CardHead title={t("player.contract", "Contract & value")} />
+              <CardBody>
+                <InfoList rows={[
+                  { k: t("abroadHub.club", "Club"), v: clubNode },
+                  { k: t("abroadHub.leagueCountry", "Club country"), v: p.host ? hostName(p.host.iso, lang) : p.african ? nationalityName(p.african.iso, lang) : "—" },
+                  ...(p.host ? [{ k: t("abroadHub.region", "Region"), v: <Link to={`/abroad/${p.host.region}${gender === "women" ? "?gender=women" : ""}`} style={{ color: "var(--blue)" }}>{t(`abroadHub.regions.${p.host.region}`)}</Link> }] : []),
+                  { k: t("abroadHub.marketValue", "Market value"), v: formatEuros(p.value), vClassName: "gold" },
+                ]} />
+              </CardBody>
+            </Card>
+            </div>
+            <div>
+              <PlayerProfileCard p={profile} agent={agent ? { name: agent.name, to: agentPath(p.african.iso, agent.id) } : null} />
+            </div>
           </div>
         )}
 

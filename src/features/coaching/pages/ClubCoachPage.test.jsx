@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Routes, Route } from "react-router-dom";
-import { render, screen, within } from "../../../test/test-utils";
+import { render, screen, within, userEvent } from "../../../test/test-utils";
 import ClubCoachPage from "./ClubCoachPage";
 import CoachesDirectoryPage from "./CoachesDirectoryPage";
 import COACHES from "../data/clubCoaches.json";
@@ -43,7 +43,7 @@ describe("ClubCoachPage", () => {
     expect(profile).toHaveTextContent("Khemisset");
     const club = screen.getByText("Current club").closest(".card");
     expect(within(club).getAllByRole("link")[0]).toHaveAttribute("href", "/country/egypt/club/al-ahly");
-    expect(await screen.findByText(/Coach profile/)).toBeInTheDocument();
+    expect(await screen.findByText(/Coach stats/)).toBeInTheDocument();
     view.unmount();
     view = renderAt("/coaches/eg/al-ahly?tab=career");
     const career = screen.getByText("Coaching career").closest(".card");
@@ -52,7 +52,20 @@ describe("ClubCoachPage", () => {
     COACHES.EG["al-ahly"].played.forEach(([c]) => expect(playing).toHaveTextContent(c));
     view.unmount();
     renderAt("/coaches/eg/al-ahly?tab=matches");
-    expect((await screen.findAllByText(/Summary/)).length).toBeGreaterThan(0);
+    const table = (await screen.findByText(/Matches/, { selector: ".card-title" })).closest(".card");
+    const rows = [...table.querySelectorAll("tbody tr.fm-row")];
+    expect(rows.length).toBeGreaterThan(0);
+    expect(within(rows[0]).getByRole("link", { name: "Watch match video" }).getAttribute("href")).toMatch(/\/club\/al-ahly\/match\/[^/]+#video$/);
+    // Acordeón: sistemas y estadísticas del partido
+    const user = userEvent.setup();
+    const toggle = within(rows[0]).getAllByRole("button")[0];
+    await user.click(toggle);
+    const panel = table.querySelector(`#${toggle.getAttribute("aria-controls")}`);
+    expect(within(panel).getByText("Systems (us / them)")).toBeInTheDocument();
+    // Filtro de "Más filtros": portería a cero
+    await user.click(within(table).getByRole("button", { name: /More filters/ }));
+    await user.selectOptions(within(table).getByLabelText("Clean sheet"), "yes");
+    for (const r of table.querySelectorAll("tbody tr.fm-row")) expect(r.cells[5].textContent).toBe("0");
   });
 
   it("links each coach from the directory to their page", async () => {
