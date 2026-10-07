@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import Badge from "../../../components/atoms/Badge";
+import VideoLink from "../../../components/atoms/VideoLink";
 import { clubSlug } from "../data/countryLeagues";
 import ClubCrest from "./ClubCrest";
 
@@ -69,7 +70,12 @@ export const MatchRow = ({ m, iso, countrySlug, details = false, showDate = true
               : <span className="mn" style={{ fontSize: "var(--fs-sm)", color: "var(--text2)" }}>{showDate ? "vs" : fmtTime(m.date, i18n.language)}</span>}
         </div>
         <div style={{ minWidth: 0 }}><TeamName t={m.away} iso={iso} countrySlug={countrySlug} bold={aWin} /></div>
-        {summaryTo && played && summaryTo(m) && <Link to={summaryTo(m)} style={{ fontSize: "var(--fs-sm)", color: "var(--blue)", whiteSpace: "nowrap" }}>{t("leagueActivity.summary", "Summary")} →</Link>}
+        {summaryTo && played && summaryTo(m) && (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <Link to={summaryTo(m)} style={{ fontSize: "var(--fs-sm)", color: "var(--blue)", whiteSpace: "nowrap" }}>{t("leagueActivity.summary", "Summary")} →</Link>
+            <VideoLink to={summaryTo(m)} />
+          </span>
+        )}
         {summaryTo && !(played && summaryTo(m)) && <span />}
       </div>
       {details && (events("h").length > 0 || events("a").length > 0 || m.venue) && (

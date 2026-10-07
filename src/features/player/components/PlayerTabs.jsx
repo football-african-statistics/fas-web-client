@@ -1,3 +1,4 @@
+import { useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -10,6 +11,9 @@ import { findClub, clubSlug } from "../../country/data/countryLeagues";
 import { formatEuros } from "../../country/data/clubProfile";
 import { EXTRA_STATS } from "../data/playerProfile";
 import { playerEvents } from "../data/playerSeason";
+import { playerHighlights, clipsDuration } from "../data/playerHighlights";
+import MatchesTable from "../../country/components/MatchesTable";
+import VideoLink from "../../../components/atoms/VideoLink";
 
 const RES = { W: "fw", D: "fd", L: "fl" };
 const playedShape = PropTypes.arrayOf(PropTypes.object);
@@ -29,56 +33,135 @@ Opponent.propTypes = { x: PropTypes.object.isRequired, iso: PropTypes.string.isR
 
 const ratingColor = (r) => (r >= 7.5 ? "var(--green)" : r >= 6.5 ? "var(--gold)" : r >= 6 ? "var(--text2)" : "var(--red)");
 
-/** Todos los partidos del jugador en la temporada, con sus números y nota. */
-export const PlayerMatchesTab = ({ played, iso, clubPath }) => {
+/**
+ * Partidos completos del jugador (MatchesTable): filtros de fechas, rival,
+ * resultado, rol y casa/fuera; en "Más filtros", minutos, aportación y nota.
+ * Cada fila se despliega con su detalle en el partido y lleva el icono 🎬.
+ */
+export const PlayerMatchesTab = ({ played, name, iso, clubPath }) => {
   const { t, i18n } = useTranslation();
   if (!played.length) return <div className="dash-empty">{t("player.noApps", "No appearances this season.")}</div>;
+  const items = played.map((x) => ({ ...x, id: x.m.id, date: String(x.m.date), opponent: (x.home ? x.m.away : x.m.home).team }));
+  const num = (k, aria, label) => ({ id: k, label, aria, className: "c", sort: (x) => x[k], render: (x) => <span className="mn">{x[k] || "—"}</span> });
+  return (
+    <MatchesTable
+      title={`🗓 ${t("player.tabs.matches", "Full matches")}`}
+      items={items}
+      columns={[
+        { id: "date", label: t("player.col.date", "Date"), sort: (x) => x.date, render: (x) => <span className="mn" style={{ fontSize: "var(--fs-sm)" }}>{new Date(x.m.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "2-digit" })}</span> },
+        { id: "opponent", label: t("player.col.opponent", "Opponent"), sort: (x) => x.opponent, render: (x) => <Opponent x={x} iso={iso} /> },
+        {
+          id: "result", label: t("player.col.result", "Result"), className: "c", sort: (x) => MatchesTable.resultOrder(x.result),
+          render: (x) => (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <span className={`fp ${RES[x.result]}`}>{t(`pages.countryClub.res.${x.result}`, x.result)}</span>
+              <span className="mn" style={{ fontWeight: 800 }}>{x.m.home.score} – {x.m.away.score}</span>
+            </span>
+          ),
+        },
+        { id: "role", label: t("player.col.role", "Role"), className: "c", sort: (x) => (x.starter ? 1 : 0), render: (x) => <span style={{ fontSize: "var(--fs-sm)" }}>{x.starter ? t("player.starter", "Starter") : t("player.sub", "Sub")}</span> },
+        { id: "min", label: t("player.col.min", "Min"), className: "c", sort: (x) => x.minutes, render: (x) => <span className="mn">{x.minutes}′</span> },
+        num("goals", t("player.stat.goals", "Goals"), "⚽"),
+        num("assists", t("player.stat.assists", "Assists"), "🅰️"),
+        num("yellow", t("player.stat.yellow", "Yellow cards"), "🟨"),
+        num("red", t("player.stat.red", "Red cards"), "🟥"),
+        { id: "rating", label: t("player.col.rating", "Rating"), className: "c", sort: (x) => x.extras.rating, render: (x) => <span className="mn" style={{ fontWeight: 800, color: ratingColor(x.extras.rating) }}>{x.extras.rating.toFixed(1)}</span> },
+      ]}
+      selects={[{ key: "role", label: t("player.fm.allRoles", "All roles"), options: [["", t("player.fm.allRoles", "All roles")], ["starter", t("player.starter", "Starter")], ["sub", t("player.sub", "Sub")]], test: (x, v) => (v === "starter") === x.starter }]}
+      moreSelects={[
+        { key: "minMin", label: t("player.fm.minMinutes", "Minutes played"), options: [["", t("player.fm.anyMinutes", "Any minutes")], ["45", "45′+"], ["60", "60′+"], ["90", "90′"]], test: (x, v) => x.minutes >= Number(v) },
+        {
+          key: "contrib", label: t("player.fm.contrib", "Contribution"),
+          options: [["", t("player.fm.any", "Any")], ["goal", t("player.fm.withGoal", "Scored")], ["assist", t("player.fm.withAssist", "Assisted")], ["either", t("player.fm.withEither", "Goal or assist")], ["card", t("player.fm.withCard", "Booked")]],
+          test: (x, v) => (v === "goal" ? x.goals > 0 : v === "assist" ? x.assists > 0 : v === "either" ? x.goals + x.assists > 0 : x.yellow + x.red > 0),
+        },
+        { key: "minRating", label: t("player.fm.minRating", "Rating"), options: [["", t("player.fm.anyRating", "Any rating")], ["6", "6.0+"], ["7", "7.0+"], ["8", "8.0+"]], test: (x, v) => x.extras.rating >= Number(v) },
+      ]}
+      renderDetail={(x) => <MatchDetail x={x} name={name} clubPath={clubPath} />}
+      videoTo={(x) => `${clubPath}/match/${x.m.id}`}
+    />
+  );
+};
+PlayerMatchesTab.propTypes = { played: playedShape.isRequired, name: PropTypes.string.isRequired, iso: PropTypes.string.isRequired, clubPath: PropTypes.string.isRequired };
+
+const DETAIL_STATS = ["shots", "onTarget", "keyPasses", "dribbles", "duelsWon", "tackles", "interceptions", "passes"];
+
+/** Detalle del jugador en un partido (panel del acordeón): rol, minutos, nota, incidencias y estadísticas. */
+const MatchDetail = ({ x, name, clubPath }) => {
+  const { t } = useTranslation();
+  const events = playerEvents(name, [x]);
+  const pct = x.extras.passes ? Math.round((x.extras.passesOk / x.extras.passes) * 100) : null;
+  const tile = (label, value, color) => (
+    <div key={label} style={{ background: "var(--card2)", border: "1px solid var(--border)", borderRadius: 6, padding: "8px 10px" }}>
+      <div className="mn" style={{ fontSize: 16, fontWeight: 800, color }}>{value}</div>
+      <div className="ss-lbl">{label}</div>
+    </div>
+  );
+  return (
+    <div className="ps-detail">
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(110px,1fr))", gap: 8 }}>
+        {tile(t("player.col.role", "Role"), x.starter ? t("player.starter", "Starter") : t("player.sub", "Sub"))}
+        {tile(t("player.stat.minutes", "Minutes"), `${x.minutes}′`)}
+        {tile(t("player.col.rating", "Rating"), x.extras.rating.toFixed(1), ratingColor(x.extras.rating))}
+        {tile(t("player.stat.goals", "Goals"), x.goals)}
+        {tile(t("player.stat.assists", "Assists"), x.assists)}
+        {DETAIL_STATS.map((k) => tile(t(`player.stat.${k}`), x.extras[k]))}
+        {pct != null && tile(t("player.stat.passPct", "Pass accuracy (%)"), `${pct}%`)}
+      </div>
+      {events.length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+          {events.map((e, i) => (
+            <span key={i} className="badge" style={{ fontSize: "var(--fs-sm)" }}>
+              {EVENT_ICON[e.kind]} <span className="mn">{e.min}′</span> {t(`player.event.${e.kind}`)}{e.other ? ` · ${t(e.kind === "assist" ? "player.event.forScorer" : "player.event.fromAssist", { name: e.other })}` : ""}
+            </span>
+          ))}
+        </div>
+      )}
+      <div style={{ marginTop: 10, textAlign: "right" }}>
+        <Link to={`${clubPath}/match/${x.m.id}`} style={{ fontSize: 12, color: "var(--blue)" }}>{t("player.seasonRow.matchPage", "Match page")} →</Link>
+      </div>
+    </div>
+  );
+};
+MatchDetail.propTypes = { x: PropTypes.object.isRequired, name: PropTypes.string.isRequired, clubPath: PropTypes.string.isRequired };
+
+/**
+ * Temporada: un partido por fila. Al pulsar la fila se despliega (acordeón, uno
+ * abierto a la vez) el detalle del jugador en ese partido; el icono 🎬 de cada
+ * fila abre el vídeo del partido en su ficha (`#video`).
+ */
+export const PlayerSeasonTab = ({ played, name, iso, clubPath, season }) => {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(null);
   return (
     <Card>
-      <CardHead title={`🗓 ${t("player.tabs.matches", "Full matches")}`} right={<Badge variant="green">{played.length}</Badge>} />
-      <div style={{ overflowX: "auto" }}>
-        <table>
-          <thead>
-            <tr>
-              <th>{t("player.col.date", "Date")}</th>
-              <th>{t("player.col.opponent", "Opponent")}</th>
-              <th className="c">{t("player.col.result", "Result")}</th>
-              <th className="c">{t("player.col.role", "Role")}</th>
-              <th className="c">{t("player.col.min", "Min")}</th>
-              <th className="c">⚽</th>
-              <th className="c">🅰️</th>
-              <th className="c">🟨</th>
-              <th className="c">🟥</th>
-              <th className="c">{t("player.col.rating", "Rating")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {played.map((x) => (
-              <tr key={x.m.id}>
-                <td className="mn" style={{ fontSize: "var(--fs-sm)" }}>{new Date(x.m.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "2-digit" })}</td>
-                <td><Opponent x={x} iso={iso} /></td>
-                <td className="c">
-                  <Link to={`${clubPath}/match/${x.m.id}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--text)" }}>
-                    <span className={`fp ${RES[x.result]}`}>{t(`pages.countryClub.res.${x.result}`, x.result)}</span>
-                    <span className="mn" style={{ fontWeight: 800 }}>{x.m.home.score} – {x.m.away.score}</span>
-                  </Link>
-                </td>
-                <td className="c" style={{ fontSize: "var(--fs-sm)" }}>{x.starter ? t("player.starter", "Starter") : t("player.sub", "Sub")}</td>
-                <td className="c mn">{x.minutes}′</td>
-                <td className="c mn">{x.goals || "—"}</td>
-                <td className="c mn">{x.assists || "—"}</td>
-                <td className="c mn">{x.yellow || "—"}</td>
-                <td className="c mn">{x.red || "—"}</td>
-                <td className="c mn" style={{ fontWeight: 800, color: ratingColor(x.extras.rating) }}>{x.extras.rating.toFixed(1)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <CardHead title={t("player.season", "Season")} right={season ? <span className="mn" style={{ fontSize: "var(--fs-sm)" }}>{season}</span> : null} />
+      <CardBody>
+        {played.map((x) => {
+          const isOpen = open === x.m.id;
+          const panel = `ps-${x.m.id}`;
+          return (
+            <div key={x.m.id} className={`ps-row${isOpen ? " open" : ""}`}>
+              <div className="ps-head">
+                <button type="button" className="ps-toggle" aria-expanded={isOpen} aria-controls={panel} onClick={() => setOpen(isOpen ? null : x.m.id)}>
+                  <span style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{new Date(x.m.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short" })}</span>
+                  <Opponent x={x} iso={iso} />
+                  <span>{x.goals > 0 ? "⚽".repeat(x.goals) : ""}{x.assists > 0 ? "🅰️".repeat(x.assists) : ""}</span>
+                  <span className="mn" style={{ fontWeight: 800 }}>{x.m.home.score} – {x.m.away.score}</span>
+                  <span className="ps-chev" aria-hidden="true">▾</span>
+                </button>
+                <VideoLink to={`${clubPath}/match/${x.m.id}`} />
+              </div>
+              {isOpen && <div id={panel}><MatchDetail x={x} name={name} clubPath={clubPath} /></div>}
+            </div>
+          );
+        })}
+        {played.length === 0 && <div className="dash-empty">{t("player.noApps", "No appearances this season.")}</div>}
+      </CardBody>
     </Card>
   );
 };
-PlayerMatchesTab.propTypes = { played: playedShape.isRequired, iso: PropTypes.string.isRequired, clubPath: PropTypes.string.isRequired };
+PlayerSeasonTab.propTypes = { played: playedShape.isRequired, name: PropTypes.string.isRequired, iso: PropTypes.string.isRequired, clubPath: PropTypes.string.isRequired, season: PropTypes.string };
 
 const EVENT_ICON = { goal: "⚽", penalty: "⚽", assist: "🅰️", yellow: "🟨", red: "🟥", subIn: "🔼", subOut: "🔽" };
 
@@ -266,3 +349,63 @@ export const PlayerMediaTab = ({ name, played, photo, credit, shirt, clubPath })
   );
 };
 PlayerMediaTab.propTypes = { name: PropTypes.string.isRequired, played: playedShape.isRequired, photo: PropTypes.string, credit: PropTypes.string, shirt: PropTypes.string, clubPath: PropTypes.string.isRequired };
+
+/**
+ * Highlights: vídeos del jugador por tipo de acción, ordenados por sus
+ * cualidades (data/playerHighlights.js). Arriba, el informe automático y las
+ * mejores acciones; después, una tarjeta por categoría con su icono de vídeo,
+ * título y número de clips. Al elegir una, se muestran sus vídeos; cada uno
+ * abre el vídeo de su partido.
+ */
+export const PlayerHighlightsTab = ({ name, club, pos, played, perf, clubPath }) => {
+  const { t, i18n } = useTranslation();
+  const [sel, setSel] = useState("report");
+  const hl = playerHighlights({ name, club, pos, played, perf });
+  const all = [hl.report, hl.best, ...hl.categories];
+  if (!hl.report.clips.length) return <div className="dash-empty">{t("player.media.noVideos", "No highlights this season.")}</div>;
+  const current = all.find((c) => c.key === sel) ?? hl.report;
+  const title = (c) => t(`player.hl.${c.key}`);
+  const meta = (c) => `${t("player.hl.clips", { count: c.clips.length, defaultValue: "{{count}} videos" })} · ${clipsDuration(c.clips)}`;
+  const tile = (c) => (
+    <button key={c.key} type="button" className={`hl-tile${c.key === current.key ? " on" : ""}`} aria-pressed={c.key === current.key} onClick={() => setSel(c.key)}>
+      <span className="hl-play" aria-hidden="true">▶</span>
+      <span style={{ minWidth: 0 }}>
+        <span className="hl-title">{c.icon} {title(c)}</span>
+        <span className="hl-meta">{meta(c)}</span>
+      </span>
+      {c.strength && <span className="hl-strength">{t("player.hl.strength", "Strength")}</span>}
+    </button>
+  );
+  return (
+    <div style={{ display: "grid", gap: 14 }}>
+      <Card>
+        <CardHead title={`🎬 ${t("player.tabs.highlights", "Highlights")}`} />
+        <CardBody>
+          <div className="hl-grid hl-main">{tile(hl.report)}{tile(hl.best)}</div>
+          <div className="hl-grid" style={{ marginTop: 10 }}>{hl.categories.map(tile)}</div>
+        </CardBody>
+      </Card>
+      <Card>
+        <CardHead title={`${current.icon} ${title(current)}`} right={<span className="mn" style={{ fontSize: "var(--fs-sm)", color: "var(--text2)" }}>{meta(current)}</span>} />
+        <CardBody>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(200px,1fr))", gap: 14 }}>
+            {current.clips.map((c, i) => {
+              const them = c.x.home ? c.x.m.away : c.x.m.home;
+              const label = `${t(`player.hl.${c.cat ?? current.key}`)} · ${t("player.media.vs", { team: them.team, defaultValue: "vs {{team}}" })}`;
+              return (
+                <Link key={`${c.x.m.id}-${c.min}-${i}`} to={`${clubPath}/match/${c.x.m.id}#video`} style={{ color: "var(--text)", display: "grid", gap: 6 }}>
+                  <VideoThumb label={label} min={c.min} />
+                  <span style={{ fontSize: 12, fontWeight: 700 }}>🎬 {label}</span>
+                  <span className="mn" style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>
+                    {new Date(c.x.m.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short" })} · {c.x.m.home.team} {c.x.m.home.score} – {c.x.m.away.score} {c.x.m.away.team} · 0:{String(c.dur).padStart(2, "0")}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </CardBody>
+      </Card>
+    </div>
+  );
+};
+PlayerHighlightsTab.propTypes = { name: PropTypes.string.isRequired, club: PropTypes.string.isRequired, pos: PropTypes.string, played: playedShape.isRequired, perf: PropTypes.object, clubPath: PropTypes.string.isRequired };

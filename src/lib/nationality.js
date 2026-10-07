@@ -37,3 +37,6 @@ export const nationalityName = (code, lang = "en") => {
   }
   return cache.get(key);
 };
+
+/** Código ISO 3166-1 alfa-2 de una nacionalidad (FIFA, ISO 3, ISO 2 o nombre en inglés); null si no se conoce. */
+export const nationalityIso2 = (code) => (code ? TO_ISO2[code] ?? (/^[A-Z]{2}$/.test(code) ? code : null) : null);

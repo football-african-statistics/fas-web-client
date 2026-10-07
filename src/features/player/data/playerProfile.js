@@ -3,6 +3,7 @@ import { clubSlug, isWomenClub } from "../../country/data/countryLeagues";
 import { rngOf, completeMatch } from "../../country/data/clubMatches";
 import { playerValue } from "../../country/data/clubProfile";
 import { toPlayer } from "../../country/hooks/useCountrySquads";
+import { nationalityIso2 } from "../../../lib/nationality";
 
 /*
  * Ficha de un jugador de una plantilla de club de liga: datos reales de
@@ -42,6 +43,19 @@ export const playerProfile = ({ iso, club, player, real, country, now = new Date
   p.age = now.getFullYear() - Number(p.born.slice(0, 4)) - (p.born.length === 10 && p.born.slice(5) > now.toISOString().slice(5, 10) ? 1 : 0);
   // Alturas de referencia masculinas; en la liga femenina, unos 12 cm menos.
   if (!p.height) { const [lo, hi] = HEIGHT[p.pos] ?? [170, 188]; const w = isWomenClub(iso, club) ? 12 : 0; set("height", int(lo - w, hi - w)); }
+  // Semilla propia para los campos añadidos después, así no cambian los valores generados de antes.
+  const r2 = rngOf(`player-extra:${club}:${player.name}`);
+  // Peso: Wikidata (P2067) o generado con un IMC de futbolista (21,5–24,5).
+  if (!p.weight) set("weight", Math.round((21.5 + r2() * 3) * (p.height / 100) ** 2));
+  // Nombre y apellido: Wikidata (P735/P734) o separando el nombre mostrado.
+  const words = String(p.name ?? "").trim().split(/\s+/);
+  if (p.givenName && !p.familyName && p.name?.startsWith(p.givenName + " ")) p.familyName = p.name.slice(p.givenName.length + 1);
+  if (p.familyName && !p.givenName && p.name?.endsWith(" " + p.familyName)) p.givenName = p.name.slice(0, -p.familyName.length - 1);
+  p.firstName = p.givenName ?? words[0] ?? null;
+  p.lastName = p.familyName ?? (words.length > 1 ? words.slice(1).join(" ") : null);
+  // Otras nacionalidades: solo las reales (Wikidata P27/P1532); nunca se inventan.
+  const main = nationalityIso2(p.nat);
+  p.otherNats = (p.nats ?? []).filter((c) => c !== main);
   set("foot", r() < 0.74 ? "right" : r() < 0.9 ? "left" : "both");
   p.value = playerValue(iso, club, player);
   // llegada: último tramo abierto en el club actual (real) o generado
@@ -57,6 +71,16 @@ export const playerProfile = ({ iso, club, player, real, country, now = new Date
     ]);
   }
   p.national ??= [];
+  // Partidos internacionales (Wikipedia): selección mayor y juveniles (U17…U23, olímpica). Las "A'" (solo
+  // jugadores de la liga local) no cuentan como selección mayor. Sin artículo, se desconocen (null).
+  const youth = (team) => /\b(?:U|Under[- ]?)\d{2}\b|\s\d{2}\s*$|olympic/i.test(team);
+  const capsOf = (rows) => rows.reduce((n, [, , , apps]) => n + (apps ?? 0), 0);
+  p.seniorCaps = p.wiki ? capsOf(p.national.filter(([team]) => !youth(team) && !/\bA'?\s*$/.test(team.trim()))) : null;
+  p.youthCaps = p.wiki ? capsOf(p.national.filter(([team]) => youth(team))) : null;
+  // Clubes anteriores: la trayectoria sin el tramo abierto del club actual, del más reciente al más antiguo.
+  const current = p.clubs.filter(([, , to]) => to == null).at(-1)?.[0];
+  p.previousClubs = [...new Set(p.clubs.filter(([c, , to]) => to != null && c !== club && c !== current).reverse().map(([c]) => c))];
+  set("email", `${clubSlug(p.firstName ?? "player")}${p.lastName ? "." + clubSlug(p.lastName) : ""}@${clubSlug(club).replace(/-/g, "")}.example`);
   p.mock = mock;
   return p;
 };

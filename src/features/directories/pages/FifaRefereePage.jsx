@@ -88,14 +88,14 @@ const FifaRefereePage = () => {
         <TabBar active={tab} tabs={TABS.map((id) => ({ id, icon: TAB_ICON[id], label: t(`referee.tabs.${id}`) }))} />
 
         {tab === "overview" && (
-          <div className="ov-grid">
+          <div className="ov-grid ov-side-left">
             <div style={{ minWidth: 0 }}>
               {perf && (
                 <ClubProfileStats
                   perf={perf}
                   leagueName=""
                   labelPrefix="referee.perf.m"
-                  title={t("referee.perf.title", "Referee profile")}
+                  title={t("referee.perf.title", "Referee stats")}
                   avgLabel={t("nationalTeams.perf.value", "Value")}
                   groupLabels={[t("referee.perf.groupAvg", "Average"), t("referee.perf.groupMax", "Max")]}
                   note={t("referee.perf.note", { count: perf.clubs, role: t(`referees.role.${p.roles[0] ?? "referee"}`), defaultValue: "Compared with the {{count}} African FIFA officials with the same main role ({{role}})" })}

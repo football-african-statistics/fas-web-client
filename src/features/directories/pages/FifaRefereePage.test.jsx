@@ -33,7 +33,7 @@ describe("FifaRefereePage", () => {
     expect(screen.getAllByText(displayName(name)).length).toBeGreaterThan(0);
     expect(screen.getByText(`FIFA international since ${since}`)).toBeInTheDocument();
     expect(document.querySelector(".ch-hero")).toHaveTextContent("Matches");
-    expect(screen.getByText(/Referee profile/)).toBeInTheDocument();
+    expect(screen.getByText(/Referee stats/)).toBeInTheDocument();
     view.unmount();
     renderAt(`${refereePath("NG", name)}?tab=matches`);
     expect(screen.getByText("Latest matches").closest(".card").querySelectorAll("tbody tr").length).toBe(5);

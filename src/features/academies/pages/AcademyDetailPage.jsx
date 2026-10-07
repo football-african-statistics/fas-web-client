@@ -134,14 +134,14 @@ const AcademyDetailPage = () => {
         </div>
 
         {tab === "overview" && (
-          <div className="ov-grid">
+          <div className="ov-grid ov-side-left">
             <div style={{ minWidth: 0 }}>
               {perf && (
                 <ClubProfileStats
                   perf={perf}
                   leagueName=""
                   labelPrefix="pages.academies.perf.m"
-                  title={t("pages.academies.perf.title", "Academy profile")}
+                  title={t("pages.academies.perf.title", "Academy stats")}
                   avgLabel={t("nationalTeams.perf.value", "Value")}
                   groupLabels={[t("pages.academies.perf.groupAvg", "Academies average"), t("pages.academies.perf.groupMax", "Academies max")]}
                   note={t("pages.academies.perf.note", { count: perf.clubs, defaultValue: "Compared with the {{count}} African academies on FAS" })}

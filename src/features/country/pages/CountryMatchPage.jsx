@@ -1,5 +1,6 @@
+import { useEffect, useRef } from "react";
 import PropTypes from "prop-types";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import { useAfricaCountries } from "../../map/hooks/useAfricaCountries";
@@ -73,6 +74,37 @@ const Lineup = ({ team, lineup }) => {
   );
 };
 Lineup.propTypes = { team: PropTypes.string.isRequired, lineup: PropTypes.shape({ formation: PropTypes.string, players: PropTypes.array.isRequired }).isRequired };
+
+/**
+ * Vídeo del partido (`#video`, adonde lleva el icono 🎬 de la temporada del
+ * jugador). Aún no hay vídeos de partidos: se muestra el reproductor con el
+ * aviso; cuando la API los tenga, basta con pasar `src`.
+ */
+const MatchVideo = ({ m, src }) => {
+  const { t } = useTranslation();
+  const { hash } = useLocation();
+  const ref = useRef(null);
+  useEffect(() => { if (hash === "#video") ref.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }, [hash]);
+  return (
+    <div id="video" ref={ref} style={{ scrollMarginTop: 120 }}>
+      <Card style={{ marginTop: 14 }}>
+        <CardHead title={`🎬 ${t("match.video", "Match video")}`} />
+        <CardBody>
+          {src
+            ? <video src={src} controls style={{ width: "100%", maxHeight: 420, borderRadius: 8, background: "#000" }} />
+            : (
+              <div style={{ position: "relative", aspectRatio: "16/9", maxHeight: 360, margin: "0 auto", borderRadius: 8, background: "linear-gradient(135deg,#0b2a17,#123d22)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, color: "#fff", textAlign: "center", padding: 16 }}>
+                <span style={{ width: 54, height: 54, borderRadius: "50%", background: "rgba(5,12,26,.75)", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>▶</span>
+                <span style={{ fontWeight: 800 }}>{m.home.team} {m.home.score} – {m.away.score} {m.away.team}</span>
+                <span style={{ fontSize: "var(--fs-sm)" }}>{t("match.videoPending", "The video of this match is not available yet.")}</span>
+              </div>
+            )}
+        </CardBody>
+      </Card>
+    </div>
+  );
+};
+MatchVideo.propTypes = { m: PropTypes.object.isRequired, src: PropTypes.string };
 
 /**
  * Resumen de un partido de un club (`/country/:slug/club/:club/match/:matchId`):
@@ -171,6 +203,7 @@ const CountryMatchPage = () => {
             </CardBody>
           </Card>
         </div>
+        <MatchVideo m={m} src={m.video ?? undefined} />
       </div>
     </div>
   );
