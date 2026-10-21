@@ -1,5 +1,203 @@
 # Changelog
 
+## 2026-10-20 — Competiciones femeninas de clubes
+
+### Añadido
+
+- **CAF Women's Champions League** (`/international/caf-wcl`), con datos reales de Wikipedia (ESPN no la tiene;
+  `scripts/international/4-women-clubs.mjs`, encadenado en `pnpm data:international`):
+  - Ediciones 2021–2025: 80 partidos con grupos, semifinales, tercer puesto y final.
+  - Campeones: Mamelodi Sundowns (2021, 2023), AS FAR (2022, 2025) y TP Mazembe (2024).
+  - 19 clubes enlazados con su ficha de la liga femenina de su país.
+  - La edición 2026 (Egipto) aún no tiene partidos: aparecerá al volver a ejecutar el script cuando se juegue.
+- **Pestaña Clubes de `/international`:** grupos "Masculino" (Champions, Confederación) y "Femenino" (`CLUB_GROUPS`).
+  En el menú Competiciones › Clubes, subtítulos Masculino / Femenino.
+- **Ficha de un club femenino → Continental:** sus participaciones en la Champions femenina, con partidos y grupo (por
+  ejemplo, AS FAR Women, campeón 2025).
+- La página de la competición muestra los vídeos de CAF TV de la Champions femenina (hoy, el sorteo de 2026).
+- Como se juega en un solo año, sus ediciones se etiquetan "2025" (no "2025-26", como las de clubes masculinas).
+
+## 2026-10-20 — Vídeos reales de canales oficiales de YouTube
+
+### Añadido
+
+- **Índice de vídeos reales** (`pnpm data:videos`, `scripts/videos/1-youtube.mjs`, README en la misma carpeta):
+  - Canales: CAF TV, Kaizer Chiefs, Mamelodi Sundowns TV y Al Ahly. Solo los enlazados desde la web oficial de la CAF
+    o del club.
+  - Lee la lista pública de cada canal (15 últimos vídeos, sin clave) y comprueba que cada vídeo se puede insertar en
+    otras webs.
+  - Saca del título los equipos, el marcador y la competición.
+  - Acumula entre ejecuciones; primera carga: 60 vídeos (`src/features/media/data/youtubeVideos.json`).
+- **Reproductor de YouTube insertado** (`youtube-nocookie.com`, `media/components/YouTubeGallery.jsx`) en:
+  - **FAS TV:** sustituye los 6 vídeos inventados (títulos y visitas de ejemplo) por los reales, con filtro por
+    canal.
+  - **Ficha de partido:** el resumen oficial del partido, si lo hay (`videoForMatch`). Hoy, 4 partidos de Kaizer
+    Chiefs de la Betway Premiership 2026/27. Los demás siguen con "aún no disponible".
+  - **Club → Multimedia:** "Canal oficial" con los vídeos de su canal (Kaizer Chiefs, Mamelodi Sundowns, Al Ahly).
+    Empieza por el último resumen de partido.
+  - **Competición internacional → Resumen:** los vídeos de CAF TV de esa competición (sin futsal, playa, sub-X ni
+    sorteos). Aparece en cuanto CAF TV publique de esa competición.
+
+### Pendiente
+
+- La lista pública solo da los 15 últimos vídeos de cada canal: hay que ejecutar `pnpm data:videos` a menudo. Para
+  cargar temporadas enteras hace falta una clave (gratuita) de la API de datos de YouTube.
+- Los clips por jugador de la pestaña Highlights siguen sin vídeo real: los canales publican resúmenes de partido
+  completos, no jugadas sueltas.
+
+## 2026-10-20 — Botones directos en la barra: Traspasos, Valor de mercado, Noticias y FAS TV
+
+### Cambiado
+
+- La barra principal pasa de 5 secciones a 4 secciones con desplegable (Competiciones, Equipos, Jugadores, Datos) y
+  **4 botones directos sin desplegable**: Traspasos, Valor de mercado, Noticias y FAS TV (`groups: []` en
+  `navSections.js`). Traspasos y Valor de mercado salen del menú Datos; FAS TV, del de Noticias.
+- Para que quepan los 8 botones sin desbordar la barra:
+  - Entre 1280 y 1536 px el buscador se reduce a un botón 🔍 que abre el campo debajo, y se ajusta el espaciado.
+  - El menú hamburguesa aparece por debajo de 1280 px (antes, de 1024 px).
+  - Comprobado sin desplazamiento horizontal a 1920, 1440, 1366, 1280 y 1100 px, y en móvil.
+- Migas de pan de los botones directos: Inicio › Traspasos (sin repetir la sección).
+
+## 2026-10-20 — Menú Jugadores: internacionales, seleccionadores y árbitros FIFA / no FIFA
+
+### Añadido
+
+- **Jugadores internacionales** (`/international-players`, `NationalPlayersPage.jsx`): todos los convocados de las 54
+  selecciones (masculina y femenina), jueguen en África o fuera, con filtros de selección, dónde juega, posición y
+  búsqueda. Cada uno abre su ficha de selección.
+- **Seleccionadores** (`/national-coaches`, `NationalCoachesPage.jsx`): el entrenador de cada selección (Wikipedia,
+  `nationalTeams.json`), con su ranking FIFA y enlace a la selección. "Vacant" / "N/A" se muestran como "Vacante" e
+  "(interim)" como etiqueta "Interino" (`coachOfTeam` en `teams.js`).
+- **Árbitros FIFA / no FIFA** como opciones hijas de "Árbitros" en el menú (`child` en `navSections.js`):
+  `/referees?type=fifa` (árbitros de la plataforma que están en la lista FIFA, y la lista FIFA) y
+  `/referees?type=national` (los de la plataforma que no están). Un árbitro es FIFA si la API lo marca o si su nombre
+  está en la lista FIFA (`isFifaReferee` en `refereeProfile.js`).
+- La cabecera del directorio de árbitros pasa a estar traducida (antes "Referees Directory" fijo en inglés).
+
+## 2026-10-20 — Botón Volver y migas de pan en toda la plataforma
+
+### Añadido
+
+- **Botón "← Volver"** al principio de la barra de migas, en todas las páginas salvo el inicio. Vuelve a la página
+  anterior; si se entró directamente (enlace o recarga), sube al nivel anterior de las migas. En móvil queda fijo a la
+  izquierda y las migas se desplazan.
+- **Migas de pan en toda la plataforma:** también en el panel del usuario (Inicio › Mi panel › Mensajes…), en iniciar
+  sesión, registro y recuperar contraseña, en las páginas antiguas de entrenador y de convocatoria, y "Página no
+  encontrada" en las URL desconocidas. Noticia, academia y árbitro (ficha antigua) muestran su nombre en lugar de
+  "Detalle".
+- **Volver arriba al cambiar de página** (`src/components/atoms/ScrollToTop.jsx`): antes se llegaba a la página nueva
+  con el desplazamiento de la anterior y no se veía la barra. No lo hace al volver atrás, al cambiar de pestaña
+  (`?tab=`) ni con `#ancla`.
+
+### Cambiado
+
+- Se quita "Todas las competiciones →" del menú "Competiciones".
+- Se quitan los enlaces "← …" de cada página (19 páginas): los sustituye el botón Volver. La ficha de selección
+  conserva su enlace al país ("Egipto →").
+
+## 2026-10-20 — Competiciones internacionales: título por pestaña, sin "Todas"
+
+### Cambiado
+
+- `/international` tiene dos pestañas, **Selecciones** (por defecto) y **Clubes**; se quita "Todas". El título y el
+  subtítulo cambian con la pestaña: "Competiciones internacionales de selecciones" / "… de clubes" (antes siempre
+  "Competiciones Internacionales"). La tabla "Últimos campeones" muestra los de la pestaña.
+- **Competiciones de selecciones agrupadas por tipo** (`NATIONAL_GROUPS` en
+  `src/features/competitions/data/international.js`): Torneos finales (AFCON, CHAN), Eliminatorias (AFCON
+  Qualifiers, World Cup Qualifiers) y Femenino (WAFCON). Igual en la pestaña Selecciones de `/international` y en el
+  menú "Competiciones" (subtítulos `headKey` dentro de un grupo de `navSections.js`).
+- Tests: más margen de tiempo para dos tests de páginas con muchos datos (`LeagueLeaders`, `NationalPlayerPage`), que
+  fallaban por tiempo con la suite completa.
+- Migas de pan: la página y cada competición cuelgan de su pestaña (p. ej. Inicio › Competiciones › Competiciones
+  internacionales de clubes › CAF Champions League).
+
+## 2026-10-20 — Segunda división en los 54 países
+
+### Añadido
+
+- **2.ª división en todos los países**, aunque no haya información: sale como tarjeta atenuada "Pendiente" en la
+  ficha del país y en la columna "2.ª división" de `/leagues`. Hasta ahora la tenían 37 países; se añade a 17
+  (`src/features/country/data/countryLeagues.js`).
+  - **Nombre real** (Wikipedia, 2026-10-20), del campo "relegation" del artículo de la 1.ª división o de su propio
+    artículo: Benín (Benin Second Division), Comoras (Comoros Second Division), Mauritania (Mauritanian 2nd Division),
+    Mauricio (Mauritian National Division One), Sudán (League of Local Associations) y Togo (Championnat National de
+    2ème Division).
+  - **Sin nombre en ninguna fuente:** "Segunda división" traducido (`nameKey: "pages.country.secondDivision"`, ver
+    `leagueLabel()`): Burkina Faso, Cabo Verde, República Centroafricana, Chad, Congo, Eritrea, Guinea,
+    Guinea-Bisáu, Madagascar, Malí y Santo Tomé y Príncipe. No se inventa el nombre.
+
+## 2026-10-20 — Migas de pan en lugar de la barra de sección
+
+### Cambiado
+
+- **Barra de sección oculta** (la segunda barra tipo pestañas, `SubNav`). El código se mantiene. Para volver a
+  mostrarla: `VITE_SUBNAV=on` en el entorno, o `DEFAULT_SUBNAV = true` en `src/config/navigation.js`. La navegación
+  anterior (`VITE_NAV=legacy`) no cambia.
+
+### Añadido
+
+- **Migas de pan** bajo la barra principal en todas las páginas salvo el inicio
+  (`src/components/molecules/Breadcrumbs.jsx`; las rutas, en `src/components/organisms/breadcrumbs.js`):
+  - Inicio › sección › página del menú (p. ej. Inicio › Equipos › Clubes).
+  - Fichas: siguen la jerarquía, con enlace en cada nivel salvo el último. Ejemplos:
+    Inicio › Jugadores › Egipto › Egyptian Premier League › Al Ahly › Mohamed El Shenawy;
+    Inicio › Jugadores › Árbitros › Nigeria › Abubakar Abdullahi.
+  - Los nombres salen de los datos del cliente (países, ligas, clubes, entrenadores, árbitros FIFA, agentes). El
+    jugador de liga, el de selección y el partido ponen su nombre al cargar (`usePageCrumb(label)`).
+  - En móvil se desplazan solas hasta el final para que se vea la página actual.
+- Los enlaces "← …" de cada ficha se sustituyen por el botón Volver global (ver la entrada siguiente).
+
+## 2026-10-20 — Favoritos con estrella
+
+### Añadido
+
+- **Estrella ☆ / ★ junto al nombre** en la cabecera de las fichas de jugador de liga, jugador de selección, club,
+  selección, entrenador y árbitro FIFA (`src/features/favorites/components/FavoriteStar.jsx`; las cabeceras reciben
+  la prop `star`). La estrella va pegada a la última palabra del nombre (`src/components/atoms/NameTail.jsx`).
+- **Página `/favorites`** (pública): favoritos agrupados por tipo (jugadores, clubes, selecciones, entrenadores,
+  árbitros, agentes), con escudo o bandera, enlace a su ficha y la estrella para quitarlos. `/dashboard/favorites`
+  redirige aquí.
+- **Acceso ⭐ en la barra superior** con el número de favoritos (`FavoritesLink.jsx`).
+- **Sin cuenta:** cualquiera puede guardar favoritos. Se guardan en este navegador (`dataSlice.favorites`, que ya se
+  persistía en `localStorage`) con `userEmail: null`. Con sesión se ven los propios y los del navegador.
+
+### Cambiado
+
+- El botón "☆ Follow" del directorio de árbitros, la ficha antigua de árbitro y el directorio de agentes pasa a ser la
+  misma estrella. Se borra `FollowButton.jsx`.
+- Tests: `chName()` en `src/test/test-utils.jsx` busca el nombre de la cabecera aunque la estrella lo parta en dos
+  nodos.
+
+### Pendiente del backend
+
+- La API no tiene operaciones de favoritos (revisadas las 209 operaciones en vivo). Cuando las tenga
+  (p. ej. `favorites`, `favoriteAdd`, `favoriteRemove`), cambiar solo `addFavorite` / `removeFavorite` /
+  `favoritesOf` en `src/app/slices/dataSlice.js`.
+
+## 2026-10-20 — Mapa de calor por partido en la ficha del jugador
+
+### Añadido
+
+- **Mapa de calor de cada partido** en las pestañas **Temporada** y **Partidos completos** del jugador de liga: al
+  desplegar un partido, debajo de las estadísticas y las incidencias aparece el campo con su mapa de calor en ese
+  partido, los minutos jugados y la dirección de ataque (panel común `MatchDetail` / `MatchHeatmap` en
+  `src/features/player/components/PlayerTabs.jsx`).
+  - Usa el sistema de su club en ese partido (alineación) o, si no lo hay, el del club, y el mismo puesto que en la
+    cabecera.
+  - Un punto cada ~3 minutos jugados, más uno cerca del área rival por cada disparo del partido.
+  - El mapa va centrado en el panel.
+
+### Corregido
+
+- **Detalle desplegado de Partidos completos en móvil** (jugador y entrenador, `MatchesTable`): ocupaba el ancho de
+  toda la tabla y se cortaba. Ahora ocupa el ancho visible y no se mueve al desplazar la tabla de lado (`.fm-scroll`
+  con `container-type` y `.fm-detail-in` con `position: sticky` en `src/styles/design-system.css`).
+
+### Datos generados (sin fuente; buscar y reemplazar cuando la API los tenga)
+
+- Mapa de calor por partido: `matchHeatmapPoints` en `src/features/player/data/playerHeatmap.js`, determinista por
+  jugador y partido (semilla `heatmap-match:<club>|<jugador>|<id del partido>`).
+
 ## 2026-10-07 — Fichas de entidad: diseño común, perfil del jugador, partidos, Highlights y vídeo
 
 ### Cambiado

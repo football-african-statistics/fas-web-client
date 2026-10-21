@@ -14,7 +14,8 @@ const SubNav = () => {
   const section = NAV_SECTIONS.find((s) => s.id === sectionOf(pathname));
   if (!section) return null;
   // Opciones: las propias de la barra (si la sección las define) o las del desplegable.
-  const items = section.subnav ?? [...section.groups.flatMap((g) => g.items), ...(section.footer ? [section.footer] : [])];
+  const items = section.subnav ?? [...section.groups.flatMap((g) => g.items.filter((it) => it.to)), ...(section.footer ? [section.footer] : [])];
+  if (!items.length) return null;
   // La opción activa: la que reconoce la página (`match`) o la más específica (la ruta más larga que coincide).
   const active = items.find((it) => it.match?.(pathname, search))
     ?? items.filter((it) => !it.match && isItemActive(it.to, pathname, search)).sort((a, b) => b.to.length - a.to.length)[0];

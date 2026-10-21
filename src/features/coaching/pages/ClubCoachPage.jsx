@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { formatDayMonthYear } from "../../../lib/dateTime";
 import PersonHeader from "../../../components/molecules/PersonHeader";
+import FavoriteStar from "../../favorites/components/FavoriteStar";
 import TabBar from "../../../components/molecules/TabBar";
 import ClubProfileStats from "../../country/components/ClubProfileStats";
 import PlayerTile, { Silhouette } from "../../country/components/PlayerTile";
@@ -22,7 +23,7 @@ import { useClubMatches, clubMatchesFrom } from "../../country/hooks/useClubMatc
 import { mainFormationOf, clubSummary } from "../../country/data/clubMatches";
 import CoachMatchesTab from "../components/CoachMatchesTab";
 import ClubCrest from "../../country/components/ClubCrest";
-import { coachOf, coachProfile, coachPerformance } from "../data/coachProfile";
+import { coachOf, coachProfile, coachPerformance, coachPath } from "../data/coachProfile";
 
 /** Tabla de trayectoria (club, desde–hasta); los clubes de la liga del país enlazan a su ficha. */
 const Career = ({ rows, iso, countrySlug, current }) => {
@@ -74,8 +75,7 @@ const ClubCoachPage = () => {
   const squads = useCountrySquads(club ? iso : null);
   const [params] = useSearchParams();
   const tab = TABS.includes(params.get("tab")) ? params.get("tab") : TABS[0];
-  const back = <div style={{ marginBottom: 12 }}><Link to={`/coaches${country ? `?country=${iso}` : ""}`} style={{ fontSize: 12, color: "var(--blue)" }}>← {t("browse.coachesTitle", "Coaches by country")}</Link></div>;
-  if (!rec || !country) return <div className="wrap">{back}<div className="dash-empty">{t("coach.notFound", "Coach not found.")}</div></div>;
+  if (!rec || !country) return <div className="wrap"><div className="dash-empty">{t("coach.notFound", "Coach not found.")}</div></div>;
 
   const base = coachProfile(iso, rec);
   // Con alineaciones reales (ESPN), el sistema que más usa su equipo.
@@ -102,6 +102,7 @@ const ClubCoachPage = () => {
       <PersonHeader
         photo={<Silhouette shirt="#2d3748" />}
         name={p.name}
+        star={<FavoriteStar kind="coach" refId={coachPath(iso, club.name)} to={coachPath(iso, club.name)} label={p.name} sub={club.name} club={club.name} iso={iso} />}
         lines={[
           <Link key="c" to={clubPath} style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--text)", fontWeight: 700 }}><ClubCrest iso={iso} name={club.name} size={16} />{club.name}</Link>,
           [p.nationality, t("coach.age", { count: p.age, defaultValue: "{{count}} years old" })].filter(Boolean).join(" · "),
@@ -122,7 +123,6 @@ const ClubCoachPage = () => {
         </>}
       />
       <div className="wrap">
-        {back}
         <TabBar active={tab} tabs={TABS.map((id) => ({ id, icon: TAB_ICON[id], label: t(`coach.tabs.${id}`) }))} />
 
         {tab === "overview" && (

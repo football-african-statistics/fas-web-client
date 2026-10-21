@@ -8,6 +8,7 @@ import { MatchRow, TeamLink } from "../../competitions/components/IntlParts";
 import { teamKey } from "../../competitions/data/international";
 import { useNews } from "../data/useNews";
 import { newsText, newsImage } from "../components/newsText";
+import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
 
 /**
  * Artículo de una noticia (`/news/:id`): imagen, categoría, fecha, título y
@@ -19,14 +20,14 @@ const NewsArticlePage = () => {
   const { t, i18n } = useTranslation();
   const all = useNews();
   const n = all.find((x) => x.id === id) ?? null;
-  const back = <Link to="/news" style={{ fontSize: 12, color: "var(--blue)" }}>← {t("news.all", "All news")}</Link>;
-  if (!n) return <div className="wrap">{back}<div className="dash-empty" style={{ marginTop: 12 }}>{t("news.notFound", "News not found.")}</div></div>;
+  usePageCrumb(n ? newsText(n, t, i18n.language).title : null);
+  if (!n) return <div className="wrap"><div className="dash-empty" style={{ marginTop: 12 }}>{t("news.notFound", "News not found.")}</div></div>;
   const x = newsText(n, t, i18n.language);
   const more = all.filter((o) => o.id !== n.id && (o.comp ? o.comp === n.comp : o.cat === n.cat)).slice(0, 5);
 
   return (
     <div className="wrap">
-      <div style={{ marginBottom: 12 }}>{back}</div>
+      <div style={{ marginBottom: 12 }}></div>
       <div className="ov-grid">
         <div style={{ minWidth: 0, display: "grid", gap: 14 }}>
           <Card>

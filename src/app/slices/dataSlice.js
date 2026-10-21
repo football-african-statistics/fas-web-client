@@ -336,13 +336,16 @@ const dataSlice = createSlice({
     },
 
     // ── Favoritos ──────────────────────────────────────────────────────────
+    // Sin cuenta también se pueden guardar (userEmail null): quedan en este navegador.
     addFavorite: {
       reducer: (state, { payload }) => {
         if (!state.favorites.some((f) => f.userEmail === payload.userEmail && f.kind === payload.kind && f.refId === payload.refId)) {
           state.favorites.push(payload);
         }
       },
-      prepare: ({ userEmail, kind, refId, label }) => ({ payload: { id: nanoid(6), userEmail, kind, refId, label } }),
+      prepare: ({ userEmail = null, kind, refId, label, to, sub, iso, gender, club }) => ({
+        payload: { id: nanoid(6), userEmail, kind, refId, label, to, sub, iso, gender, club, at: new Date().toISOString() },
+      }),
     },
     removeFavorite: (state, { payload: id }) => { state.favorites = state.favorites.filter((f) => f.id !== id); },
 
@@ -419,7 +422,9 @@ export const selectPublishedNews = (s) => s.data.newsArticles.filter((n) => n.st
 export const selectThreads = (s) => s.data.threads;
 export const threadsForUser = (s, email) => s.data.threads.filter((t) => t.participants.includes(email));
 export const selectFavorites = (s) => s.data.favorites;
-export const favoritesForUser = (s, email) => s.data.favorites.filter((f) => f.userEmail === email);
+/** Favoritos de quien navega: los suyos y los guardados sin cuenta en este navegador. */
+export const favoritesOf = (favorites, email) => favorites.filter((f) => f.userEmail == null || f.userEmail === email);
+export const favoritesForUser = (s, email) => favoritesOf(s.data.favorites, email);
 export const selectOffers = (s) => s.data.offers;
 export const offersForUser = (s, email) => s.data.offers.filter((o) => o.from === email || o.to === email);
 export const selectApplications = (s) => s.data.applications;

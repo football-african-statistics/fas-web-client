@@ -4,6 +4,8 @@ import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import InfoList from "../../../components/molecules/InfoList";
 import PersonHeader from "../../../components/molecules/PersonHeader";
+import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
+import FavoriteStar from "../../favorites/components/FavoriteStar";
 import TabBar from "../../../components/molecules/TabBar";
 import { formatDayMonthYear } from "../../../lib/dateTime";
 import { ageFromDob } from "../../../lib/entityFormat";
@@ -46,14 +48,14 @@ const NationalPlayerPage = () => {
   const all = useNationalPlayers().data;
   const country = AFRICA_COUNTRIES[iso] ?? null;
   const p = all?.find((x) => x.nation === iso && x.gender === gender && x.slug === slug) ?? null;
+  usePageCrumb(p?.name);
   const africanIso = p?.african?.iso ?? null;
   const leagueReal = useLeaguePlayers(africanIso).data;
   const africanSquads = useCountrySquads(africanIso).data;
   const teamPath = `/national-teams/${iso}${gender === "women" ? "?gender=women" : ""}`;
-  const back = <Link to={teamPath} style={{ fontSize: 12, color: "var(--blue)" }}>← {country ? nationalityName(iso, lang) : t("nationalTeams.all", "All national teams")}</Link>;
 
-  if (!all) return <div className="wrap">{back}<div className="dash-empty" style={{ marginTop: 12 }}>{t("comp.loading", "Loading…")}</div></div>;
-  if (!p || !country) return <div className="wrap">{back}<div className="dash-empty" style={{ marginTop: 12 }}>{t("abroadHub.playerNotFound", "Player not found in the current call-ups.")}</div></div>;
+  if (!all) return <div className="wrap"><div className="dash-empty" style={{ marginTop: 12 }}>{t("comp.loading", "Loading…")}</div></div>;
+  if (!p || !country) return <div className="wrap"><div className="dash-empty" style={{ marginTop: 12 }}>{t("abroadHub.playerNotFound", "Player not found in the current call-ups.")}</div></div>;
 
   const photo = playerPhotoByName(p.name);
   const age = ageFromDob(p.born);
@@ -83,6 +85,7 @@ const NationalPlayerPage = () => {
       <PersonHeader
         photo={photo ? <img src={photo.url} alt={p.name} title={photo.credit ? `${t("player.photoBy", "Photo")}: ${photo.credit}` : undefined} /> : <Silhouette shirt={SHIRT[gender]} />}
         name={p.name}
+        star={<FavoriteStar kind="player" refId={`/national-teams/${iso}/player/${slug}${gender === "women" ? "?gender=women" : ""}`} to={`/national-teams/${iso}/player/${slug}${gender === "women" ? "?gender=women" : ""}`} label={p.name} sub={nationalityName(iso, lang)} iso={iso} gender={gender} />}
         lines={[
           <Link key="nt" to={teamPath} style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "inherit" }}><NationalCrest iso={iso} gender={gender} size={16} />{nationalityName(iso, lang)} · {t(`nationalTeams.gender.${gender}`)}</Link>,
           <span key="club">{clubNode}</span>,
@@ -109,7 +112,7 @@ const NationalPlayerPage = () => {
       />
 
       <div className="wrap">
-        <div style={{ marginBottom: 12 }}>{back}</div>
+        <div style={{ marginBottom: 12 }}></div>
         <TabBar tabs={TABS} active={tab} />
 
         {tab === "overview" && (

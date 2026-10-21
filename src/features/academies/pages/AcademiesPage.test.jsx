@@ -151,7 +151,6 @@ describe("AcademyDetailPage", () => {
   it("says when the academy does not exist", () => {
     renderAt("/academies/nope");
     expect(screen.getByText("Academy not found.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /All academies/ })).toHaveAttribute("href", "/academies");
   });
 });
 

@@ -31,8 +31,9 @@
     "data:players": "node scripts/players/1-fetch.mjs && node scripts/players/3-wikidata.mjs",
     "data:player-photos": "node scripts/players/2-photos.mjs",
     "data:women-leagues": "node scripts/women-leagues/1-fetch.mjs",
-    "data:international": "node scripts/international/1-fetch.mjs && node scripts/international/2-logos.mjs && node scripts/international/3-officials.mjs",
-    "data:abroad": "node scripts/abroad/1-flags.mjs"
+    "data:international": "node scripts/international/1-fetch.mjs && node scripts/international/2-logos.mjs && node scripts/international/3-officials.mjs && node scripts/international/4-women-clubs.mjs",
+    "data:abroad": "node scripts/abroad/1-flags.mjs",
+    "data:videos": "node scripts/videos/1-youtube.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.12.0",

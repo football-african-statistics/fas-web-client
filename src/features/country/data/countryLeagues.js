@@ -10,8 +10,9 @@
  *
  * Forma: { [ISO]: { leagues: [{ id, tier, name, sponsorName?, season, noteKey?,
  *   teams: [[nombre, ciudad, grupo?]] }], source } }
- * La 2.ª división se incluye solo con su nombre (`teams: []`) cuando la fuente
- * la identifica; su listado queda pendiente.
+ * La 2.ª división está en todos los países, solo con su nombre (`teams: []`);
+ * su listado queda pendiente. Si ninguna fuente da su nombre, se muestra
+ * "Segunda división" traducido (`nameKey`, ver leagueLabel).
  */
 
 import WOMEN_RAW from "../../women/data/womenLeagues.json" with { type: "json" };
@@ -19,7 +20,8 @@ import WOMEN_RAW from "../../women/data/womenLeagues.json" with { type: "json" }
 const wiki = (title) => `https://en.wikipedia.org/wiki/${title}`;
 
 const d1 = (iso, name, season, teams, extra = {}) => ({ id: `${iso.toLowerCase()}-d1`, tier: 1, name, season, teams, ...extra });
-const d2 = (iso, name) => ({ id: `${iso.toLowerCase()}-d2`, tier: 2, name, season: null, teams: [] });
+// Sin nombre en ninguna fuente: nombre genérico traducido (`nameKey`); ver leagueLabel().
+const d2 = (iso, name = null) => ({ id: `${iso.toLowerCase()}-d2`, tier: 2, name: name ?? "Second Division", ...(name ? {} : { nameKey: "pages.country.secondDivision" }), season: null, teams: [] });
 
 export const COUNTRY_LEAGUES = {
   DZ: {
@@ -65,6 +67,7 @@ export const COUNTRY_LEAGUES = {
         ["ASOS", "Porto-Novo", "D"], ["Avrankou Omnisport", "Avrankou", "D"], ["Ayema", "Sèmè-Kpodji", "D"],
         ["Djèffa FC", "Sèmè-Kpodji", "D"], ["JA Cotonou", "Cotonou", "D"], ["JS Pobè", "Pobè", "D"],
       ]),
+      d2("BJ", "Benin Second Division"),
     ],
   },
   BW: {
@@ -89,6 +92,7 @@ export const COUNTRY_LEAGUES = {
         ["RC Bobo", "Bobo-Dioulasso"], ["RC Kadiogo", "Kadiogo"], ["Royal FC", "Bobo-Dioulasso"],
         ["Salitas FC", "Ouagadougou"], ["Vitesse FC", "Bobo-Dioulasso"], ["US Forces Armées", "Ouagadougou"],
       ]),
+      d2("BF"),
     ],
   },
   BI: {
@@ -112,6 +116,7 @@ export const COUNTRY_LEAGUES = {
         ["Académico do Aeroporto", "Sal", "B"], ["Académica Porto Novo", "Santo Antão Sul", "B"], ["CS Mindelense", "São Vicente", "B"], ["Paulense DC", "Santo Antão Norte", "B"],
         ["FC Derby", "São Vicente", "C"], ["Sport Sal Rei", "Boa Vista", "C"], ["Sporting da Brava", "Brava", "C"], ["Sporting Clube da Praia", "Santiago Sul", "C"],
       ], { noteKey: "islandChampions" }),
+      d2("CV"),
     ],
   },
   CM: {
@@ -136,6 +141,7 @@ export const COUNTRY_LEAGUES = {
         ["SOS Pius Njawe", null], ["Les Anges de Fatima", "Bangui"], ["AS Gbangré", null],
         ["AS CNSS", null], ["RC3", null], ["ASOPT", null],
       ]),
+      d2("CF"),
     ],
   },
   TD: {
@@ -147,6 +153,7 @@ export const COUNTRY_LEAGUES = {
         ["Eland de Derby FC", "Pala"], ["Aiglons FC de Hadjer Lamis", "Massaguet"], ["FC Onape de Doba", "Doba"],
         ["Eléphant FC d'Am Timan", "Am Timan"], ["Foullah Edifice FC", "Moussoro"], ["Scorpion FC de Borkou", "Faya-Largeau"],
       ]),
+      d2("TD"),
     ],
   },
   KM: {
@@ -164,6 +171,7 @@ export const COUNTRY_LEAGUES = {
         ["FC Atlético de Mutsamudu", "Mutsamudu", "Nzwani"], ["Gombessa Sport", "Anjouan", "Nzwani"], ["JS Bazimini", "Anjouan", "Nzwani"],
         ["Komorozine de Domoni", "Domoni", "Nzwani"], ["Ngazi Sport", "Anjouan", "Nzwani"], ["Steal Nouvel FC", "Sima", "Nzwani"], ["Yakélé Sport", "Anjouan", "Nzwani"],
       ], { noteKey: "threeIslandLeagues" }),
+      d2("KM", "Comoros Second Division"),
     ],
   },
   CG: {
@@ -178,6 +186,7 @@ export const COUNTRY_LEAGUES = {
         ["Patronage Sainte-Anne", "Brazzaville"], ["Pigeon Vert", null], ["Saint Michel d'Ouenzé", "Brazzaville"],
         ["Tongo FC Jambon", "Brazzaville"], ["V. Club Mokanda", "Pointe-Noire"],
       ], { sponsorName: "Championnat National MTN" }),
+      d2("CG"),
     ],
   },
   CD: {
@@ -258,6 +267,7 @@ export const COUNTRY_LEAGUES = {
         ["Red Sea", "Asmara"], ["Denden", "Asmara"], ["Al Tahrir", "Asmara"], ["Adulis", "Asmara"],
         ["Asmara Brewery", "Asmara"], ["Anseba", "Keren"], ["Hintsa", "Asmara"],
       ], { noteKey: "historicalClubs" }),
+      d2("ER"),
     ],
   },
   SZ: {
@@ -333,6 +343,7 @@ export const COUNTRY_LEAGUES = {
         ["FC Séquence", "Dixinn"], ["Fello Star", "Labé"], ["Satellite FC", "Conakry"], ["Flamme Olympique FC", "Conakry"],
         ["Elephant de Coleah", "Conakry"], ["Loubha Télimélé FC", "Télimélé"],
       ], { sponsorName: "Power Malt Ligue 1 Pro" }),
+      d2("GN"),
     ],
   },
   GW: {
@@ -345,6 +356,7 @@ export const COUNTRY_LEAGUES = {
         ["SC Portos de Bissau", "Bissau"], ["Sport Bissau e Benfica", "Bissau"], ["Sporting Clube de Bafatá", "Bafatá"],
         ["Sporting Clube de Bissau", "Bissau"], ["União Desportiva Internacional", "Bissau"],
       ]),
+      d2("GW"),
     ],
   },
   KE: {
@@ -410,6 +422,7 @@ export const COUNTRY_LEAGUES = {
         ["Mama FCA", "Ilakaka", "Sur"], ["Disciples FC", "Antsirabe", "Sur"], ["Zanakala FC", "Fianarantsoa", "Sur"],
         ["JET Kintana", "Antananarivo", "Sur"], ["DATO FC", "Farafangana", "Sur"], ["3FB Toliara", "Toliara", "Sur"],
       ], { sponsorName: "Coca-Cola Pureplay Football League" }),
+      d2("MG"),
     ],
   },
   MW: {
@@ -434,6 +447,7 @@ export const COUNTRY_LEAGUES = {
         ["Stade Malien", "Bamako"], ["AS Onze Créateurs", "Bamako"], ["US Bougouba", "Bougouba"], ["USC Kita", "Kita"],
         ["USFAS Bamako", "Bamako"], ["Yeelen Olympique", "Bamako"],
       ], { sponsorName: "Ligue 1 Orange Mali" }),
+      d2("ML"),
     ],
   },
   MR: {
@@ -445,6 +459,7 @@ export const COUNTRY_LEAGUES = {
         ["ASC Toulde", "Kaédi"], ["Chemal FC", "Nouakchott"], ["FC Nouadhibou", "Nouadhibou"], ["FC N'Zidane", "Atar"],
         ["FC Tevragh-Zeina", "Nouakchott"], ["Inter Nouakchott", "Nouakchott"], ["Kaédi FC", "Kaédi"], ["Nouakchott Kings", "Nouakchott"],
       ], { noteKey: "sudanGuests" }),
+      d2("MR", "Mauritanian 2nd Division"),
     ],
   },
   MU: {
@@ -455,6 +470,7 @@ export const COUNTRY_LEAGUES = {
         ["Chebel Citizens", "Chebel"], ["Rivière du Rempart", "Rivière du Rempart"], ["Beau Bassin-Rose Hill", "Beau Bassin-Rose Hill"],
         ["Pamplemousses", "Pamplemousses"], ["PAS Mates", "Pointe-aux-Sables"], ["Petite Rivière Noire", "Petite Rivière Noire"], ["La Cure Waves", "Port-Louis"],
       ]),
+      d2("MU", "Mauritian National Division One"),
     ],
   },
   MA: {
@@ -540,6 +556,7 @@ export const COUNTRY_LEAGUES = {
         ["1º de Maio", "Santo António", "Príncipe"], ["Operário", "Santo António", "Príncipe"], ["Porto Real", "Porto Real", "Príncipe"],
         ["Sporting Príncipe", "Santo António", "Príncipe"], ["Sundy", "Sundi", "Príncipe"], ["UDAPB", "Picão e Belo Monte", "Príncipe"],
       ], { noteKey: "islandLeaguesFinal" }),
+      d2("ST"),
     ],
   },
   SN: {
@@ -628,6 +645,7 @@ export const COUNTRY_LEAGUES = {
         ["Al-Tagadum", "Port Sudan"], ["Al-Merrikh Khashm Al-Gerba", "Khashm el Girba"], ["Al-Amir Dongola", "Dongola"],
         ["Al-Shabab Al-Managel", "El Manaqil"], ["Al-Shurta", "Al Gadaref"],
       ]),
+      d2("SD", "League of Local Associations"),
     ],
   },
   TZ: {
@@ -651,6 +669,7 @@ export const COUNTRY_LEAGUES = {
         ["AC Semassi", "Sokodé", "B"], ["ASC Kara", "Kara", "B"], ["ASKO Kara", "Kara", "B"], ["Binah FC", "Pagouda", "B"],
         ["Ifodje Atakpamé", "Atakpamé", "B"], ["Kakadlé FC", "Niamtougou", "B"], ["Sara Sport FC", "Bafilo", "B"], ["Unisport FC", "Sokodé", "B"],
       ]),
+      d2("TG", "Championnat National de 2ème Division"),
     ],
   },
   TN: {
@@ -766,6 +785,9 @@ export const leaguesFor = (iso) => {
   }
   return leaguesCache.get(up);
 };
+
+/** Nombre de una liga para mostrar: el real o, si no se conoce, el genérico traducido. */
+export const leagueLabel = (league, t) => (league?.nameKey ? t(league.nameKey, league.name) : league?.name);
 
 /** ¿Es una liga femenina? */
 export const isWomenLeague = (league) => league?.gender === "women";

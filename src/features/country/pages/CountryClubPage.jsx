@@ -12,6 +12,7 @@ import { findClub, clubSlug, isWomenLeague } from "../data/countryLeagues";
 import { useCountrySquads, toPlayer } from "../hooks/useCountrySquads";
 import ClubCrest from "../components/ClubCrest";
 import ClubHeader from "../components/ClubHeader";
+import FavoriteStar from "../../favorites/components/FavoriteStar";
 import PlayerTile from "../components/PlayerTile";
 import { playerPhotoUrl, playerPhotoCredit } from "../../player/data/playerPhotos";
 import { playerPath } from "../../player/data/playerProfile";
@@ -188,22 +189,16 @@ const CountryClubPage = () => {
   const perf = useClubPerformance(iso, club);
   const [params, setParams] = useSearchParams();
   // Competiciones de la CAF: la pestaña solo aparece si el club las ha jugado.
-  const intl = club ? participationOf(clubKey(iso, club.name), { kind: "club" }) : [];
+  const intl = club ? participationOf(clubKey(iso, club.name), { kind: "club", gender: isWomenLeague(club.league) ? "women" : "men" }) : [];
   const tabs = intl.length ? TABS : TABS.filter((x) => x !== "continental");
   const tab = tabs.includes(params.get("tab")) ? params.get("tab") : TABS[0];
   const standings = useCountryStandings(club ? iso : null).data;
   const realPlayers = useLeaguePlayers(club ? iso : null).data;
 
-  const back = (
-    <div style={{ marginBottom: 12 }}>
-      <Link to={`/country/${slug}`} style={{ fontSize: 12, color: "var(--blue)" }}>← {country?.name ?? t("pages.countryClub.backToCountry", "Back to country")}</Link>
-    </div>
-  );
 
   if (!club) {
     return (
       <div className="wrap">
-        {back}
         <div className="dash-empty">{t("pages.countryClub.notFound", "Club not found.")}</div>
       </div>
     );
@@ -231,10 +226,10 @@ const CountryClubPage = () => {
         leaguePath={`/country/${slug}/league/${club.league.id}`}
         category={isWomenLeague(club.league) ? t("pages.club.gender.FEMININE", "Women") : t("pages.club.gender.MASCULINE", "Men")}
         shirt={identity.kits?.home?.shirt}
+        star={<FavoriteStar kind="club" refId={`/country/${slug}/club/${clubSlug(club.name)}`} to={`/country/${slug}/club/${clubSlug(club.name)}`} label={club.name} sub={club.league.name} iso={iso} />}
       />
 
       <div className="wrap">
-        {back}
         <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
           {tabs.map((id) => (
             <button

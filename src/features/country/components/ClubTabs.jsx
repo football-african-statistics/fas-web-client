@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
+import YouTubeGallery from "../../media/components/YouTubeGallery";
+import { clubVideos } from "../../media/data/youtubeVideos";
 import StatBox from "../../../components/atoms/StatBox";
 import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
 import ClubCrest from "./ClubCrest";
@@ -155,8 +157,15 @@ ClubLeagueTab.propTypes = { club: PropTypes.object.isRequired, iso: PropTypes.st
 export const ClubMediaTab = ({ goals, squad, iso, club, countrySlug, clubPath }) => {
   const { t } = useTranslation();
   const photos = squad.map((p) => ({ p, src: playerPhotoUrl(iso, club, p.name), credit: playerPhotoCredit(iso, club, p.name) })).filter((x) => x.src);
+  const official = clubVideos(iso, club);
   return (
     <div style={{ display: "grid", gap: 14 }}>
+      {official.length > 0 && (
+        <Card>
+          <CardHead title={`📺 ${t("media.officialChannel", "Official channel")}`} right={<Badge variant="green">{official.length}</Badge>} />
+          <CardBody><YouTubeGallery videos={official} /></CardBody>
+        </Card>
+      )}
       <Card>
         <CardHead title={`🎬 ${t("player.media.videos", "Videos")}`} right={<Badge variant="green">{goals.length}</Badge>} />
         <CardBody>

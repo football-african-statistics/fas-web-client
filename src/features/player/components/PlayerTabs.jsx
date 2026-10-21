@@ -7,6 +7,7 @@ import Badge from "../../../components/atoms/Badge";
 import ClubCrest from "../../country/components/ClubCrest";
 import { Silhouette } from "../../country/components/PlayerTile";
 import { PitchBase } from "../../country/components/ClubHeader";
+import { formationOf, pitchSlotOf, rngOf } from "../../country/data/clubMatches";
 import { findClub, clubSlug } from "../../country/data/countryLeagues";
 import { formatEuros } from "../../country/data/clubProfile";
 import { EXTRA_STATS } from "../data/playerProfile";
@@ -14,6 +15,8 @@ import { playerEvents } from "../data/playerSeason";
 import { playerHighlights, clipsDuration } from "../data/playerHighlights";
 import MatchesTable from "../../country/components/MatchesTable";
 import VideoLink from "../../../components/atoms/VideoLink";
+import HeatmapPitch from "./HeatmapPitch";
+import { matchHeatmapPoints } from "../data/playerHeatmap";
 
 const RES = { W: "fw", D: "fd", L: "fl" };
 const playedShape = PropTypes.arrayOf(PropTypes.object);
@@ -38,7 +41,7 @@ const ratingColor = (r) => (r >= 7.5 ? "var(--green)" : r >= 6.5 ? "var(--gold)"
  * resultado, rol y casa/fuera; en "Más filtros", minutos, aportación y nota.
  * Cada fila se despliega con su detalle en el partido y lleva el icono 🎬.
  */
-export const PlayerMatchesTab = ({ played, name, iso, clubPath }) => {
+export const PlayerMatchesTab = ({ played, name, club, pos, iso, clubPath }) => {
   const { t, i18n } = useTranslation();
   if (!played.length) return <div className="dash-empty">{t("player.noApps", "No appearances this season.")}</div>;
   const items = played.map((x) => ({ ...x, id: x.m.id, date: String(x.m.date), opponent: (x.home ? x.m.away : x.m.home).team }));
@@ -77,17 +80,38 @@ export const PlayerMatchesTab = ({ played, name, iso, clubPath }) => {
         },
         { key: "minRating", label: t("player.fm.minRating", "Rating"), options: [["", t("player.fm.anyRating", "Any rating")], ["6", "6.0+"], ["7", "7.0+"], ["8", "8.0+"]], test: (x, v) => x.extras.rating >= Number(v) },
       ]}
-      renderDetail={(x) => <MatchDetail x={x} name={name} clubPath={clubPath} />}
+      renderDetail={(x) => <MatchDetail x={x} name={name} club={club} pos={pos} clubPath={clubPath} />}
       videoTo={(x) => `${clubPath}/match/${x.m.id}`}
     />
   );
 };
-PlayerMatchesTab.propTypes = { played: playedShape.isRequired, name: PropTypes.string.isRequired, iso: PropTypes.string.isRequired, clubPath: PropTypes.string.isRequired };
+PlayerMatchesTab.propTypes = { played: playedShape.isRequired, name: PropTypes.string.isRequired, club: PropTypes.string.isRequired, pos: PropTypes.string, iso: PropTypes.string.isRequired, clubPath: PropTypes.string.isRequired };
 
 const DETAIL_STATS = ["shots", "onTarget", "keyPasses", "dribbles", "duelsWon", "tackles", "interceptions", "passes"];
 
-/** Detalle del jugador en un partido (panel del acordeón): rol, minutos, nota, incidencias y estadísticas. */
-const MatchDetail = ({ x, name, clubPath }) => {
+/**
+ * Mapa de calor del jugador en un partido (generado: playerHeatmap.js), con el
+ * sistema que usó su club ese día y el mismo puesto que en la cabecera.
+ */
+const MatchHeatmap = ({ x, name, club, pos }) => {
+  const { t } = useTranslation();
+  const lineup = x.m.lineups?.[x.home ? "h" : "a"]?.formation;
+  const formation = /^d(-d)+$/.test(lineup ?? "") ? lineup : formationOf(club);
+  const slot = pitchSlotOf(formation, pos, Math.floor(rngOf(`slot:${club}|${name}`)() * 1000));
+  const points = matchHeatmapPoints({ formation, slot, pos, seed: `${club}|${name}|${x.m.id}`, minutes: x.minutes, shots: x.extras.shots });
+  const label = t("player.hero.heatmap", "Heat map");
+  return (
+    <div className="ps-heat">
+      <div className="ss-lbl" style={{ marginBottom: 6 }}>{label} · <span className="mn">{x.minutes}′</span></div>
+      <HeatmapPitch points={points} width="100%" label={label} />
+      <div className="ps-heat-dir" aria-hidden="true">{t("player.heatDir", "Attack")} →</div>
+    </div>
+  );
+};
+MatchHeatmap.propTypes = { x: PropTypes.object.isRequired, name: PropTypes.string.isRequired, club: PropTypes.string.isRequired, pos: PropTypes.string };
+
+/** Detalle del jugador en un partido (panel del acordeón): rol, minutos, nota, estadísticas, incidencias y mapa de calor. */
+const MatchDetail = ({ x, name, club, pos, clubPath }) => {
   const { t } = useTranslation();
   const events = playerEvents(name, [x]);
   const pct = x.extras.passes ? Math.round((x.extras.passesOk / x.extras.passes) * 100) : null;
@@ -117,20 +141,21 @@ const MatchDetail = ({ x, name, clubPath }) => {
           ))}
         </div>
       )}
+      <MatchHeatmap x={x} name={name} club={club} pos={pos} />
       <div style={{ marginTop: 10, textAlign: "right" }}>
         <Link to={`${clubPath}/match/${x.m.id}`} style={{ fontSize: 12, color: "var(--blue)" }}>{t("player.seasonRow.matchPage", "Match page")} →</Link>
       </div>
     </div>
   );
 };
-MatchDetail.propTypes = { x: PropTypes.object.isRequired, name: PropTypes.string.isRequired, clubPath: PropTypes.string.isRequired };
+MatchDetail.propTypes = { x: PropTypes.object.isRequired, name: PropTypes.string.isRequired, club: PropTypes.string.isRequired, pos: PropTypes.string, clubPath: PropTypes.string.isRequired };
 
 /**
  * Temporada: un partido por fila. Al pulsar la fila se despliega (acordeón, uno
  * abierto a la vez) el detalle del jugador en ese partido; el icono 🎬 de cada
  * fila abre el vídeo del partido en su ficha (`#video`).
  */
-export const PlayerSeasonTab = ({ played, name, iso, clubPath, season }) => {
+export const PlayerSeasonTab = ({ played, name, club, pos, iso, clubPath, season }) => {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(null);
   return (
@@ -152,7 +177,7 @@ export const PlayerSeasonTab = ({ played, name, iso, clubPath, season }) => {
                 </button>
                 <VideoLink to={`${clubPath}/match/${x.m.id}`} />
               </div>
-              {isOpen && <div id={panel}><MatchDetail x={x} name={name} clubPath={clubPath} /></div>}
+              {isOpen && <div id={panel}><MatchDetail x={x} name={name} club={club} pos={pos} clubPath={clubPath} /></div>}
             </div>
           );
         })}
@@ -161,7 +186,7 @@ export const PlayerSeasonTab = ({ played, name, iso, clubPath, season }) => {
     </Card>
   );
 };
-PlayerSeasonTab.propTypes = { played: playedShape.isRequired, name: PropTypes.string.isRequired, iso: PropTypes.string.isRequired, clubPath: PropTypes.string.isRequired, season: PropTypes.string };
+PlayerSeasonTab.propTypes = { played: playedShape.isRequired, name: PropTypes.string.isRequired, club: PropTypes.string.isRequired, pos: PropTypes.string, iso: PropTypes.string.isRequired, clubPath: PropTypes.string.isRequired, season: PropTypes.string };
 
 const EVENT_ICON = { goal: "⚽", penalty: "⚽", assist: "🅰️", yellow: "🟨", red: "🟥", subIn: "🔼", subOut: "🔽" };
 

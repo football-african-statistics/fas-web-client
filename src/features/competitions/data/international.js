@@ -5,19 +5,31 @@ import { nationalityName } from "../../../lib/nationality.js";
 
 /*
  * Competiciones internacionales africanas con datos reales de ESPN
- * (`pnpm data:international`): selecciones y clubes. Aquí se ordenan por
+ * (`pnpm data:international`): selecciones y clubes. La CAF Women's Champions
+ * League (`caf-wcl`) sale de Wikipedia (ESPN no la tiene). Aquí se ordenan por
  * edición (temporada), con sus grupos, rondas, eliminatorias y campeón, y cada
  * equipo se enlaza con su ficha en FAS (selección o club de una liga).
  */
 
 export const NATIONAL_CODES = ["afcon", "afcon-q", "wc-qualifiers", "chan", "wafcon"];
-export const CLUB_CODES = ["caf-cl", "caf-conf"];
+export const CLUB_CODES = ["caf-cl", "caf-conf", "caf-wcl"];
+/** Competiciones de clubes por categoría (2026-10-20): masculina y femenina. */
+export const CLUB_GROUPS = [
+  { id: "men", codes: ["caf-cl", "caf-conf"] },
+  { id: "women", codes: ["caf-wcl"] },
+];
+/** Competiciones de selecciones por tipo (2026-10-20): torneos finales, eliminatorias y femenino. */
+export const NATIONAL_GROUPS = [
+  { id: "finals", codes: ["afcon", "chan"] },
+  { id: "qualifiers", codes: ["afcon-q", "wc-qualifiers"] },
+  { id: "women", codes: ["wafcon"] },
+];
 export const INTL_CODES = [...NATIONAL_CODES, ...CLUB_CODES];
 
 /** Nombre corto para mosaicos y cabeceras. */
 export const SHORT_NAME = {
   afcon: "AFCON", "afcon-q": "AFCON Qualifiers", "wc-qualifiers": "World Cup Qualifiers", chan: "CHAN",
-  wafcon: "WAFCON", "caf-cl": "CAF Champions League", "caf-conf": "CAF Confederation Cup",
+  wafcon: "WAFCON", "caf-cl": "CAF Champions League", "caf-conf": "CAF Confederation Cup", "caf-wcl": "CAF Women's Champions League",
 };
 export const ORGANIZER = { "wc-qualifiers": "FIFA · CAF" };
 
@@ -129,8 +141,9 @@ const tiesOf = (matches) => {
   }).sort((x, y) => x.date.localeCompare(y.date));
 };
 
-/** Etiqueta de una edición: "2025" (selecciones) o "2025-26" (clubes). */
+/** Etiqueta de una edición: "2025" (selecciones y torneos de un año, `seasonLabel: "year"`) o "2025-26" (clubes). */
 const editionLabel = (comp, season) => {
+  if (comp.seasonLabel === "year") return String(season);
   if (comp.kind === "club") return `${season}-${String((season + 1) % 100).padStart(2, "0")}`;
   // Selecciones: el año del nombre de ESPN ("2027 Africa Cup of Nations Qualifying").
   return season === comp.seasonYear ? (String(comp.edition).match(/\b(19|20)\d\d\b/)?.[0] ?? String(season)) : String(season);

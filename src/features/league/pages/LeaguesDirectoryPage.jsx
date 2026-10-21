@@ -6,7 +6,7 @@ import PageHero from "../../../components/molecules/PageHero";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { AFRICA_COUNTRY_LIST } from "../../map/data/africaCountries";
-import { COUNTRY_LEAGUES } from "../../country/data/countryLeagues";
+import { COUNTRY_LEAGUES, leagueLabel } from "../../country/data/countryLeagues";
 import { useCompetitions } from "../../competitions/hooks/useCompetitions";
 import { useCountryFilter } from "../../country/hooks/useCountryFilter";
 import { standingsIndexOf } from "../../country/hooks/useCountryStandings";
@@ -106,7 +106,7 @@ const LeaguesDirectoryPage = () => {
                       {d1?.season && <span className="mn" style={{ marginLeft: 6, fontSize: "var(--fs-xs)" }}>{d1.season}</span>}
                     </td>
                     <td className="c mn">{d1?.teams.length || "—"}</td>
-                    <td>{d2?.name ?? <span className="dim">—</span>}</td>
+                    <td>{d2 ? leagueLabel(d2, t) : <span className="dim">—</span>}</td>
                     <td className="r">
                       {api
                         ? <Link to={`/league/${api.id}`}><Badge variant="green">{t("browse.viewStandings", "View standings")}</Badge></Link>

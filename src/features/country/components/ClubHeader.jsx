@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import NameTail from "../../../components/atoms/NameTail";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ClubCrest from "./ClubCrest";
@@ -56,7 +57,7 @@ Stat.propTypes = { label: PropTypes.string.isRequired, children: PropTypes.node 
  * (clubMatchesFrom: reales de ESPN o generados cuadrando con la
  * clasificación), así coincide con la clasificación y la lista de resultados.
  */
-const ClubHeader = ({ iso, club, matches, matchPath, leaguePath, shirt, category }) => {
+const ClubHeader = ({ iso, club, matches, matchPath, leaguePath, shirt, category, star }) => {
   const { t } = useTranslation();
   const s = clubSummary(club.name, matches);
   const { formation } = mainFormationOf(club.name, matches);
@@ -69,7 +70,7 @@ const ClubHeader = ({ iso, club, matches, matchPath, leaguePath, shirt, category
       <div className="ch-inner">
         <div className="ch-id">
           <ClubCrest iso={iso} name={club.name} size={76} />
-          <div className="ch-name">{club.name}</div>
+          <div className="ch-name"><NameTail name={club.name}>{star}</NameTail></div>
           <Link to={leaguePath} className="ch-league">{club.league.name}</Link>
           {category && <span className="badge bdim" style={{ marginTop: 2 }}>{category}</span>}
         </div>
@@ -111,6 +112,7 @@ ClubHeader.propTypes = {
   leaguePath: PropTypes.string.isRequired,
   shirt: PropTypes.string,
   category: PropTypes.string,
+  star: PropTypes.node,
 };
 
 export default ClubHeader;

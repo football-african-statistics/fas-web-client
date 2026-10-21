@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
-import { clubSlug } from "../data/countryLeagues";
+import { clubSlug, leagueLabel } from "../data/countryLeagues";
 import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
 import EntityLogo from "../../../components/atoms/EntityLogo";
 import { leagueLogoUrl } from "../data/leagueLogos";
@@ -43,9 +43,9 @@ export const LeagueDivisionCards = ({ leagues, countrySlug }) => {
             key={l.id}
             to={hasTeams ? `/country/${countrySlug}/league/${l.id}` : undefined}
             src={leagueLogoUrl(l.id)}
-            name={l.name}
+            name={leagueLabel(l, t)}
             caption={hasTeams ? (l.season ?? l.champion ?? null) : t("pages.country.pending")}
-            title={`${l.name} · ${info}`}
+            title={`${leagueLabel(l, t)} · ${info}`}
             dim={!hasTeams}
           />
         );
