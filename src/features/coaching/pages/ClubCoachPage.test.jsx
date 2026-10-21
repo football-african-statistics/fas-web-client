@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Routes, Route } from "react-router-dom";
-import { render, screen, within, userEvent } from "../../../test/test-utils";
+import { render, screen, within, userEvent, chName } from "../../../test/test-utils";
 import ClubCoachPage from "./ClubCoachPage";
 import CoachesDirectoryPage from "./CoachesDirectoryPage";
 import COACHES from "../data/clubCoaches.json";
@@ -37,7 +37,7 @@ describe("coach profiles", () => {
 describe("ClubCoachPage", () => {
   it("shows the coach's profile, current club and careers", async () => {
     let view = renderAt("/coaches/eg/al-ahly");
-    expect(screen.getByText("Hussein Ammouta", { selector: ".ch-name" })).toBeInTheDocument();
+    expect(screen.getByText(chName("Hussein Ammouta"))).toBeInTheDocument();
     const profile = screen.getByText("Profile").closest(".card");
     expect(profile).toHaveTextContent("Morocco");
     expect(profile).toHaveTextContent("Khemisset");

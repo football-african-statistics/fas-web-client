@@ -28,6 +28,22 @@ pnpm data:international
    - Escribe el campo `referee` en cada partido y `src/features/directories/data/cafAppointments.json`, que da las
      insignias FIFA / CAF de los árbitros.
    - La clasificación al Mundial la designa la FIFA, así que no cuenta para la insignia CAF.
+4. **`4-women-clubs.mjs`** — CAF Women's Champions League (`caf-wcl`), que ESPN no tiene. Se ejecuta después de
+   `1-fetch.mjs`, que reescribe el fichero.
+   - Fuente: el artículo de Wikipedia de cada edición desde 2021 ("2025 CAF Women's Champions League"), solo la fase
+     final (8 equipos, 16 partidos). Las clasificatorias zonales no se incluyen.
+   - Partidos: cajas `{{Football box}}` (fecha, equipos, marcador, penaltis, estadio). La ronda sale de la sección
+     en la que está la caja.
+   - Casos especiales:
+     - Se traen las secciones copiadas de otro artículo (`{{#lst:…}}`, como la final de 2024) y se ignora lo
+       comentado.
+     - Si no hay campo `score`, se cuentan los goles listados (como en la final de 2021).
+     - Un partido sin resultado en la fuente queda como `NR` (semifinal de 2021): no se inventa.
+   - Grupos: `{{#invoke:Sports table}}` cuando la edición lo trae (2024 y 2025); si no, la web los calcula con los
+     partidos.
+   - País: `{{fbaicon}}` / `{{flagicon}}` con el código FIFA ("DRC" = RD Congo). Cada club se enlaza con el de la liga
+     femenina de su país, sin tener en cuenta "Women", "Ladies"…
+   - Ediciones de un año (`seasonLabel: "year"`): "2025", no "2025-26".
    - Caché de resúmenes en `.cache/international-officials.json`.
 
 La web corrige al leer algunas cosas de ESPN (`src/features/competitions/data/international.js`):

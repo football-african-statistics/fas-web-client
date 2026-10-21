@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
@@ -282,9 +282,6 @@ const ApiClubView = ({ team }) => {
       </div>
 
       <div className="wrap">
-        <div style={{ marginBottom: 12 }}>
-          <Link to="/club" style={{ fontSize: 12, color: "var(--blue)" }}>← {t("pages.club.allClubs", "All clubs")}</Link>
-        </div>
         <div className="grid-2">
           <div>
             <ClubDetailsCard sections={detailSections} />

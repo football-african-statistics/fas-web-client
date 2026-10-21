@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "../../test/test-utils";
+import { render, screen, userEvent } from "../../test/test-utils";
 import Layout from "./Layout";
 
 describe("Layout", () => {
@@ -9,11 +9,30 @@ describe("Layout", () => {
     expect(main).toHaveTextContent("Page content");
   });
 
-  it("renders the new navigation (5 sections) and footer by default", () => {
+  it("renders the new navigation (4 sections and 4 direct buttons) and footer by default", () => {
     render(<Layout><p>body</p></Layout>, { route: "/news" });
-    expect(document.querySelectorAll(".nav-items > .nav-item")).toHaveLength(5);
-    expect(screen.getByText("News", { selector: ".subnav-label" })).toBeInTheDocument();
+    expect(document.querySelectorAll(".nav-items > .nav-item")).toHaveLength(8);
     expect(screen.getByText(/Football African Statistics/i)).toBeInTheDocument();
+  });
+
+  it("shows breadcrumbs instead of the section nav", () => {
+    render(<Layout><p>body</p></Layout>, { route: "/news" });
+    expect(document.querySelector(".subnav")).toBeNull();
+    const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(crumbs).toHaveTextContent(/Home.*News/);
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
+  });
+
+  it("has a back button that goes up one level when the page was opened directly", async () => {
+    const user = userEvent.setup();
+    render(<Layout><p>body</p></Layout>, { route: "/country/egypt/club/al-ahly" });
+    await user.click(screen.getByRole("button", { name: /Back/ }));
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent(/Egyptian Premier League$/);
+  });
+
+  it("shows no breadcrumbs on the home page", () => {
+    render(<Layout><p>body</p></Layout>, { route: "/" });
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
   });
 
   it("can switch back to the previous navigation (legacy)", () => {

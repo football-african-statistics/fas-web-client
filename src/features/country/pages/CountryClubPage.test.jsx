@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { Routes, Route } from "react-router-dom";
-import { render, screen, within, waitFor, userEvent } from "../../../test/test-utils";
+import { render, screen, within, waitFor, userEvent, chName } from "../../../test/test-utils";
 import CountryClubPage from "./CountryClubPage";
 import CountryPage from "./CountryPage";
 import CountryLeaguePage from "./CountryLeaguePage";
@@ -31,7 +31,7 @@ describe("CountryClubPage", () => {
   it("shows the club's real coach and squad grouped by position", async () => {
     const ahly = egypt["Al Ahly"];
     renderAt("/country/egypt/club/al-ahly");
-    expect(screen.getByText("Al Ahly", { selector: ".ch-name" })).toBeInTheDocument();
+    expect(screen.getByText(chName("Al Ahly"))).toBeInTheDocument();
     expect(screen.getAllByText("Egyptian Premier League").length).toBeGreaterThan(0);
 
     const user = userEvent.setup();
@@ -54,14 +54,13 @@ describe("CountryClubPage", () => {
     const data = JSON.parse(fs.readFileSync(path.resolve("src/features/country/data/squads/bj.json"), "utf8"));
     const [name] = COUNTRY_LEAGUES[iso].leagues[0].teams.find(([n]) => !data[n]?.squad?.length);
     renderAt(`/country/benin/club/${clubSlug(name)}?tab=squad`);
-    expect(screen.getByText(name, { selector: ".ch-name" })).toBeInTheDocument();
+    expect(screen.getByText(chName(name))).toBeInTheDocument();
     expect(await screen.findByText(/Squad list pending/)).toBeInTheDocument();
   });
 
-  it("links to the other clubs of the same league and back to the country", () => {
+  it("links to the other clubs of the same league", () => {
     renderAt("/country/egypt/club/al-ahly?tab=league");
     expect(screen.getByText("Zamalek", { selector: ".ct-name" }).closest("a")).toHaveAttribute("href", "/country/egypt/club/zamalek");
-    expect(screen.getByRole("link", { name: "← Egypt" })).toHaveAttribute("href", "/country/egypt");
   });
 
   it("says when the club does not exist", () => {

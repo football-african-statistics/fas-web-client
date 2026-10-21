@@ -13,6 +13,8 @@ import LeaguesDirectoryPage from "../features/league/pages/LeaguesDirectoryPage"
 import CoachesDirectoryPage from "../features/coaching/pages/CoachesDirectoryPage";
 import ClubCoachPage from "../features/coaching/pages/ClubCoachPage";
 import NationalTeamsPage from "../features/nationalTeams/pages/NationalTeamsPage";
+import NationalPlayersPage from "../features/nationalTeams/pages/NationalPlayersPage";
+import NationalCoachesPage from "../features/nationalTeams/pages/NationalCoachesPage";
 import NationalTeamPage from "../features/nationalTeams/pages/NationalTeamPage";
 import NationalPlayerPage from "../features/nationalTeams/pages/NationalPlayerPage";
 import LeaguePage from "../features/league/pages/LeaguePage";
@@ -147,6 +149,9 @@ const AppRoutes = () => (
       <Route path="/news" element={<NewsPage />} />
       <Route path="/news/:id" element={<NewsArticlePage />} />
       <Route path="/national-teams" element={<NationalTeamsPage />} />
+      <Route path="/favorites" element={<FavoritesPage />} />
+      <Route path="/international-players" element={<NationalPlayersPage />} />
+      <Route path="/national-coaches" element={<NationalCoachesPage />} />
       <Route path="/national-teams/:iso" element={<NationalTeamPage />} />
       <Route path="/national-teams/:iso/player/:slug" element={<NationalPlayerPage />} />
       <Route path="/national-squad" element={<Navigate to="/national-teams" replace />} />
@@ -190,7 +195,7 @@ const AppRoutes = () => (
       <Route path="account" element={<AccountPage />} />
       <Route path="messages" element={<MessagesPage />} />
       <Route path="offers" element={<OffersPage />} />
-      <Route path="favorites" element={<FavoritesPage />} />
+      <Route path="favorites" element={<Navigate to="/favorites" replace />} />
       <Route path="notifications" element={<NotificationsPage />} />
       <Route path="player" element={<RequireRole roles={ROLES.PLAYER}><PlayerDashboard /></RequireRole>} />
       <Route path="coach" element={<RequireRole roles={ROLES.COACH}><CoachDashboard /></RequireRole>} />

@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import NameTail from "../../../components/atoms/NameTail";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import NationalCrest from "./NationalCrest";
@@ -19,7 +20,7 @@ Stat.propTypes = { label: PropTypes.string.isRequired, children: PropTypes.node 
  * mejor y peor, participaciones en la Copa Africana y el Mundial y
  * convocados; y su palmarés continental a la derecha.
  */
-const NationalTeamHeader = ({ iso, country, gender, team, squadSize }) => {
+const NationalTeamHeader = ({ iso, country, gender, team, squadSize, star }) => {
   const { t } = useTranslation();
   const r = team.ranking;
   const afcon = competitionOf(team, AFCON_RE);
@@ -30,7 +31,7 @@ const NationalTeamHeader = ({ iso, country, gender, team, squadSize }) => {
       <div className="ch-inner">
         <div className="ch-id">
           <NationalCrest iso={iso} gender={gender} size={76} title={team.association ?? country.name} />
-          <div className="ch-name">{country.name}</div>
+          <div className="ch-name"><NameTail name={country.name}>{star}</NameTail></div>
           {team.nickname && <div style={{ fontSize: "var(--fs-sm)", color: "var(--text2)" }}>{team.nickname}</div>}
           <div role="tablist" style={{ display: "flex", gap: 4, marginTop: 4 }}>
             {GENDERS.map((g) => (
@@ -86,6 +87,7 @@ NationalTeamHeader.propTypes = {
   gender: PropTypes.oneOf(["men", "women"]).isRequired,
   team: PropTypes.object.isRequired,
   squadSize: PropTypes.number,
+  star: PropTypes.node,
 };
 
 export default NationalTeamHeader;

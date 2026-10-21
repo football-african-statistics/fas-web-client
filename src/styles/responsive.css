@@ -119,7 +119,9 @@
    hijos directos del flex de la nav). */
 .nav-collapse { display: contents; }
 
-@media (max-width: 1024px) {
+/* Cajón con hamburguesa: hasta 1279 px desde 2026-10-20 (antes 1024), para que
+   quepan los 8 botones de la barra en escritorio. */
+@media (max-width: 1279px) {
   .fas-nav { position: relative; }
   .fas-nav-toggle { display: inline-flex; }
 

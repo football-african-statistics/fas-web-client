@@ -22,6 +22,19 @@ export const displayName = (full) => {
   return [...first, ...last.map((w) => w.charAt(0) + w.slice(1).toLowerCase())].join(" ");
 };
 
+const wordsOf = (name) => refSlug(String(name)).split("-").filter(Boolean);
+const FIFA_NAMES = Object.values(FIFA_REFEREES).flatMap((c) => c.officials.map(([name]) => wordsOf(name)));
+
+/**
+ * ¿Está en la lista FIFA (de cualquier federación)? Cada palabra del nombre ha
+ * de coincidir con una del nombre FIFA, o ser su comienzo ("Bamlak" →
+ * "WEYESA Bamlaku Tessema"); hacen falta al menos dos palabras.
+ */
+export const isFifaReferee = (name) => {
+  const w = wordsOf(name);
+  return w.length >= 2 && FIFA_NAMES.some((f) => w.every((x) => f.some((y) => y === x || (x.length >= 4 && y.startsWith(x)))));
+};
+
 export const refereePath = (iso, name) => `/referees/fifa/${String(iso).toLowerCase()}/${refSlug(name)}`;
 
 /** Oficial de la lista FIFA por país y slug, o null. */

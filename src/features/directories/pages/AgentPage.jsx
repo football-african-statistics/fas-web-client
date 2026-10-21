@@ -36,8 +36,7 @@ const AgentPage = () => {
   const country = AFRICA_COUNTRIES[iso] ?? null;
   const agent = country ? findAgent(iso, id) : null;
   const squads = useCountrySquads(agent ? iso : null);
-  const back = <div style={{ marginBottom: 12 }}><Link to={`/agents${country ? `?country=${iso}` : ""}`} style={{ fontSize: 12, color: "var(--blue)" }}>← {t("directories.agents", "Agents")}</Link></div>;
-  if (!agent) return <div className="wrap">{back}<div className="dash-empty">{t("agent.notFound", "Agent not found.")}</div></div>;
+  if (!agent) return <div className="wrap"><div className="dash-empty">{t("agent.notFound", "Agent not found.")}</div></div>;
 
   const players = Object.entries(squads.data ?? {}).flatMap(([club, v]) => (v.squad ?? []).map((row) => ({ ...toPlayer(row), club })));
   const byAgent = players.length ? assignClients(iso, players) : {};
@@ -80,7 +79,6 @@ const AgentPage = () => {
         </>}
       />
       <div className="wrap">
-        {back}
         <TabBar active={tab} tabs={TABS.map((x) => ({ id: x, icon: TAB_ICON[x], label: t(`agent.tabs.${x}`) }))} />
 
         {tab === "overview" && (

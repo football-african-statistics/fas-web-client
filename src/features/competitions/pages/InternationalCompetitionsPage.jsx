@@ -5,22 +5,24 @@ import PageHero from "../../../components/molecules/PageHero";
 import { Card, CardHead } from "../../../components/atoms/Card";
 import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
 import { TeamLink } from "../components/IntlParts";
-import { intlCompetition, pickEdition, NATIONAL_CODES, CLUB_CODES } from "../data/international";
+import { intlCompetition, pickEdition, NATIONAL_GROUPS, CLUB_GROUPS } from "../data/international";
 
 /**
- * Competiciones internacionales en mosaico (`/international`; `?kind=club` o
- * `?kind=national` para ver solo las de clubes o de selecciones; la antigua
- * `/club-international` redirige aquí), con la edición en curso de cada una y
- * la tabla de campeones de las últimas ediciones.
+ * Competiciones internacionales en mosaico, en dos pestañas con su propio
+ * título: selecciones (`/international` o `?kind=national`) y clubes
+ * (`?kind=club`; la antigua `/club-international` redirige aquí). Las de
+ * selecciones, agrupadas por tipo (NATIONAL_GROUPS); las de clubes, masculinas
+ * y femeninas (CLUB_GROUPS). Cada una con la edición en curso y la tabla de campeones de las últimas ediciones.
+ * La pestaña "Todas" se quitó el 2026-10-20.
  */
 const InternationalCompetitionsPage = ({ kind: kindProp = null }) => {
   const { t } = useTranslation();
   const [params] = useSearchParams();
-  const kind = kindProp ?? (["club", "national"].includes(params.get("kind")) ? params.get("kind") : null);
-  const sections = [
-    ...(kind !== "club" ? [{ id: "national", title: t("intlComp.nationalTeams", "National teams"), codes: NATIONAL_CODES }] : []),
-    ...(kind !== "national" ? [{ id: "club", title: t("intlComp.clubs", "Clubs"), codes: CLUB_CODES }] : []),
-  ].map((s) => ({ ...s, comps: s.codes.map(intlCompetition).filter(Boolean) }));
+  const kind = kindProp ?? (params.get("kind") === "club" ? "club" : "national");
+  const sections = (kind === "national"
+    ? NATIONAL_GROUPS.map((g) => ({ id: g.id, title: t(`intlComp.type.${g.id}`), codes: g.codes }))
+    : CLUB_GROUPS.map((g) => ({ id: g.id, title: t(`intlComp.type.${g.id}`), codes: g.codes }))
+  ).map((s) => ({ ...s, comps: s.codes.map(intlCompetition).filter(Boolean) }));
   const champions = sections.flatMap((s) => s.comps).flatMap((c) => c.editions.filter((e) => e.champion).map((e) => ({ c, e })));
 
   return (
@@ -28,18 +30,18 @@ const InternationalCompetitionsPage = ({ kind: kindProp = null }) => {
       <PageHero
         style={{ background: "var(--bg2)" }}
         eyebrow="🌍 CAF · FIFA"
-        title={kind === "club" ? t("intlComp.clubTitle", "Club international competitions") : t("comp.intl.title", "International Competitions")}
-        subtitle={kind === "club" ? t("intlComp.clubSub", "CAF Champions League and Confederation Cup: groups, results and champions.") : t("intlComp.sub", "National teams and clubs: groups, results, knockout rounds and champions.")}
+        title={kind === "club" ? t("intlComp.clubTitle", "Club international competitions") : t("intlComp.nationalTitle", "National team international competitions")}
+        subtitle={kind === "club" ? t("intlComp.clubSub", "CAF Champions League and Confederation Cup: groups, results and champions.") : t("intlComp.nationalSub", "AFCON, qualifiers, CHAN and WAFCON: groups, results, knockout rounds and champions.")}
       />
       <div className="wrap" style={{ display: "grid", gap: 20 }}>
         <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {[[null, t("intlComp.allKinds", "All")], ["national", t("intlComp.nationalTeams", "National teams")], ["club", t("intlComp.clubs", "Clubs")]].map(([k, label]) => (
-            <Link key={k ?? "all"} role="tab" aria-selected={kind === k} to={k ? `/international?kind=${k}` : "/international"} className={`dash-btn ${kind === k ? "dash-btn-g" : "dash-btn-o"}`} style={{ textDecoration: "none" }}>{label}</Link>
+          {[["national", t("intlComp.nationalTeams", "National teams")], ["club", t("intlComp.clubs", "Clubs")]].map(([k, label]) => (
+            <Link key={k} role="tab" aria-selected={kind === k} to={`/international?kind=${k}`} className={`dash-btn ${kind === k ? "dash-btn-g" : "dash-btn-o"}`} style={{ textDecoration: "none" }}>{label}</Link>
           ))}
         </div>
         {sections.map((s) => (
           <section key={s.id}>
-            <div className="ch-lbl" style={{ marginBottom: 10 }}>{s.title}</div>
+            {s.title && <div className="ch-lbl" style={{ marginBottom: 10 }}>{s.title}</div>}
             <CrestGrid>
               {s.comps.map((c) => {
                 const e = pickEdition(c);
@@ -48,7 +50,7 @@ const InternationalCompetitionsPage = ({ kind: kindProp = null }) => {
                     key={c.code}
                     to={`/international/${c.code}`}
                     src={c.logo}
-                    name={c.gender === "women" ? `${c.short} · ${t("intlComp.women", "Women")}` : c.short}
+                    name={c.gender === "women" && !/women/i.test(c.short) ? `${c.short} · ${t("intlComp.women", "Women")}` : c.short}
                     caption={e?.label}
                     title={c.name}
                   />

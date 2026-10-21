@@ -4,6 +4,7 @@ import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import InfoList from "../../../components/molecules/InfoList";
 import PersonHeader from "../../../components/molecules/PersonHeader";
+import FavoriteStar from "../../favorites/components/FavoriteStar";
 import TabBar from "../../../components/molecules/TabBar";
 import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
 import { AFRICA_COUNTRIES } from "../../map/data/africaCountries";
@@ -39,8 +40,7 @@ const FifaRefereePage = () => {
   const iso = String(isoParam ?? "").toUpperCase();
   const country = AFRICA_COUNTRIES[iso] ?? null;
   const ref = country ? findFifaReferee(iso, slug) : null;
-  const back = <div style={{ marginBottom: 12 }}><Link to={`/referees${country ? `?country=${iso}` : ""}`} style={{ fontSize: 12, color: "var(--blue)" }}>← {t("referees.fifaList", "FIFA international officials by country")}</Link></div>;
-  if (!ref) return <div className="wrap">{back}<div className="dash-empty">{t("pages.referee.notFound", "Referee not found.")}</div></div>;
+  if (!ref) return <div className="wrap"><div className="dash-empty">{t("pages.referee.notFound", "Referee not found.")}</div></div>;
 
   const p = refereeProfile(iso, ref);
   const perf = refereePerformance(iso, ref);
@@ -62,6 +62,7 @@ const FifaRefereePage = () => {
       <PersonHeader
         photo={<Silhouette shirt={p.gender === "F" ? "#d4a017" : "#1b1b1b"} />}
         name={p.display}
+        star={<FavoriteStar kind="referee" refId={refereePath(iso, ref.name)} to={refereePath(iso, ref.name)} label={p.display} sub={country.name} iso={iso} />}
         lines={[<><Flag iso={iso} /> {country.name}</>, t("referee.subtitle", { year: p.since ?? "—", defaultValue: "FIFA international since {{year}}" })]}
         badges={<>
           <RefereeBodies iso={iso} name={ref.name} />
@@ -84,7 +85,6 @@ const FifaRefereePage = () => {
         </>}
       />
       <div className="wrap">
-        {back}
         <TabBar active={tab} tabs={TABS.map((id) => ({ id, icon: TAB_ICON[id], label: t(`referee.tabs.${id}`) }))} />
 
         {tab === "overview" && (

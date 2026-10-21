@@ -38,13 +38,8 @@ const CountryLeagueSectionPage = () => {
   const [team, setTeam] = useState("");
   const stats = useLeagueStats(iso, league);
 
-  const back = (
-    <div style={{ marginBottom: 12 }}>
-      <Link to={`/country/${slug}/league/${leagueId}${section === "fixtures" || section === "results" ? `?tab=${section}` : ""}`} style={{ fontSize: 12, color: "var(--blue)" }}>← {league?.name ?? t("pages.countryClub.backToCountry", "Back to country")}</Link>
-    </div>
-  );
   if (!league || !SECTIONS.includes(section)) {
-    return <div className="wrap">{back}<div className="dash-empty">{t("pages.country.leagueNotFound", "League not found.")}</div></div>;
+    return <div className="wrap"><div className="dash-empty">{t("pages.country.leagueNotFound", "League not found.")}</div></div>;
   }
 
   const ok = (d) => (d && d.league === league.id ? d : null);
@@ -75,7 +70,6 @@ const CountryLeagueSectionPage = () => {
         subtitle={season ? t("pages.country.seasonLabel", { season, defaultValue: "Season {{season}}" }) : undefined}
       />
       <div className="wrap">
-        {back}
         <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
           {SECTIONS.map((s) => (
             <Link

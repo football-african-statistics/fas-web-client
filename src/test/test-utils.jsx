@@ -54,3 +54,9 @@ export { default as userEvent } from "@testing-library/user-event";
 // this app almost always need the Redux store and router, and wrapping the
 // pure presentational ones (Button, Icon, ...) in providers is harmless.
 export { renderWithProviders as render };
+
+/**
+ * Matcher del nombre en la cabecera de una ficha (.ch-name): la estrella de
+ * Favoritos va pegada a la última palabra, así que el nombre queda en dos nodos.
+ */
+export const chName = (name) => (_, el) => !!el?.classList?.contains("ch-name") && (typeof name === "string" ? el.textContent.includes(name) : name.test(el.textContent));

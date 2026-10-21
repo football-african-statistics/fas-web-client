@@ -1,5 +1,6 @@
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
 import { academyLogoUrl } from "../data/academyLogos";
 import EntityLogo from "../../../components/atoms/EntityLogo";
 import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
@@ -32,20 +33,15 @@ const AcademyDetailPage = () => {
   const { id } = useParams();
   const { t } = useTranslation();
   const academy = findAcademy(id);
+  usePageCrumb(academy?.name);
   const countrySquads = useCountrySquads(academy && !academy.squad.length ? academy.iso : null).data;
   const [params, setParams] = useSearchParams();
   const tab = TABS.includes(params.get("tab")) ? params.get("tab") : TABS[0];
 
-  const back = (
-    <div style={{ marginBottom: 12 }}>
-      <Link to="/academies" style={{ fontSize: 12, color: "var(--blue)" }}>← {t("pages.academies.allAcademies", "All academies")}</Link>
-    </div>
-  );
 
   if (!academy) {
     return (
       <div className="wrap">
-        {back}
         <div className="dash-empty">{t("pages.academies.notFound", "Academy not found.")}</div>
       </div>
     );
@@ -124,7 +120,6 @@ const AcademyDetailPage = () => {
       </div>
 
       <div className="wrap">
-        {back}
         <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
           {TABS.map((id) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} className={`dash-btn ${tab === id ? "dash-btn-g" : "dash-btn-o"}`} onClick={() => setTab(id)}>

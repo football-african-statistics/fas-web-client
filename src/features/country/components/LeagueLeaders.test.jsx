@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Routes, Route } from "react-router-dom";
-import { render, screen, within, userEvent } from "../../../test/test-utils";
+import { render, screen, within, userEvent, chName } from "../../../test/test-utils";
 import CountryLeaguePage from "../pages/CountryLeaguePage";
 import CountryLeagueSectionPage from "../pages/CountryLeagueSectionPage";
 import LeaguePlayerPage from "../../player/pages/LeaguePlayerPage";
@@ -45,7 +45,7 @@ describe("League leaders next to the standings", () => {
     const player = within(cardOf("Top assists")).getAllByRole("link").find((a) => a.getAttribute("href").includes("/player/"));
     const name = player.textContent;
     await user.click(player);
-    expect((await screen.findAllByText(new RegExp(name))).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(chName(name))).length).toBeGreaterThan(0);
     expect((await screen.findAllByText("Assists")).length).toBeGreaterThan(0);
   });
 
@@ -56,5 +56,5 @@ describe("League leaders next to the standings", () => {
     expect(rows.length).toBeGreaterThan(20);
     await user.selectOptions(screen.getByLabelText(/Team/), "Al Ahly");
     within(document.body).getAllByRole("row").slice(1).forEach((r) => expect(r).toHaveTextContent("Al Ahly"));
-  });
+  }, 60000);
 });

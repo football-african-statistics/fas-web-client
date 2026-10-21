@@ -1,4 +1,4 @@
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { leagueLogoUrl } from "../data/leagueLogos";
 import EntityLogo from "../../../components/atoms/EntityLogo";
@@ -41,16 +41,10 @@ const CountryLeaguePage = () => {
   const tab = tabs.some(([id]) => id === params.get("tab")) ? params.get("tab") : tabs[0][0];
   const hasStandings = league ? standingsIndexOf(country.iso)?.league === league.id : false;
 
-  const back = (
-    <div style={{ marginBottom: 12 }}>
-      <Link to={`/country/${slug}`} style={{ fontSize: 12, color: "var(--blue)" }}>← {country?.name ?? t("pages.countryClub.backToCountry", "Back to country")}</Link>
-    </div>
-  );
 
   if (!league) {
     return (
       <div className="wrap">
-        {back}
         <div className="dash-empty">{t("pages.country.leagueNotFound", "League not found.")}</div>
       </div>
     );
@@ -75,7 +69,6 @@ const CountryLeaguePage = () => {
         badges={<Badge variant={league.tier === 1 ? "green" : "blue"}>{t("pages.country.tierLabel", { tier: league.tier, defaultValue: "Division {{tier}}" })}</Badge>}
       />
       <div className="wrap">
-        {back}
         <div className="league-layout">
           <div style={{ minWidth: 0 }}>
             <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>

@@ -41,3 +41,6 @@ if (typeof globalThis.matchMedia === "undefined") {
     dispatchEvent: vi.fn(),
   }));
 }
+
+// jsdom no implementa window.scrollTo (lo usa ScrollToTop al cambiar de página).
+if (typeof window !== "undefined") window.scrollTo = vi.fn();
