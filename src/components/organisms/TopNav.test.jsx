@@ -9,10 +9,16 @@ describe("TopNav", () => {
     expect(screen.getByRole("link", { name: "FAS" })).toHaveAttribute("href", "/");
   });
 
-  it("shows only the 5 sections in the main bar", () => {
+  it("shows the 4 sections and the direct buttons in the main bar", () => {
     render(<TopNav />);
     const top = [...document.querySelectorAll(".nav-items > .nav-item > .nav-link")].map((a) => a.textContent.trim());
-    expect(top).toEqual(["Competitions", "Teams", "Players", "Data", "News"]);
+    expect(top).toEqual(["Competitions", "Teams", "Players", "Data", "Transfers", "Market value", "News", "FAS TV"]);
+    // los botones directos no tienen desplegable
+    for (const [name, href] of [["Transfers", "/transfers"], ["Market value", "/market-value"], ["News", "/news"], ["FAS TV", "/fas-tv"]]) {
+      const link = screen.getByRole("link", { name });
+      expect(link).toHaveAttribute("href", href);
+      expect(link.parentElement.querySelector(".dropdown")).toBeNull();
+    }
     // Ayuda y legales salen de la barra principal (van al pie)
     expect(screen.queryByRole("link", { name: "FAQ" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Terms/ })).not.toBeInTheDocument();
@@ -23,9 +29,17 @@ describe("TopNav", () => {
     expect([...document.querySelectorAll(".dd-mega .dd-head")].map((h) => h.textContent)).toEqual(["National leagues", "National teams", "Clubs"]);
     expect(screen.getByRole("link", { name: /AFCON qualifiers/ })).toHaveAttribute("href", "/international/afcon-q");
     expect(screen.getAllByRole("link", { name: /CAF Champions League/ })).toHaveLength(1);
-    const hrefs = NAV_SECTIONS.flatMap((s) => s.groups.flatMap((g) => g.items.map((it) => it.to)));
+    const hrefs = NAV_SECTIONS.flatMap((s) => s.groups.flatMap((g) => g.items.filter((it) => it.to).map((it) => it.to)));
     expect(new Set(hrefs).size).toBe(hrefs.length);
-    expect(hrefs).toHaveLength(26);
+    expect(hrefs).toHaveLength(27);
+  });
+
+  it("lists international players and national coaches, and FIFA / non-FIFA referees under Referees", () => {
+    render(<TopNav />);
+    expect(screen.getByRole("link", { name: /International players/ })).toHaveAttribute("href", "/international-players");
+    expect(screen.getByRole("link", { name: /National team coaches/ })).toHaveAttribute("href", "/national-coaches");
+    expect(screen.getByRole("link", { name: /^\S+ FIFA referees$/ })).toHaveClass("dd-child");
+    expect(screen.getByRole("link", { name: /Non-FIFA referees/ })).toHaveAttribute("href", "/referees?type=national");
   });
 
   it("puts membership and log in on the right", () => {

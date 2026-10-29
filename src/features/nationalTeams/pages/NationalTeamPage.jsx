@@ -12,6 +12,7 @@ import PlayerTile from "../../country/components/PlayerTile";
 import { isAfricanLeagueClub } from "../../country/data/countryLeagues";
 import { playerPhotoByName } from "../../player/data/playerPhotos";
 import NationalTeamHeader from "../components/NationalTeamHeader";
+import FavoriteStar from "../../favorites/components/FavoriteStar";
 import { teamOf, nationalTeamPerformance } from "../data/teams";
 import ClubProfileStats from "../../country/components/ClubProfileStats";
 import { useNationalSquad, useNationalSquads } from "../hooks/useNationalSquad";
@@ -38,20 +39,15 @@ const NationalTeamPage = () => {
   const gender = params.get("gender") === "women" ? "women" : "men";
   const tab = TABS.includes(params.get("tab")) ? params.get("tab") : TABS[0];
   const country = AFRICA_COUNTRIES[iso] ?? null;
+  const countryLink = country ? <div style={{ marginBottom: 12 }}><Link to={`/country/${country.slug}`} style={{ fontSize: 12, color: "var(--blue)" }}>{country.name} →</Link></div> : null;
   const team = teamOf(iso, gender);
   const squad = useNationalSquad(team ? iso : null, gender);
   const allPlayers = useNationalSquads(team ? gender : null).data;
   const perf = useMemo(() => (team ? nationalTeamPerformance(iso, gender, allPlayers ?? [], isAfricanLeagueClub) : null), [team, iso, gender, allPlayers]);
 
-  const back = (
-    <div style={{ marginBottom: 12, display: "flex", gap: 16, flexWrap: "wrap" }}>
-      <Link to={`/national-teams${gender === "women" ? "?gender=women" : ""}`} style={{ fontSize: 12, color: "var(--blue)" }}>← {t("nationalTeams.all", "All national teams")}</Link>
-      {country && <Link to={`/country/${country.slug}`} style={{ fontSize: 12, color: "var(--blue)" }}>{country.name} →</Link>}
-    </div>
-  );
 
   if (!country) {
-    return <div className="wrap">{back}<div className="dash-empty">{t("nationalTeams.notFound", "National team not found.")}</div></div>;
+    return <div className="wrap">{countryLink}<div className="dash-empty">{t("nationalTeams.notFound", "National team not found.")}</div></div>;
   }
 
   if (!team) {
@@ -70,7 +66,7 @@ const NationalTeamPage = () => {
             ))}
           </div>
         </PageHero>
-        <div className="wrap">{back}<div className="dash-empty">{t("nationalTeams.pending", "No public source has this national team's information yet: pending.")}</div></div>
+        <div className="wrap">{countryLink}<div className="dash-empty">{t("nationalTeams.pending", "No public source has this national team's information yet: pending.")}</div></div>
       </div>
     );
   }
@@ -86,10 +82,13 @@ const NationalTeamPage = () => {
 
   return (
     <div>
-      <NationalTeamHeader iso={iso} country={country} gender={gender} team={team} squadSize={players.length} />
+      <NationalTeamHeader
+        iso={iso} country={country} gender={gender} team={team} squadSize={players.length}
+        star={<FavoriteStar kind="national" refId={`/national-teams/${iso}${gender === "women" ? "?gender=women" : ""}`} to={`/national-teams/${iso}${gender === "women" ? "?gender=women" : ""}`} label={country.name} sub={t(`nationalTeams.gender.${gender}`)} iso={iso} gender={gender} />}
+      />
 
       <div className="wrap">
-        {back}
+        {countryLink}
         <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
           {TABS.map((id) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} className={`dash-btn ${tab === id ? "dash-btn-g" : "dash-btn-o"}`} onClick={() => setTab(id)}>

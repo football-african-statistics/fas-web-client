@@ -10,6 +10,9 @@ import { identityOf } from "../data/clubProfile";
 import { useCountrySquads, toPlayer } from "../hooks/useCountrySquads";
 import { useClubMatches } from "../hooks/useClubMatches";
 import ClubCrest from "../components/ClubCrest";
+import { YouTubePlayer } from "../../media/components/YouTubeGallery";
+import { videoForMatch, VIDEO_CHANNELS } from "../../media/data/youtubeVideos";
+import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
 
 const STATS = ["possession", "shots", "onTarget", "headShots", "keyPasses", "crosses", "dribbles", "duelsWon", "lostPossessions", "corners", "fouls", "yellow", "red", "offsides", "saves", "passes", "passPct"];
 const STAT_LABELS = {
@@ -80,7 +83,8 @@ Lineup.propTypes = { team: PropTypes.string.isRequired, lineup: PropTypes.shape(
  * jugador). Aún no hay vídeos de partidos: se muestra el reproductor con el
  * aviso; cuando la API los tenga, basta con pasar `src`.
  */
-const MatchVideo = ({ m, src }) => {
+/** Vídeo del partido: el resumen real del canal oficial (videoForMatch) o, si no lo hay, el aviso. */
+const MatchVideo = ({ m, video }) => {
   const { t } = useTranslation();
   const { hash } = useLocation();
   const ref = useRef(null);
@@ -90,8 +94,13 @@ const MatchVideo = ({ m, src }) => {
       <Card style={{ marginTop: 14 }}>
         <CardHead title={`🎬 ${t("match.video", "Match video")}`} />
         <CardBody>
-          {src
-            ? <video src={src} controls style={{ width: "100%", maxHeight: 420, borderRadius: 8, background: "#000" }} />
+          {video
+            ? (
+              <div style={{ maxWidth: 860, margin: "0 auto" }}>
+                <YouTubePlayer video={video} />
+                <div style={{ marginTop: 8, fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{video.title} · {VIDEO_CHANNELS[video.channel]?.name}</div>
+              </div>
+            )
             : (
               <div style={{ position: "relative", aspectRatio: "16/9", maxHeight: 360, margin: "0 auto", borderRadius: 8, background: "linear-gradient(135deg,#0b2a17,#123d22)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, color: "#fff", textAlign: "center", padding: 16 }}>
                 <span style={{ width: 54, height: 54, borderRadius: "50%", background: "rgba(5,12,26,.75)", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>▶</span>
@@ -104,7 +113,7 @@ const MatchVideo = ({ m, src }) => {
     </div>
   );
 };
-MatchVideo.propTypes = { m: PropTypes.object.isRequired, src: PropTypes.string };
+MatchVideo.propTypes = { m: PropTypes.object.isRequired, video: PropTypes.object };
 
 /**
  * Resumen de un partido de un club (`/country/:slug/club/:club/match/:matchId`):
@@ -120,12 +129,11 @@ const CountryMatchPage = () => {
   const club = iso ? findClub(iso, clubParam) : null;
   const { matches, season, isLoading } = useClubMatches(iso, club);
   const squads = useCountrySquads(club ? iso : null).data;
-  const base = club ? `/country/${slug}/club/${clubSlug(club.name)}` : `/country/${slug}`;
-  const back = <div style={{ marginBottom: 12 }}><Link to={base} style={{ fontSize: 12, color: "var(--blue)" }}>← {club?.name ?? country?.name ?? t("pages.countryClub.backToCountry", "Back to country")}</Link></div>;
 
   const raw = matches.find((m) => m.id === matchId);
-  if (!club || (!isLoading && !raw)) return <div className="wrap">{back}<div className="dash-empty">{t("match.notFound", "Match not found.")}</div></div>;
-  if (!raw) return <div className="wrap">{back}<div className="dash-empty">Loading…</div></div>;
+  usePageCrumb(raw ? `${raw.home.team} – ${raw.away.team}` : null);
+  if (!club || (!isLoading && !raw)) return <div className="wrap"><div className="dash-empty">{t("match.notFound", "Match not found.")}</div></div>;
+  if (!raw) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
 
   const squadOf = (side) => (squads?.[side.club ?? side.team]?.squad ?? []).map(toPlayer);
   const m = completeMatch(raw, { h: squadOf(raw.home), a: squadOf(raw.away) });
@@ -163,7 +171,6 @@ const CountryMatchPage = () => {
       </div>
 
       <div className="wrap">
-        {back}
         <div className="grid-2">
           <div>
             <Card style={{ marginBottom: 14 }}>
@@ -203,7 +210,7 @@ const CountryMatchPage = () => {
             </CardBody>
           </Card>
         </div>
-        <MatchVideo m={m} src={m.video ?? undefined} />
+        <MatchVideo m={m} video={videoForMatch(m)} />
       </div>
     </div>
   );

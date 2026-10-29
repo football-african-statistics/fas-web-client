@@ -81,7 +81,7 @@ const MatchesTable = ({ title, items, columns, selects = [], moreSelects = [], r
         </div>
         {more && <div className="fm-more">{moreSelects.map(select)}</div>}
       </div>
-      <div style={{ overflowX: "auto" }}>
+      <div className="fm-scroll">
         <table className="fm-table">
           <thead>
             <tr>
@@ -116,7 +116,7 @@ const MatchesTable = ({ title, items, columns, selects = [], moreSelects = [], r
                   <td className="c" onClick={(e) => e.stopPropagation()}><VideoLink to={videoTo(x)} /></td>
                   <td className="c"><span className="ps-chev" aria-hidden="true">▾</span></td>
                 </tr>,
-                isOpen && <tr key={`${x.id}-detail`} id={panel} className="fm-detail"><td colSpan={nCols}>{renderDetail(x)}</td></tr>,
+                isOpen && <tr key={`${x.id}-detail`} id={panel} className="fm-detail"><td colSpan={nCols}><div className="fm-detail-in">{renderDetail(x)}</div></td></tr>,
               ];
             })}
             {shown.length === 0 && <tr><td colSpan={nCols}><div className="dash-empty">{t("player.fm.noMatch", "No matches with these filters.")}</div></td></tr>}

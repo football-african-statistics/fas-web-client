@@ -11,7 +11,7 @@ import PageHero from "../../../components/molecules/PageHero";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import PlanGate from "../../messaging/components/PlanGate";
 import ContactButton from "../../messaging/components/ContactButton";
-import FollowButton from "../../favorites/components/FollowButton";
+import FavoriteStar from "../../favorites/components/FavoriteStar";
 import { selectAgents, selectCountries } from "../../../app/slices/dataSlice";
 
 const emailFor = (a) => (a.contact && a.contact.includes("@") ? a.contact : `${(a.name || "agent").toLowerCase().replace(/[^a-z]+/g, ".")}@agent.fas`);
@@ -81,7 +81,7 @@ const AgentsDirectoryPage = () => {
                   <td style={{ fontSize: "var(--fs-sm)", color: "var(--text2)" }}>{a.players || "—"}</td>
                   <td className="r">
                     <span style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end" }}>
-                      <FollowButton kind="agent" refId={a.id} label={a.name} />
+                      <FavoriteStar kind="agent" refId={a.id} label={a.name} size={18} />
                       <ContactButton toEmail={emailFor(a)} toName={a.name} subject={`Agent enquiry: ${a.name}`} variant="o" />
                     </span>
                   </td>

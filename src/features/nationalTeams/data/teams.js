@@ -17,6 +17,16 @@ export const GENDERS = ["men", "women"];
 
 export const teamOf = (iso, gender = "men") => (iso ? NATIONAL_TEAMS[iso]?.[gender] ?? null : null);
 
+/**
+ * Seleccionador tal como lo da la fuente (Wikipedia, nationalTeams.json):
+ * { name, interim } o null si el puesto está vacante o no se conoce.
+ */
+export const coachOfTeam = (team) => {
+  const raw = String(team?.coach ?? "").trim();
+  if (!raw || /^(vacant|n\/a|-)$/i.test(raw)) return null;
+  return { name: raw.replace(/\s*\(interim\)\s*/i, "").trim(), interim: /\(interim\)/i.test(raw) };
+};
+
 /** Competición del palmarés por nombre (p. ej. Copa Africana o Mundial). */
 export const competitionOf = (team, re) => team?.competitions.find((c) => re.test(c.name)) ?? null;
 export const AFCON_RE = /Africa Cup of Nations/i;

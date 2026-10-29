@@ -17,6 +17,9 @@ const STATUS_VARIANT = {
   FAILED: "red",
 };
 
+const AV_VARIANT = { PENDING: "gold", CLEAN: "green", INFECTED: "red", ERROR: "gold" };
+const AV_LABEL = { PENDING: "⏳ Scanning", CLEAN: "✓ Clean", INFECTED: "⚠ Threat", ERROR: "AV error" };
+
 const formatDate = (iso) => {
   if (!iso) return "—";
   return new Date(iso).toLocaleDateString("en-GB", {
@@ -153,6 +156,7 @@ const DocumentList = ({ onSelect, selectedId }) => {
                 <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>Filename</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Type</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Status</th>
+                <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Antivirus</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Quality</th>
                 <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>Date</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Actions</th>
@@ -178,6 +182,11 @@ const DocumentList = ({ onSelect, selectedId }) => {
                     </td>
                     <td className="py-2 text-center">
                       <Badge variant={STATUS_VARIANT[doc.status] || "dim"}>{doc.status}</Badge>
+                    </td>
+                    <td className="py-2 text-center">
+                      {doc.avStatus
+                        ? <Badge variant={AV_VARIANT[doc.avStatus] || "gray"}>{AV_LABEL[doc.avStatus] || doc.avStatus}</Badge>
+                        : <span className="text-xs" style={{ color: "var(--text3)" }}>—</span>}
                     </td>
                     <td className="py-2 text-center">
                       {doc.status === "POOR_QUALITY" ? (

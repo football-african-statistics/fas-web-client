@@ -8,6 +8,7 @@ import { homeForRole } from "../../features/auth/config/roles";
 import LanguageSwitcher from "../atoms/LanguageSwitcher";
 import ThemeSwitcher from "../atoms/ThemeSwitcher";
 import NotificationBell from "../../features/realtime/components/NotificationBell";
+import FavoritesLink from "../../features/favorites/components/FavoritesLink";
 import { NAV_SECTIONS, sectionOf } from "./navSections";
 
 /** Chevron used in nav links with dropdowns. */
@@ -29,8 +30,8 @@ const MenuIcon = ({ open }) => (
 );
 MenuIcon.propTypes = { open: PropTypes.bool };
 
-const DropItem = ({ to, icon, title, sub }) => (
-  <Link to={to} className="dd-item">
+const DropItem = ({ to, icon, title, sub, child = false }) => (
+  <Link to={to} className={`dd-item${child ? " dd-child" : ""}`}>
     <span className="dd-icon">{icon}</span>
     {sub ? (
       <div>
@@ -42,17 +43,20 @@ const DropItem = ({ to, icon, title, sub }) => (
     )}
   </Link>
 );
-DropItem.propTypes = { to: PropTypes.string.isRequired, icon: PropTypes.string, title: PropTypes.string.isRequired, sub: PropTypes.string };
+DropItem.propTypes = { to: PropTypes.string.isRequired, icon: PropTypes.string, title: PropTypes.string.isRequired, sub: PropTypes.string, child: PropTypes.bool };
 
 /**
  * Barra principal en 5 secciones (navSections.js): Competiciones (desplegable
  * grande en 3 columnas: ligas nacionales, selecciones y clubes), Equipos,
- * Jugadores, Datos y Noticias. A la derecha, el buscador, notificaciones,
- * tema, idioma, Membresía (botón) y Entrar / Mi panel. Soporte, FAQ y
+ * Jugadores y Datos; y botones directos (sin desplegable): Traspasos, Valor de
+ * mercado, Noticias y FAS TV. A la derecha, el buscador, notificaciones,
+ * tema, idioma, Membresía (botón) y Entrar / Mi panel. Entre 1280 y 1536 px
+ * el buscador se reduce a un botón 🔍 que abre el campo debajo, para que
+ * quepan todos los botones de la barra. Soporte, FAQ y
  * Términos van en el pie.
  *
  * Escritorio: desplegables al pasar el ratón (CSS del design system).
- * Tablet/móvil (<= 1024px): el botón hamburguesa abre un cajón; en él, cada
+ * Tablet/móvil (<= 1279px): el botón hamburguesa abre un cajón; en él, cada
  * sección es un acordeón (tocarla despliega sus opciones en vez de navegar).
  * La navegación anterior está en legacy-nav/ (ver config/navigation.js).
  */
@@ -64,16 +68,18 @@ const TopNav = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openSection, setOpenSection] = useState(null);
   const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   const current = sectionOf(pathname);
 
   const submitSearch = (e) => {
     e.preventDefault();
     navigate(query.trim() ? `/search?q=${encodeURIComponent(query.trim())}` : "/search");
     setMenuOpen(false);
+    setSearchOpen(false);
   };
 
   const isMobile = () =>
-    typeof window !== "undefined" && window.matchMedia("(max-width: 1024px)").matches;
+    typeof window !== "undefined" && window.matchMedia("(max-width: 1279px)").matches;
 
   // En móvil, una sección con desplegable abre su acordeón en vez de navegar.
   const handleSection = (key) => (e) => {
@@ -111,6 +117,13 @@ const TopNav = () => {
         <div className="nav-items">
           {NAV_SECTIONS.map((s) => {
             const mega = s.groups.length > 1;
+            if (!s.groups.length) {
+              return (
+                <div key={s.id} className="nav-item">
+                  <Link to={s.to} className={`nav-link ${current === s.id ? "active" : ""}`}>{t(s.labelKey)}</Link>
+                </div>
+              );
+            }
             return (
               <div key={s.id} className={`nav-item${openSection === s.id ? " open" : ""}`}>
                 <Link to={s.to} className={`nav-link ${current === s.id ? "active" : ""}`} onClick={handleSection(s.id)}>
@@ -121,7 +134,9 @@ const TopNav = () => {
                     {s.groups.map((g, gi) => (
                       <div key={g.titleKey ?? gi} className={mega ? "dd-col" : undefined}>
                         {g.titleKey && <div className="dd-head">{t(g.titleKey)}</div>}
-                        {g.items.map((it) => <DropItem key={it.to} to={it.to} icon={it.icon} title={t(it.labelKey)} sub={it.subKey ? t(it.subKey) : undefined} />)}
+                        {g.items.map((it) => (it.headKey
+                          ? <div key={it.headKey} className="dd-subhead">{t(it.headKey)}</div>
+                          : <DropItem key={it.to} to={it.to} icon={it.icon} title={t(it.labelKey)} sub={it.subKey ? t(it.subKey) : undefined} child={it.child} />))}
                       </div>
                     ))}
                   </div>
@@ -138,16 +153,34 @@ const TopNav = () => {
         </div>
 
         <div className="nav-actions">
-          <form onSubmit={submitSearch} role="search" style={{ display: "flex", alignItems: "center" }}>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("nav2.searchPlaceholder", "Search players, clubs, competitions…")}
-              aria-label={t("topnav.search", "Search")}
-              className="nav-search"
-            />
-          </form>
+          <div className="nav-search-box">
+            <form onSubmit={submitSearch} role="search" className="nav-search-form">
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("nav2.searchPlaceholder", "Search players, clubs, competitions…")}
+                aria-label={t("topnav.search", "Search")}
+                className="nav-search"
+              />
+            </form>
+            <button type="button" className="nav-search-btn" aria-label={t("topnav.openSearch", "Open search")} aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>🔍</button>
+            {searchOpen && (
+              <form onSubmit={submitSearch} role="search" className="nav-search-pop">
+                <input
+                  type="search"
+                  autoFocus
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false); }}
+                  placeholder={t("nav2.searchPlaceholder", "Search players, clubs, competitions…")}
+                  aria-label={t("topnav.search", "Search")}
+                  className="nav-search"
+                />
+              </form>
+            )}
+          </div>
+          <FavoritesLink />
           <NotificationBell />
           <ThemeSwitcher />
           <LanguageSwitcher />

@@ -13,7 +13,9 @@ describe("sectionOf", () => {
     expect(sectionOf("/national-teams/MA/player/achraf-hakimi")).toBe("players");
     expect(sectionOf("/national-teams/MA")).toBe("teams");
     expect(sectionOf("/referees/fifa/cd/x")).toBe("players");
-    expect(sectionOf("/transfers")).toBe("data");
+    expect(sectionOf("/transfers")).toBe("transfers");
+    expect(sectionOf("/market-value")).toBe("marketValue");
+    expect(sectionOf("/fas-tv")).toBe("fastv");
     expect(sectionOf("/news/abc")).toBe("news");
     expect(sectionOf("/")).toBeNull();
     expect(sectionOf("/support")).toBeNull();
@@ -22,10 +24,15 @@ describe("sectionOf", () => {
 
 describe("SubNav", () => {
   it("shows the options of the current section with the active one marked", () => {
-    render(<SubNav />, { route: "/market-value" });
+    render(<SubNav />, { route: "/stats" });
     expect(screen.getByText("Data", { selector: ".subnav-label" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Transfers" })).toHaveAttribute("href", "/transfers");
-    expect(screen.getByRole("link", { name: "Market value" })).toHaveClass("active");
+    expect(screen.getByRole("link", { name: "Matches" })).toHaveAttribute("href", "/matches");
+    expect(screen.getByRole("link", { name: "Statistics" })).toHaveClass("active");
+  });
+
+  it("shows nothing for a direct button with no options", () => {
+    render(<SubNav />, { route: "/market-value" });
+    expect(document.querySelector(".subnav")).toBeNull();
   });
 
   it("tells the men's and women's national teams apart", () => {

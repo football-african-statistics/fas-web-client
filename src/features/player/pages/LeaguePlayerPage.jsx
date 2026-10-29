@@ -2,6 +2,8 @@ import PropTypes from "prop-types";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import PlayerHeader from "../components/PlayerHeader";
+import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
+import FavoriteStar from "../../favorites/components/FavoriteStar";
 import { identityOf, clubContact } from "../../country/data/clubProfile";
 import { agentOfPlayer, agentPath } from "../../directories/data/mockAgents";
 import { playerPhotoUrl, playerPhotoCredit } from "../data/playerPhotos";
@@ -72,11 +74,11 @@ const LeaguePlayerPage = () => {
   const tabParam = params.get("tab") === "events" ? "highlights" : params.get("tab");
   const tab = TABS.includes(tabParam) ? tabParam : TABS[0];
   const clubPath = club ? `/country/${slug}/club/${clubSlug(club.name)}` : `/country/${slug}`;
-  const back = <div style={{ marginBottom: 12 }}><Link to={clubPath} style={{ fontSize: 12, color: "var(--blue)" }}>← {club?.name ?? country?.name ?? t("pages.countryClub.backToCountry", "Back to country")}</Link></div>;
 
   const row = club ? (squads.data?.[club.name]?.squad ?? []).map(toPlayer).find((p) => playerSlug(p.name) === playerParam) : null;
-  if (!club || (!squads.isLoading && !row)) return <div className="wrap">{back}<div className="dash-empty">{t("player.notFound", "Player not found.")}</div></div>;
-  if (!row) return <div className="wrap">{back}<div className="dash-empty">Loading…</div></div>;
+  usePageCrumb(row?.name);
+  if (!club || (!squads.isLoading && !row)) return <div className="wrap"><div className="dash-empty">{t("player.notFound", "Player not found.")}</div></div>;
+  if (!row) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
 
   const p = playerProfile({ iso, club: club.name, player: row, real: real?.[clubSlug(club.name)]?.[playerSlug(row.name)], country: country.name });
   const st = seasonStats(row.name, club.name, matches, squads.data);
@@ -100,9 +102,9 @@ const LeaguePlayerPage = () => {
         credit={credit}
         shirt={shirt}
         posLabel={t(`player.pos.${p.pos}`, POS_LABEL[p.pos] ?? p.pos ?? "—")}
+        star={<FavoriteStar kind="player" refId={`${clubPath}/player/${playerSlug(row.name)}`} to={`${clubPath}/player/${playerSlug(row.name)}`} label={p.name} sub={club.name} club={club.name} iso={iso} />}
       />
       <div className="wrap">
-        {back}
         <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
           {TABS.map((id) => (
             <button
@@ -154,8 +156,8 @@ const LeaguePlayerPage = () => {
             </div>
           </>
         )}
-        {tab === "season" && <PlayerSeasonTab played={st.played} name={row.name} iso={iso} clubPath={clubPath} season={season ?? undefined} />}
-        {tab === "matches" && <PlayerMatchesTab played={st.played} name={row.name} iso={iso} clubPath={clubPath} />}
+        {tab === "season" && <PlayerSeasonTab played={st.played} name={row.name} club={club.name} pos={p.pos} iso={iso} clubPath={clubPath} season={season ?? undefined} />}
+        {tab === "matches" && <PlayerMatchesTab played={st.played} name={row.name} club={club.name} pos={p.pos} iso={iso} clubPath={clubPath} />}
         {tab === "highlights" && <PlayerHighlightsTab name={row.name} club={club.name} pos={row.pos} played={st.played} perf={perf} clubPath={clubPath} />}
         {tab === "stats" && <PlayerStatsTab st={st} />}
         {tab === "career" && (

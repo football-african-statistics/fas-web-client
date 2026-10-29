@@ -42,12 +42,11 @@ const AbroadPage = () => {
         <div style={{ fontSize: 64, marginBottom: 16 }}>🧊</div>
         <div style={{ fontFamily: "var(--head)", fontSize: 28, fontWeight: 900, marginBottom: 8 }}>{t("p5.ab.antarcticaTitle")}</div>
         <div style={{ fontSize: 13, color: "var(--text2)", maxWidth: 400, margin: "0 auto" }}>{t("p5.ab.antarcticaBody")}</div>
-        <div style={{ marginTop: 20 }}><Link to="/abroad" style={{ color: "var(--blue)" }}>← {t("abroadHub.all", "All destinations")}</Link></div>
       </div>
     );
   }
   if (regionParam && !region) {
-    return <div className="wrap"><Link to="/abroad" style={{ color: "var(--blue)", fontSize: 12 }}>← {t("abroadHub.all", "All destinations")}</Link><div className="dash-empty" style={{ marginTop: 12 }}>{t("p5.ab.notFound")}</div></div>;
+    return <div className="wrap"><div className="dash-empty" style={{ marginTop: 12 }}>{t("p5.ab.notFound")}</div></div>;
   }
 
   const set = (k, v) => {

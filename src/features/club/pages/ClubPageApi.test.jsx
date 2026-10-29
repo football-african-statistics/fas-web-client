@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, userEvent, waitFor } from "../../../test/test-utils";
+import { render, screen, waitFor } from "../../../test/test-utils";
 import { mockGraphqlByOperation, list } from "../../../test/graphqlMock";
 
 vi.mock("../../../lib/graphqlClient", async (orig) => ({
@@ -87,9 +87,4 @@ describe("ClubPage (API)", () => {
     expect(card).not.toHaveTextContent("Sample data until the API provides it.");
   });
 
-  it("links back to the directory", async () => {
-    render(<ClubPage />, { route: "/club?team=eny" });
-    await userEvent.click(await screen.findByRole("link", { name: /All clubs/ }));
-    expect(await screen.findByText("Kano Lions FC")).toBeInTheDocument();
-  });
 });

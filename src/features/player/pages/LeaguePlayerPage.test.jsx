@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Routes, Route } from "react-router-dom";
-import { render, screen, within, waitFor, userEvent } from "../../../test/test-utils";
+import { render, screen, within, waitFor, userEvent, chName } from "../../../test/test-utils";
 import LeaguePlayerPage from "./LeaguePlayerPage";
 import REAL from "../data/leaguePlayers.json";
 import { playerPath, playerProfile } from "../data/playerProfile";
@@ -30,7 +30,7 @@ describe("league player profile", () => {
 describe("LeaguePlayerPage", () => {
   it("shows profile, contract, season stats and career", async () => {
     renderAt(playerPath("egypt", "Al Ahly", "Mohamed El Shenawy"));
-    expect((await screen.findAllByText(/Mohamed El Shenawy/)).length).toBeGreaterThan(0);
+    expect(await screen.findByText(chName("Mohamed El Shenawy"))).toBeInTheDocument();
     expect(await screen.findByText(/1\.91 m/)).toBeInTheDocument();
     expect(screen.getByText("Contract & value").closest(".card")).toHaveTextContent("€");
     expect(document.querySelector(".ch-hero")).toHaveTextContent("Matches played");
@@ -157,6 +157,18 @@ describe("player heat map", () => {
     expect(heatmapPoints({ ...gk, minutes: 0 })).toEqual([]);
   });
 
+  it("generates one heat map per match: more minutes, more points, and each shot near the rival box", async () => {
+    const { matchHeatmapPoints } = await import("../data/playerHeatmap");
+    const { pitchSlotOf, PITCH } = await import("../../country/data/clubMatches");
+    const fw = { formation: "4-3-3", slot: pitchSlotOf("4-3-3", "FW", 1), pos: "FW", seed: "Al Ahly|Striker|m1", minutes: 90 };
+    expect(matchHeatmapPoints(fw)).toEqual(matchHeatmapPoints(fw));
+    expect(matchHeatmapPoints(fw)).not.toEqual(matchHeatmapPoints({ ...fw, seed: "Al Ahly|Striker|m2" }));
+    expect(matchHeatmapPoints({ ...fw, minutes: 20 }).length).toBeLessThan(matchHeatmapPoints(fw).length);
+    const shots = matchHeatmapPoints({ ...fw, shots: 3 }).slice(-3);
+    expect(shots.every((p) => p.x > PITCH.W - 30)).toBe(true);
+    expect(matchHeatmapPoints({ ...fw, minutes: 0 })).toEqual([]);
+  });
+
   it("shows only the player's dot on the position pitch, and the heat map beside it", async () => {
     renderAt(playerPath("egypt", "Al Ahly", "Mohamed El Shenawy"));
     const hero = await screen.findByText("Matches played").then((n) => n.closest(".ch-hero"));
@@ -217,6 +229,7 @@ describe("full matches tab", () => {
     expect(first).toHaveAttribute("aria-expanded", "true");
     const panel = card.querySelector(`#${first.getAttribute("aria-controls")}`);
     expect(within(panel).getByText("Minutes")).toBeInTheDocument();
+    expect(within(panel).getByRole("img", { name: "Heat map" })).toBeInTheDocument();
     expect(within(rows()[0]).getByRole("link", { name: "Watch match video" }).getAttribute("href")).toMatch(/#video$/);
     await user.click(first);
     expect(card.querySelector(`#${first.getAttribute("aria-controls")}`)).toBeNull();
@@ -247,6 +260,7 @@ describe("season tab", () => {
     const panel = card.querySelector(`#${first.getAttribute("aria-controls")}`);
     for (const label of ["Minutes", "Rating", "Passes"]) expect(within(panel).getByText(label)).toBeInTheDocument();
     expect(within(panel).getByRole("link", { name: /Match page/ }).getAttribute("href")).toMatch(/\/match\//);
+    expect(within(panel).getByRole("img", { name: "Heat map" }).querySelectorAll("g[filter] circle").length).toBeGreaterThan(0);
 
     await user.click(second);
     expect(first).toHaveAttribute("aria-expanded", "false");

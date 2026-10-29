@@ -101,7 +101,6 @@ describe("CountryPage", () => {
     expect(within(section).getByText("Enyimba").closest("a")).toHaveAttribute("href", "/country/nigeria/club/enyimba");
     expect(within(section).getAllByRole("link").filter((a) => a.getAttribute("href").startsWith("/country/nigeria/club/"))).toHaveLength(20);
     expect(within(section).queryByText(/Source: Wikipedia/)).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "← Nigeria" })).toHaveAttribute("href", "/country/nigeria");
   });
 
   it("groups teams by conference when the league is played that way", () => {

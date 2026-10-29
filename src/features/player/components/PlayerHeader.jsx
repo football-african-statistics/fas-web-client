@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import NameTail from "../../../components/atoms/NameTail";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { nationalityName } from "../../../lib/nationality";
@@ -33,7 +34,7 @@ Stat.propTypes = { label: PropTypes.string.isRequired, children: PropTypes.node 
  * (generado: playerHeatmap.js). Todo sale de los
  * partidos del club (seasonStats / clubMatchesFrom), como el resto de la ficha.
  */
-const PlayerHeader = ({ iso, club, clubPath, p, st, matches, photo, credit, shirt, posLabel }) => {
+const PlayerHeader = ({ iso, club, clubPath, p, st, matches, photo, credit, shirt, posLabel, star }) => {
   const { t, i18n } = useTranslation();
   const outcome = { W: t("pages.countryClub.hero.win", "Win"), D: t("pages.countryClub.hero.draw", "Draw"), L: t("pages.countryClub.hero.loss", "Loss") };
   const trend = st.played.slice(0, 5).reverse().map(({ m }) => {
@@ -53,7 +54,7 @@ const PlayerHeader = ({ iso, club, clubPath, p, st, matches, photo, credit, shir
           <span className="pt-hero-photo">
             {photo ? <img src={photo} alt="" title={credit ? `${t("player.photoBy", "Photo")}: ${credit}` : undefined} /> : <Silhouette shirt={shirt} />}
           </span>
-          <div className="ch-name">{p.no ? `${p.no} · ` : ""}{p.name}</div>
+          <div className="ch-name">{p.no ? `${p.no} · ` : ""}<NameTail name={p.name}>{star}</NameTail></div>
           <Link to={clubPath} className="ch-league" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
             <ClubCrest iso={iso} name={club.name} size={16} />{club.name}
           </Link>
@@ -131,6 +132,7 @@ PlayerHeader.propTypes = {
   credit: PropTypes.string,
   shirt: PropTypes.string,
   posLabel: PropTypes.string,
+  star: PropTypes.node,
 };
 
 export default PlayerHeader;

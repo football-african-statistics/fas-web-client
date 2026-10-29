@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
@@ -18,8 +18,7 @@ const CountryClubResultsPage = () => {
   const club = iso ? findClub(iso, clubParam) : null;
   const { matches, season, isLoading } = useClubMatches(iso, club);
   const base = club ? `/country/${slug}/club/${clubSlug(club.name)}` : `/country/${slug}`;
-  const back = <div style={{ marginBottom: 12 }}><Link to={base} style={{ fontSize: 12, color: "var(--blue)" }}>← {club?.name ?? country?.name ?? t("pages.countryClub.backToCountry", "Back to country")}</Link></div>;
-  if (!club) return <div className="wrap">{back}<div className="dash-empty">{t("pages.countryClub.notFound", "Club not found.")}</div></div>;
+  if (!club) return <div className="wrap"><div className="dash-empty">{t("pages.countryClub.notFound", "Club not found.")}</div></div>;
 
   const won = matches.filter((m) => (m.home.club === club.name ? m.home.score > m.away.score : m.away.score > m.home.score)).length;
   const drawn = matches.filter((m) => m.home.score === m.away.score).length;
@@ -33,7 +32,6 @@ const CountryClubResultsPage = () => {
         subtitle={[club.league.name, season && t("pages.country.seasonLabel", { season, defaultValue: "Season {{season}}" })].filter(Boolean).join(" · ")}
       />
       <div className="wrap">
-        {back}
         <Card>
           <CardHead
             title={t("pages.countryClub.results", "Results")}

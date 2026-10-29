@@ -12,6 +12,8 @@ import { GroupCard, MatchRow, TieCard, TeamCrest, TeamLink, MatchMeta } from "..
 import { useCompetitionByCode } from "../hooks/useCompetitions";
 import { intlCompetition, pickEdition, teamKey, teamLabel, teamPath, isPlayed } from "../data/international";
 import { clubCrestSrc } from "../../country/data/clubBadge";
+import YouTubeGallery from "../../media/components/YouTubeGallery";
+import { competitionVideos } from "../../media/data/youtubeVideos";
 import { nationalCrestOf, nationalCrestUrl, nationalBadgeUrl } from "../../nationalTeams/data/teams";
 
 const Stat = ({ label, children }) => (
@@ -125,7 +127,6 @@ const InternationalCompetitionPage = ({ code: codeProp, apiCode = null }) => {
   if (!comp) {
     return (
       <div className="wrap">
-        <Link to="/international" style={{ fontSize: 12, color: "var(--blue)" }}>← {t("intlComp.all", "All competitions")}</Link>
         <div className="dash-empty" style={{ marginTop: 12 }}>{t("intlComp.notFound", "Competition not found.")}</div>
       </div>
     );
@@ -146,7 +147,6 @@ const InternationalCompetitionPage = ({ code: codeProp, apiCode = null }) => {
   const results = all.filter(isPlayed).slice(-8).reverse();
   const upcoming = all.filter((m) => m.status === "NS").slice(0, 8);
   const roundLabel = (k) => t(`intlComp.rounds.${k}`, k);
-  const back = <Link to={comp.kind === "club" ? "/international?kind=club" : "/international"} style={{ fontSize: 12, color: "var(--blue)" }}>← {t("intlComp.all", "All competitions")}</Link>;
 
   // Mejor ataque de la edición
   const scored = new Map();
@@ -165,12 +165,18 @@ const InternationalCompetitionPage = ({ code: codeProp, apiCode = null }) => {
     <div>
       <IntlHeader comp={comp} edition={edition} title={title} />
       <div className="wrap">
-        <div style={{ marginBottom: 12 }}>{back}</div>
+        <div style={{ marginBottom: 12 }}></div>
         <TabBar tabs={TABS} active={tab} />
 
         {tab === "overview" && (
           <div className="ov-grid">
             <div style={{ minWidth: 0, display: "grid", gap: 14 }}>
+              {competitionVideos(comp.code).length > 0 && (
+                <Card>
+                  <CardHead title={`📺 ${t("media.videos", "Videos")}`} />
+                  <CardBody><YouTubeGallery videos={competitionVideos(comp.code)} limit={6} /></CardBody>
+                </Card>
+              )}
               {usingApi && <CompetitionStages stages={stages} />}
               {edition.final && (
                 <Card>
