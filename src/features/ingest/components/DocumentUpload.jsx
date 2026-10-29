@@ -77,11 +77,27 @@ const DocumentUpload = ({ onDocumentCreated }) => {
     try {
       const doc = await upload.mutateAsync({ files, documentType });
       setUploadResult(doc);
+      // El archivo acaba de subirse: el antivirus (Lambda) lo escanea de forma
+      // asíncrona, así que "Process" puede responder "aún escaneando" en los
+      // primeros segundos. Intentamos procesar; si está escaneándose, el
+      // documento queda listo en la lista y el usuario reintenta con "Process".
       await process.mutateAsync(doc.id);
       onDocumentCreated?.(doc.id);
       setFiles([]);
     } catch {
       /* errors exposed via upload.error / process.error */
+    }
+  };
+
+  /** Reintenta el procesamiento del último documento subido (tras el escaneo AV). */
+  const retryProcess = async () => {
+    if (!uploadResult?.id) return;
+    try {
+      await process.mutateAsync(uploadResult.id);
+      onDocumentCreated?.(uploadResult.id);
+      setFiles([]);
+    } catch {
+      /* se vuelve a exponer en process.error */
     }
   };
 
@@ -94,6 +110,13 @@ const DocumentUpload = ({ onDocumentCreated }) => {
   };
 
   const error = upload.error || process.error;
+
+  /* El escaneo antivirus es asíncrono: "aún escaneando" no es un fallo, es un
+     estado transitorio. Se detecta por el mensaje del backend y se muestra como
+     aviso con opción de reintentar, no como error. "Bloqueado" sí es terminal. */
+  const avMessage = (process.error?.message || "").toLowerCase();
+  const avScanning = avMessage.includes("escane"); // "se está escaneando…"
+  const avBlocked = avMessage.includes("bloqueado") || avMessage.includes("cuarentena");
 
   /* Detecta si el error es de validación de calidad (pre-upload rejection). */
   const qualityError = (() => {
@@ -240,8 +263,30 @@ const DocumentUpload = ({ onDocumentCreated }) => {
           </div>
         )}
 
-        {/* Generic error (non-quality) */}
-        {error && !qualityError && (
+        {/* Antivirus en curso: aviso transitorio con opción de reintentar. */}
+        {avScanning && (
+          <div className="mt-3 p-3 rounded-md" style={{ background: "rgba(245,158,11,.1)", border: "1px solid rgba(245,158,11,.4)" }}>
+            <div className="flex items-center gap-2 mb-1">
+              <Badge variant="gold">⏳ Scanning</Badge>
+              <span className="text-xs" style={{ color: "var(--text2)" }}>
+                {t("ingest.avScanning", "The file is being scanned for viruses. It was uploaded and will be processable in a few seconds.")}
+              </span>
+            </div>
+            <button type="button" className="dash-btn dash-btn-o text-xs mt-1" onClick={retryProcess} disabled={process.isPending}>
+              {process.isPending ? t("ingest.processing", "Processing…") : t("ingest.retryProcess", "Retry processing")}
+            </button>
+          </div>
+        )}
+
+        {/* Antivirus bloqueó el archivo: error terminal. */}
+        {avBlocked && (
+          <div className="mt-3 p-3 rounded-md" style={{ background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)" }}>
+            <span style={{ color: "var(--red)", fontSize: 12 }}>⚠ {t("ingest.avBlocked", "The document was blocked by the antivirus.")}</span>
+          </div>
+        )}
+
+        {/* Generic error (non-quality, non-antivirus) */}
+        {error && !qualityError && !avScanning && !avBlocked && (
           <div className="mt-3 p-3 rounded-md" style={{ background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)" }}>
             <span style={{ color: "var(--red)", fontSize: 12 }}>⚠ {error.message}</span>
           </div>

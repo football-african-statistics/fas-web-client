@@ -18,13 +18,13 @@ const UPLOAD_DOCUMENT = `mutation IngestionUpload($ingestionUploadInput: Ingesti
 
 const GET_DOCUMENTS = `query IngestionDocuments($status: DocumentStatus) {
   ingestionDocuments(status: $status) {
-    id status documentType originalFilename ocrRawText extractedData errorMessage reviewedBy reviewNotes createdAt updatedAt
+    id status avStatus avSignature documentType originalFilename ocrRawText extractedData errorMessage reviewedBy reviewNotes createdAt updatedAt
   }
 }`;
 
 const GET_DOCUMENT = `query IngestionDocument($id: ID!) {
   ingestionDocument(id: $id) {
-    id status documentType originalFilename ocrRawText extractedData errorMessage reviewedBy reviewNotes createdAt updatedAt
+    id status avStatus avSignature documentType originalFilename ocrRawText extractedData errorMessage reviewedBy reviewNotes createdAt updatedAt
   }
 }`;
 

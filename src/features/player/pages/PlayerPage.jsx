@@ -13,6 +13,7 @@ import { ROLES } from "../../auth/config/roles";
 import { fullName, ageFromDob, formatValue } from "../../../lib/entityFormat";
 import { splitDateTime } from "../../../lib/dateTime";
 import { setLinkedPlayerId } from "../../../lib/myPlayerLink";
+import MediaGallery from "../../media/components/MediaGallery";
 
 /** Quita duplicados según una clave (la API devuelve a veces filas repetidas). */
 const uniqueBy = (items, key) => {
@@ -244,6 +245,10 @@ const PlayerPage = () => {
             );
           })}
         </Card>
+
+        <div style={{ marginTop: 14 }}>
+          <MediaGallery ownerType="PLAYER" ownerId={player.id} />
+        </div>
       </div>
     </div>
   </div>
