@@ -86,6 +86,8 @@ import AcademyDashboard from "../features/dashboard/pages/AcademyDashboard";
 import AgentDashboard from "../features/dashboard/pages/AgentDashboard";
 
 import AdminDashboard from "../features/admin/pages/AdminDashboard";
+import AdminSectionPage from "../features/admin/pages/AdminSectionPage";
+import { ADMIN_NAV, firstChildPath } from "../features/admin/config/adminNav";
 import IngestPage from "../features/ingest/pages/IngestPage";
 
 const Shell = () => (
@@ -212,6 +214,17 @@ const AppRoutes = () => (
     >
       <Route index element={<AdminDashboard />} />
       <Route path="ingest" element={<IngestPage />} />
+
+      {/* Cada grupo con hijos redirige a su primer CRUD. */}
+      {ADMIN_NAV.filter((g) => g.children?.length).map((g) => (
+        <Route
+          key={g.id}
+          path={g.slug}
+          element={<Navigate to={firstChildPath(g)} replace />}
+        />
+      ))}
+      {/* Cada sección es su propia ruta y renderiza un único CRUD. */}
+      <Route path=":group/:section" element={<AdminSectionPage />} />
     </Route>
   </Routes>
 );

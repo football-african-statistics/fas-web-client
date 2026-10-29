@@ -3,8 +3,11 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { usePermissions } from "../../auth/hooks/usePermissions";
 import { navForRole } from "../config/dashboardNav";
+import { ADMIN_NAV } from "../../admin/config/adminNav";
+import { ROLES } from "../../auth/config/roles";
 import RoleTag from "./RoleTag";
 import DashNavLink from "./DashNavLink";
+import DashNavGroup from "./DashNavGroup";
 
 /**
  * Role-aware dashboard sidebar. Lists only the sections the current role is
@@ -15,7 +18,12 @@ const DashboardSidebar = () => {
   const { t } = useTranslation();
   const { role } = useAuth();
   const { can } = usePermissions();
-  const items = navForRole(role).filter((it) => !it.permission || can(it.permission));
+  const isAdmin = role === ROLES.PLATFORM_ADMIN;
+
+  // El panel admin navega por sub-rutas (ADMIN_NAV); los dashboards de rol
+  // siguen usando anclas de scroll dentro de su página (navForRole).
+  const adminItems = ADMIN_NAV.filter((it) => !it.permission || can(it.permission));
+  const roleItems = navForRole(role).filter((it) => !it.permission || can(it.permission));
 
   return (
     <aside className="dash-sidebar">
@@ -26,11 +34,22 @@ const DashboardSidebar = () => {
 
       {role && <RoleTag role={role} />}
 
-      <nav className="dash-nav">
-        {items.map((it) => (
-          <DashNavLink key={it.id} href={`#${it.id}`} icon={it.icon}>{t(it.labelKey)}</DashNavLink>
-        ))}
-      </nav>
+      {isAdmin ? (
+        <nav className="dash-nav">
+          <DashNavLink to="/internal/control" end icon="🛡">
+            {t("sections.control")}
+          </DashNavLink>
+          {adminItems.map((it) => (
+            <DashNavGroup key={it.id} item={it} />
+          ))}
+        </nav>
+      ) : (
+        <nav className="dash-nav">
+          {roleItems.map((it) => (
+            <DashNavLink key={it.id} href={`#${it.id}`} icon={it.icon}>{t(it.labelKey)}</DashNavLink>
+          ))}
+        </nav>
+      )}
 
       {/* Accesos transversales disponibles para cualquier usuario autenticado */}
       <nav className="dash-nav">
