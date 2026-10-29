@@ -117,6 +117,7 @@ const VideoPlayer = ({ assetId, poster, autoStart = false }) => {
     <div
       style={{
         position: "relative",
+        width: "100%",
         aspectRatio: "16/9",
         borderRadius: 8,
         overflow: "hidden",

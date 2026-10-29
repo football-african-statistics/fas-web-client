@@ -227,8 +227,8 @@ export const OWNER_STRATEGIES = {
   },
 };
 
-/** ownerTypes que el picker ofrece (los que tienen estrategia/backend). */
-export const SELECTABLE_OWNER_TYPES = Object.keys(OWNER_STRATEGIES);
+/** ownerTypes que el picker ofrece (los que tienen estrategia/backend), ordenados alfabéticamente. */
+export const SELECTABLE_OWNER_TYPES = Object.keys(OWNER_STRATEGIES).sort((a, b) => a.localeCompare(b));
 
 export function getStrategy(ownerType) {
   return OWNER_STRATEGIES[ownerType] ?? null;

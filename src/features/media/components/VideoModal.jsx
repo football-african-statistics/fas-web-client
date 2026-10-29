@@ -35,7 +35,7 @@ const VideoModal = ({ open, assetId, title, onClose }) => {
         style={{
           background: "var(--card1, #1e1e2e)",
           border: "1px solid var(--border)",
-          width: "min(720px, 92vw)",
+          width: "min(1100px, 95vw)",
         }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
@@ -60,6 +60,9 @@ const VideoModal = ({ open, assetId, title, onClose }) => {
           </button>
         </div>
         <div style={{ padding: 12 }}>
+          {/* El VideoPlayer ocupa el 100% del ancho del modal con su propio
+              aspect-ratio 16:9. Sin aspect-ratio anidado aquí (colapsaba el
+              video a miniatura). */}
           <VideoPlayer assetId={assetId} autoStart />
         </div>
       </div>

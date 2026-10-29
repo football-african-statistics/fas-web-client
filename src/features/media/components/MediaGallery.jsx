@@ -5,6 +5,7 @@ import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { fetchMediaAssets } from "../api/mediaApi";
 import VideoModal from "./VideoModal";
+import { useMediaStatus } from "../hooks/useMediaStatus";
 
 /**
  * Galería pública de media de una entidad (jugador, club, …). Lista los assets
@@ -17,6 +18,7 @@ const MediaGallery = ({ ownerType, ownerId, title, statusFilter = "APPROVED" }) 
   const [assets, setAssets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeVideo, setActiveVideo] = useState(null);
+  const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
     if (!ownerId) return undefined;
@@ -43,7 +45,27 @@ const MediaGallery = ({ ownerType, ownerId, title, statusFilter = "APPROVED" }) 
       active = false;
       controller.abort();
     };
-  }, [ownerType, ownerId, statusFilter]);
+  }, [ownerType, ownerId, statusFilter, reloadToken]);
+
+  // Tiempo real (WebSocket): refresca cuando el backend emite un cambio de
+  // estado de algún asset de esta entidad (p.ej. un video llega a READY).
+  useMediaStatus({
+    ownerType,
+    ownerId,
+    enabled: !!ownerId,
+    onChange: () => setReloadToken((n) => n + 1),
+  });
+
+  // Fallback sin WebSocket: auto-refresco mientras algún video transcodifique,
+  // para que el reproductor aparezca solo al llegar a READY.
+  useEffect(() => {
+    const transitioning = assets.some(
+      (a) => a.kind === "VIDEO" && ["UPLOADED", "TRANSCODING"].includes(a.transcodeStatus),
+    );
+    if (!transitioning) return undefined;
+    const id = setInterval(() => setReloadToken((n) => n + 1), 10000);
+    return () => clearInterval(id);
+  }, [assets]);
 
   const videos = assets.filter((a) => a.kind === "VIDEO");
   const images = assets.filter((a) => a.kind === "IMAGE");

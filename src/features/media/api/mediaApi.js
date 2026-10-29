@@ -17,6 +17,7 @@ const ASSET_FIELDS = `
   ownerId
   kind
   status
+  avStatus
   transcodeStatus
   caption
   originalFilename

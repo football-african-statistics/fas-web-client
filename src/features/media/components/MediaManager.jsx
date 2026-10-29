@@ -14,10 +14,14 @@ import {
 import { SELECTABLE_OWNER_TYPES } from "../api/ownerSearchApi";
 import EntityFilterPicker from "./EntityFilterPicker";
 import VideoModal from "./VideoModal";
+import ConfirmModal from "./ConfirmModal";
+import { useMediaStatus } from "../hooks/useMediaStatus";
 
 const MAX_VIDEOS = 3;
 const STATUS_VARIANT = { PENDING: "gold", CLEAN: "blue", APPROVED: "green", REJECTED: "red", INFECTED: "red" };
 const TRANSCODE_VARIANT = { NONE: "gray", UPLOADED: "gold", TRANSCODING: "gold", READY: "green", FAILED: "red" };
+const AV_VARIANT = { PENDING: "gold", CLEAN: "green", INFECTED: "red", ERROR: "gold" };
+const AV_LABEL = { PENDING: "⏳ Scanning", CLEAN: "✓ Clean", INFECTED: "⚠ Threat", ERROR: "AV error" };
 
 const isVideo = (type) => (type || "").startsWith("video/");
 
@@ -39,6 +43,8 @@ const MediaManager = () => {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [activeVideo, setActiveVideo] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -76,6 +82,31 @@ const MediaManager = () => {
       controller.abort();
     };
   }, [form.ownerType, form.ownerId, reloadToken]);
+
+  // Tiempo real (WebSocket): refresca la lista al instante cuando el backend
+  // emite un cambio de estado de media (moderación/antivirus/transcode). Se
+  // suscribe por owner si hay entidad seleccionada, o de forma global si no.
+  useMediaStatus({
+    ownerType: form.ownerId.trim() ? form.ownerType : undefined,
+    ownerId: form.ownerId.trim() || undefined,
+    onChange: reload,
+  });
+
+  // Fallback por si el WebSocket no está disponible: auto-refresco mientras
+  // haya assets en un estado transitorio del backend (escaneo antivirus en
+  // curso o transcodificación activa). Se detiene cuando todo queda resuelto.
+  useEffect(() => {
+    const transitioning = assets.some(
+      (a) =>
+        a.avStatus === "PENDING" ||
+        (a.kind === "VIDEO" &&
+          a.avStatus === "CLEAN" &&
+          ["UPLOADED", "TRANSCODING"].includes(a.transcodeStatus)),
+    );
+    if (!transitioning) return undefined;
+    const id = setInterval(() => reload(), 8000);
+    return () => clearInterval(id);
+  }, [assets, reload]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -117,12 +148,24 @@ const MediaManager = () => {
     }
   };
 
-  const onDelete = async (row) => {
+  // El botón Remove solo abre el modal de confirmación; el borrado real ocurre
+  // al confirmar (confirmDelete), con estado de loading.
+  const onDelete = (row) => {
+    setError(null);
+    setDeleteTarget(row);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await deleteAsset(row.id);
+      await deleteAsset(deleteTarget.id);
+      setDeleteTarget(null);
       reload();
     } catch (e) {
       setError(e.message);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -218,9 +261,18 @@ const MediaManager = () => {
                 { key: "caption", label: "Caption", render: (r) => r.caption || <span className="dim">—</span> },
                 { key: "status", label: "Status", align: "center", render: (r) => <Badge variant={STATUS_VARIANT[r.status] ?? "gray"}>{r.status}</Badge> },
                 {
+                  key: "avStatus", label: "Antivirus", align: "center",
+                  render: (r) => <Badge variant={AV_VARIANT[r.avStatus] ?? "gray"}>{AV_LABEL[r.avStatus] ?? r.avStatus}</Badge>,
+                },
+                {
                   key: "transcodeStatus", label: "Video", align: "center",
                   render: (r) => {
                     if (r.kind !== "VIDEO") return <span className="dim">—</span>;
+                    const isClean = r.avStatus === "CLEAN";
+                    // Sin escaneo limpio no hay transcode ni reproducción posibles.
+                    if (!isClean) {
+                      return <span className="dim" style={{ fontSize: 11 }}>{r.avStatus === "INFECTED" ? "blocked" : "awaiting scan"}</span>;
+                    }
                     const canTranscode = ["NONE", "UPLOADED", "FAILED"].includes(r.transcodeStatus);
                     return (
                       <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
@@ -245,6 +297,18 @@ const MediaManager = () => {
         assetId={activeVideo?.id}
         title={activeVideo?.caption || activeVideo?.originalFilename}
         onClose={() => setActiveVideo(null)}
+      />
+
+      <ConfirmModal
+        open={!!deleteTarget}
+        loading={deleting}
+        title={t("media.deleteTitle", "Delete media")}
+        message={t(
+          "media.deleteConfirm",
+          `This will permanently remove “${deleteTarget?.caption || deleteTarget?.originalFilename || "this file"}” from storage. This cannot be undone.`,
+        )}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
       />
     </DashSection>
   );
