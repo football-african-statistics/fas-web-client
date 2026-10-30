@@ -42,14 +42,21 @@ describe("MatchLineupsAdmin", () => {
     // Jugador sin ficha: se muestra su playerName.
     expect(await screen.findByText("Guest Keeper")).toBeInTheDocument();
     expect(screen.getByText("GK")).toBeInTheDocument();
+
+    // El formulario de alta vive en una vista aparte: abrirlo primero.
+    await userEvent.click(screen.getByRole("button", { name: "Add to lineup" }));
+
+    // Solo los jugadores de los equipos del partido (dentro del formulario).
     expect(screen.queryByRole("option", { name: /Other Player/ })).not.toBeInTheDocument();
 
+    // Selects del formulario: [0] match (toolbar), [1] team, [2] player, [3] role.
     const [, teamSelect, playerSelect, roleSelect] = screen.getAllByRole("combobox");
     await userEvent.selectOptions(teamSelect, "t1");
     await userEvent.selectOptions(playerSelect, "p1");
     await userEvent.selectOptions(roleSelect, "STARTER");
     await userEvent.type(screen.getByPlaceholderText("e.g. 9"), "9");
-    await userEvent.click(screen.getByRole("button", { name: "Add to lineup" }));
+    const addButtons = screen.getAllByRole("button", { name: "Add to lineup" });
+    await userEvent.click(addButtons[addButtons.length - 1]);
     await waitFor(() => {
       const call = graphqlRequest.mock.calls.find((c) => c[0].includes("MatchLineupCreate"));
       expect(call[1].input).toEqual({ matchId: "m1", teamId: "t1", playerId: "p1", role: "STARTER", shirtNumber: 9 });

@@ -46,12 +46,15 @@ describe("AssociationsAdmin", () => {
   });
 
   it("creates an association with { name, code, confederationId } (authenticated)", async () => {
-    render(<AssociationsAdmin />);
+    render(<AssociationsAdmin />, { preloadedState: ADMIN_STATE });
     await screen.findByText("West African Football Union");
+    // El formulario vive en una vista aparte: abrirlo con el botón de cabecera.
+    await userEvent.click(screen.getByRole("button", { name: "Add association" }));
     await userEvent.type(screen.getByPlaceholderText("e.g. West African Football Union"), "COSAFA");
     await userEvent.type(screen.getByPlaceholderText("e.g. WAFU"), "COS");
     await userEvent.selectOptions(screen.getByRole("combobox"), "cf1");
-    await userEvent.click(screen.getByRole("button", { name: "Add association" }));
+    const addButtons = screen.getAllByRole("button", { name: "Add association" });
+    await userEvent.click(addButtons[addButtons.length - 1]);
 
     await waitFor(() => {
       const call = graphqlRequest.mock.calls.find((c) => c[0].includes("AssociationCreate"));

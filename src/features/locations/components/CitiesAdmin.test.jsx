@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, userEvent, waitFor } from "../../../test/test-utils";
+import { authState } from "../../auth/config/authState";
+
+// El panel exige permiso platform:configure para mostrar "Add city"/editar,
+// así que renderizamos autenticados como platform_admin.
+const asAdmin = { preloadedState: authState("platform_admin") };
 
 // Mock the network layer so the admin panel renders real data deterministically.
 vi.mock("../../../lib/graphqlClient", async (orig) => ({
@@ -34,18 +39,22 @@ describe("CitiesAdmin", () => {
   });
 
   it("renders the cities loaded from the API with their country", async () => {
-    render(<CitiesAdmin />);
+    render(<CitiesAdmin />, asAdmin);
     expect(await screen.findByText("Douala")).toBeInTheDocument();
     // "Cameroon" appears both as a table cell and a <select> option; assert the cell.
     expect(screen.getByRole("cell", { name: "Cameroon" })).toBeInTheDocument();
   });
 
   it("submits a create with { name, countryId } through the mutation", async () => {
-    render(<CitiesAdmin />);
+    render(<CitiesAdmin />, asAdmin);
     await screen.findByText("Douala"); // wait for lists to load
+    // El formulario vive en una vista aparte: abrirlo con el botón de cabecera.
+    await userEvent.click(screen.getByRole("button", { name: "Add city" }));
     await userEvent.type(screen.getByPlaceholderText("e.g. Douala"), "Yaoundé");
     await userEvent.selectOptions(screen.getByRole("combobox"), "co1");
-    await userEvent.click(screen.getByRole("button", { name: "Add city" }));
+    // El botón de envío dentro del formulario (último con ese nombre).
+    const addButtons = screen.getAllByRole("button", { name: "Add city" });
+    await userEvent.click(addButtons[addButtons.length - 1]);
 
     await waitFor(() => {
       const createCall = graphqlRequest.mock.calls.find((c) => c[0].includes("CityCreate"));
@@ -57,15 +66,18 @@ describe("CitiesAdmin", () => {
   });
 
   it("surfaces a mutation error (e.g. Unauthorized) in the panel", async () => {
-    render(<CitiesAdmin />);
+    render(<CitiesAdmin />, asAdmin);
     await screen.findByText("Douala");
     graphqlRequest.mockImplementation((query) => {
       if (query.includes("CityCreate")) return Promise.reject(new Error("Unauthorized"));
       return Promise.resolve(routeByQuery(query));
     });
+    // Abrir la vista del formulario antes de rellenarlo.
+    await userEvent.click(screen.getByRole("button", { name: "Add city" }));
     await userEvent.type(screen.getByPlaceholderText("e.g. Douala"), "Yaoundé");
     await userEvent.selectOptions(screen.getByRole("combobox"), "co1");
-    await userEvent.click(screen.getByRole("button", { name: "Add city" }));
+    const addButtons = screen.getAllByRole("button", { name: "Add city" });
+    await userEvent.click(addButtons[addButtons.length - 1]);
     expect(await screen.findByRole("alert")).toHaveTextContent("Unauthorized");
   });
 });

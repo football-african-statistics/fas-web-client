@@ -37,8 +37,8 @@ describe("PlansAdmin", () => {
   it("edits a plan with its current values prefilled and deletes it", async () => {
     render(<PlansAdmin />, { preloadedState: authState("platform_admin") });
     const plans = (await screen.findByRole("heading", { name: /Plans/ })).closest("section") ?? document.body;
+    // "Edit" abre el formulario en una vista aparte (la tabla se oculta).
     const row = (await within(plans).findByRole("cell", { name: "Clubs" })).closest("tr");
-
     await userEvent.click(within(row).getByRole("button", { name: "Edit" }));
     const price = within(plans).getByPlaceholderText("500");
     await waitFor(() => expect(price).toHaveValue(500));
@@ -49,12 +49,15 @@ describe("PlansAdmin", () => {
       id: "pl1", priceAnnual: 600, categoryId: "cat1", requiresVerification: true, hasTransferAccess: false,
     }));
 
-    await userEvent.click(within(row).getByRole("button", { name: "Remove" }));
+    // Al guardar se vuelve a la lista: re-obtener la fila para borrarla.
+    const rowAgain = (await within(plans).findByRole("cell", { name: "Clubs" })).closest("tr");
+    await userEvent.click(within(rowAgain).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(lastCall("SubscriptionPlanDelete")[1]).toEqual({ id: "pl1" }));
   });
 
   it("edits and deletes a category", async () => {
     render(<PlansAdmin />, { preloadedState: authState("platform_admin") });
+    // El panel de categorías va primero; el nombre también sale en la tabla de planes.
     // El panel de categorías va primero; el nombre también sale en la tabla de planes.
     const row = (await screen.findAllByRole("cell", { name: "Clubs & Academies" }))[0].closest("tr");
     await userEvent.click(within(row).getByRole("button", { name: "Edit" }));
@@ -65,7 +68,10 @@ describe("PlansAdmin", () => {
     await userEvent.click(screen.getAllByRole("button", { name: "Save changes" })[0]);
     await waitFor(() => expect(lastCall("SubscriptionCategoryUpdate")[1].input).toMatchObject({ id: "cat1", displayName: "Clubs", isActive: true }));
 
-    await userEvent.click(within(row).getByRole("button", { name: "Remove" }));
+    // Al guardar se vuelve a la lista: re-obtener la fila de categoría para borrarla.
+    // (El mock de lista sigue devolviendo el displayName original.)
+    const rowAgain = (await screen.findAllByRole("cell", { name: "Clubs & Academies" }))[0].closest("tr");
+    await userEvent.click(within(rowAgain).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(lastCall("SubscriptionCategoryDelete")[1]).toEqual({ id: "cat1" }));
   });
 });

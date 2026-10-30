@@ -43,16 +43,20 @@ describe("MatchEventsAdmin", () => {
     expect(await screen.findByRole("cell", { name: "YELLOW_CARD" })).toBeInTheDocument();
     expect(screen.queryByRole("cell", { name: "GOAL" })).not.toBeInTheDocument();
 
-    // Solo los jugadores de los dos equipos del partido.
+    // El formulario de alta vive en una vista aparte: abrirlo primero.
+    await userEvent.click(screen.getByRole("button", { name: "Add event" }));
+
+    // Solo los jugadores de los dos equipos del partido (dentro del formulario).
     expect(screen.getAllByRole("option", { name: "Ayoub El Kaabi (Wydad AC)" }).length).toBeGreaterThan(0);
     expect(screen.queryByRole("option", { name: /Other Player/ })).not.toBeInTheDocument();
-
+    // Selects del formulario: [0] match (toolbar), [1] team, [2] event, [3] player.
     const [, teamSelect, eventSelect, playerSelect] = screen.getAllByRole("combobox");
     await userEvent.selectOptions(teamSelect, "t1");
     await userEvent.selectOptions(eventSelect, "GOAL");
     await userEvent.type(screen.getByPlaceholderText("e.g. 67"), "67");
     await userEvent.selectOptions(playerSelect, "p1");
-    await userEvent.click(screen.getByRole("button", { name: "Add event" }));
+    const addButtons = screen.getAllByRole("button", { name: "Add event" });
+    await userEvent.click(addButtons[addButtons.length - 1]);
 
     await waitFor(() => {
       const call = graphqlRequest.mock.calls.find((c) => c[0].includes("MatchEventCreate"));
