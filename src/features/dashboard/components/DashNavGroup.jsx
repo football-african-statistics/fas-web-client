@@ -13,7 +13,7 @@ import { ADMIN_BASE, sectionPath } from "../../admin/config/adminNav";
  * declara `children`, es un enlace simple (p. ej. Ingest → su propia página).
  */
 const DashNavGroup = ({ item }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const groupBase = `${ADMIN_BASE}/${item.slug}`;
   const isActiveGroup = pathname === groupBase || pathname.startsWith(`${groupBase}/`);
@@ -21,8 +21,15 @@ const DashNavGroup = ({ item }) => {
 
   const label = t(item.labelKey, item.fallback);
 
+  // Sub-secciones ordenadas por su etiqueta traducida.
+  const children = (item.children ?? [])
+    .slice()
+    .sort((a, b) =>
+      t(a.labelKey, a.fallback).localeCompare(t(b.labelKey, b.fallback), i18n.language),
+    );
+
   // Grupo sin sub-secciones: enlace plano a su ruta propia.
-  if (!item.children?.length) {
+  if (!children.length) {
     return (
       <NavLink
         to={item.route ?? groupBase}
@@ -49,7 +56,7 @@ const DashNavGroup = ({ item }) => {
 
       {open && (
         <div className="dash-nav-sub">
-          {item.children.map((child) => (
+          {children.map((child) => (
             <NavLink
               key={child.slug}
               to={sectionPath(item.slug, child.slug)}

@@ -15,14 +15,20 @@ import DashNavGroup from "./DashNavGroup";
  * translated; links are in-page anchors on the active role dashboard.
  */
 const DashboardSidebar = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { role } = useAuth();
   const { can } = usePermissions();
   const isAdmin = role === ROLES.PLATFORM_ADMIN;
 
   // El panel admin navega por sub-rutas (ADMIN_NAV); los dashboards de rol
   // siguen usando anclas de scroll dentro de su página (navForRole).
-  const adminItems = ADMIN_NAV.filter((it) => !it.permission || can(it.permission));
+  // Los grupos del panel admin se muestran ordenados por su etiqueta traducida.
+  const adminItems = ADMIN_NAV
+    .filter((it) => !it.permission || can(it.permission))
+    .slice()
+    .sort((a, b) =>
+      t(a.labelKey, a.fallback).localeCompare(t(b.labelKey, b.fallback), i18n.language),
+    );
   const roleItems = navForRole(role).filter((it) => !it.permission || can(it.permission));
 
   return (
