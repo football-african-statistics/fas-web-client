@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
 import {
@@ -6,6 +7,7 @@ import {
   useCreateCompetition,
   useUpdateCompetition,
   useDeleteCompetition,
+  useRecalculateCompetitionStats,
   useSeasons,
 } from "../hooks/useCompetitions";
 import { useFederations } from "../../governance/hooks/useGovernance";
@@ -13,6 +15,48 @@ import { useCountries } from "../../countries/hooks/useCountries";
 
 const GEO = "platform:configure";
 const LIMIT = 15;
+
+/**
+ * Botón por fila que encola el recálculo de estadísticas de una competición
+ * (FP-55). El trabajo es asíncrono en el backend; aquí solo reflejamos el
+ * encolado ("Queued") y volvemos a habilitar tras unos segundos.
+ */
+const RecalcStatsButton = ({ competitionId }) => {
+  const { t } = useTranslation();
+  const recalc = useRecalculateCompetitionStats();
+  const [queued, setQueued] = useState(false);
+
+  const onClick = async () => {
+    try {
+      await recalc.mutateAsync(competitionId);
+      setQueued(true);
+      setTimeout(() => setQueued(false), 5000);
+    } catch {
+      /* el error se refleja en recalc.error */
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      className="dash-btn dash-btn-o"
+      style={{ fontSize: 12 }}
+      onClick={onClick}
+      disabled={recalc.isPending || queued}
+      title={t("competitions.recalcHint", "Recalculate standings and player stats")}
+    >
+      {recalc.isPending
+        ? t("competitions.recalcing", "Recalculating…")
+        : queued
+          ? t("competitions.recalcQueued", "✓ Queued")
+          : t("competitions.recalc", "↻ Recalc stats")}
+    </button>
+  );
+};
+
+RecalcStatsButton.propTypes = {
+  competitionId: PropTypes.string.isRequired,
+};
 
 /** Tipos de competición admitidos por el backend (CompetitionType.competitionType). */
 const COMPETITION_TYPES = [
@@ -80,6 +124,7 @@ const CompetitionsAdmin = () => {
         { key: "divisionLevel", label: "Div.", align: "center" },
         { key: "countryCode", label: "Country", align: "center", render: (r) => r.countryCode ?? "Intl." },
         { key: "isActive", label: "Active", align: "center", render: (r) => (r.isActive ? "✓" : "—") },
+        { key: "stats", label: "Stats", align: "center", render: (r) => <RecalcStatsButton competitionId={r.id} /> },
       ]}
       toFormValues={(row) => ({
         name: row.name,
