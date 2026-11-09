@@ -45,8 +45,12 @@ describe("CompetitionsAdmin", () => {
   });
 
   it("creates a competition converting divisionLevel to a number", async () => {
-    render(<CompetitionsAdmin />);
+    render(<CompetitionsAdmin />, {
+      preloadedState: { auth: { user: { id: "u-admin", name: "Admin", email: "admin@fas.africa", role: "platform_admin" }, status: "idle", error: null } },
+    });
     await screen.findByText("Botola Pro");
+    // El formulario vive en una vista aparte: abrirlo con el botón de cabecera.
+    await userEvent.click(screen.getByRole("button", { name: "Add competition" }));
     await screen.findByRole("option", { name: "2025/26" });
     await userEvent.type(screen.getByPlaceholderText("e.g. Botola Pro"), "Elite One");
     await userEvent.type(screen.getByPlaceholderText("e.g. AFCON-2025 · MAR-BOTOLA"), "CMR-1");
@@ -55,7 +59,8 @@ describe("CompetitionsAdmin", () => {
     const [seasonSelect, typeSelect] = screen.getAllByRole("combobox");
     await userEvent.selectOptions(seasonSelect, "s1");
     await userEvent.selectOptions(typeSelect, "LEAGUE");
-    await userEvent.click(screen.getByRole("button", { name: "Add competition" }));
+    const addButtons = screen.getAllByRole("button", { name: "Add competition" });
+    await userEvent.click(addButtons[addButtons.length - 1]);
 
     await waitFor(() => {
       const call = graphqlRequest.mock.calls.find((c) => c[0].includes("CompetitionCreate"));

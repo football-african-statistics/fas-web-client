@@ -67,6 +67,7 @@ const CrudPanel = ({
 }) => {
   const hasPagination = Boolean(onPageChange) && totalPages > 1;
   const [editing, setEditing] = useState(null); // fila en edición o null (alta)
+  const [mode, setMode] = useState("list"); // "list" | "form"
   const [actionError, setActionError] = useState(null);
   const { register, handleSubmit, reset, formState: { errors } } = useForm({
     defaultValues: emptyValues(fields),
@@ -77,14 +78,35 @@ const CrudPanel = ({
     reset(editing ? toFormValues(editing) : emptyValues(fields));
   }, [editing, reset, fields, toFormValues]);
 
+  /** Abre el formulario en blanco (alta). */
+  const openCreate = () => {
+    setActionError(null);
+    setEditing(null);
+    setMode("form");
+  };
+
+  /** Abre el formulario con una fila (edición). */
+  const openEdit = (row) => {
+    setActionError(null);
+    setEditing(row);
+    setMode("form");
+  };
+
+  /** Vuelve a la lista y descarta el formulario. */
+  const backToList = () => {
+    setEditing(null);
+    setActionError(null);
+    reset(emptyValues(fields));
+    setMode("list");
+  };
+
   const submit = async (values) => {
     setActionError(null);
     const clean = cleanValues(values, fields);
     try {
       if (editing) await onUpdate(editing.id, clean);
       else await onCreate(clean);
-      setEditing(null);
-      reset(emptyValues(fields));
+      backToList();
     } catch (e) {
       setActionError(e.message);
     }
@@ -96,7 +118,6 @@ const CrudPanel = ({
     if (!window.confirm(`Delete "${label}"? This cannot be undone.`)) return;
     try {
       await onDelete(row.id);
-      if (editing?.id === row.id) setEditing(null);
     } catch (e) {
       setActionError(e.message);
     }
@@ -104,110 +125,135 @@ const CrudPanel = ({
 
   const alignClass = (a) => (a === "right" ? "r" : a === "center" ? "c" : undefined);
 
+  // Cabecera: en lista, botón "Añadir"; en formulario, botón "Volver".
+  // Se respetan los headerActions propios de cada panel (p. ej. selectores).
+  const sectionActions = (
+    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      {headerActions}
+      {mode === "list" ? (
+        <DashAction permission={permission} variant="g" onClick={openCreate}>
+          {createLabel}
+        </DashAction>
+      ) : (
+        <button type="button" className="dash-btn dash-btn-o" onClick={backToList} disabled={busy}>
+          ← Back
+        </button>
+      )}
+    </div>
+  );
+
   return (
-    <DashSection id={id} title={title} icon={icon} actions={headerActions}>
+    <DashSection id={id} title={title} icon={icon} actions={sectionActions}>
       {toolbar}
-      <Card><CardBody>
-        <form onSubmit={handleSubmit(submit)} className="dash-form" noValidate>
-          {fields.map((f) => {
-            const rules = {
-              required: f.required ? `${f.label} is required` : false,
-              valueAsNumber: f.type === "number",
-            };
-            return (
-              <DashField key={f.name} label={f.label} error={errors[f.name]?.message}>
-                {f.type === "select" ? (
-                  <select className="dash-select" {...register(f.name, rules)}>
-                    <option value="" disabled>{f.placeholder || `Select ${f.label}`}</option>
-                    {f.options.map((o) => (
-                      <option key={o.value} value={o.value}>{o.label}</option>
-                    ))}
-                  </select>
-                ) : f.type === "boolean" ? (
-                  <select className="dash-select" {...register(f.name, rules)}>
-                    <option value="" disabled>{f.placeholder || `Select ${f.label}`}</option>
-                    <option value="true">{f.trueLabel || "Yes"}</option>
-                    <option value="false">{f.falseLabel || "No"}</option>
-                  </select>
-                ) : (
-                  <input
-                    type={f.type || "text"}
-                    className="dash-input"
-                    placeholder={f.placeholder}
-                    {...register(f.name, rules)}
-                  />
-                )}
-              </DashField>
-            );
-          })}
-          <div style={{ display: "flex", gap: 8 }}>
-            <button type="submit" className="dash-btn dash-btn-g" disabled={busy}>
-              {editing ? "Save changes" : createLabel}
-            </button>
-            {editing && (
-              <button type="button" className="dash-btn dash-btn-o" onClick={() => setEditing(null)} disabled={busy}>
+
+      {mode === "form" ? (
+        <Card><CardBody>
+          <form onSubmit={handleSubmit(submit)} className="dash-form" noValidate>
+            {fields.map((f) => {
+              const rules = {
+                required: f.required ? `${f.label} is required` : false,
+                valueAsNumber: f.type === "number",
+              };
+              return (
+                <DashField key={f.name} label={f.label} error={errors[f.name]?.message}>
+                  {f.type === "select" ? (
+                    <select className="dash-select" {...register(f.name, rules)}>
+                      <option value="" disabled>{f.placeholder || `Select ${f.label}`}</option>
+                      {f.options.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
+                  ) : f.type === "boolean" ? (
+                    <select className="dash-select" {...register(f.name, rules)}>
+                      <option value="" disabled>{f.placeholder || `Select ${f.label}`}</option>
+                      <option value="true">{f.trueLabel || "Yes"}</option>
+                      <option value="false">{f.falseLabel || "No"}</option>
+                    </select>
+                  ) : (
+                    <input
+                      type={f.type || "text"}
+                      className="dash-input"
+                      placeholder={f.placeholder}
+                      {...register(f.name, rules)}
+                    />
+                  )}
+                </DashField>
+              );
+            })}
+            <div style={{ display: "flex", gap: 8 }}>
+              <button type="submit" className="dash-btn dash-btn-g" disabled={busy}>
+                {editing ? "Save changes" : createLabel}
+              </button>
+              <button type="button" className="dash-btn dash-btn-o" onClick={backToList} disabled={busy}>
                 Cancel
               </button>
-            )}
-          </div>
-        </form>
-        {actionError && (
-          <div role="alert" style={{ marginTop: 12, padding: "9px 12px", borderRadius: 6, background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)", color: "var(--red)", fontSize: 12 }}>
-            {actionError}
-          </div>
-        )}
-      </CardBody></Card>
-
-      <Card style={{ overflowX: "auto" }}>
-        {loading ? (
-          <div className="dash-empty">Loading…</div>
-        ) : loadError ? (
-          <div className="dash-empty" style={{ color: "var(--red)" }}>{loadError}</div>
-        ) : rows.length === 0 ? (
-          <div className="dash-empty">{empty}</div>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                {columns.map((c) => <th key={c.key} className={alignClass(c.align)}>{c.label}</th>)}
-                {(editable || onDelete) && <th className="r">Actions</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  {columns.map((c) => (
-                    <td key={c.key} className={alignClass(c.align)}>
-                      {c.render ? c.render(row) : row[c.key]}
-                    </td>
+            </div>
+          </form>
+          {actionError && (
+            <div role="alert" style={{ marginTop: 12, padding: "9px 12px", borderRadius: 6, background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)", color: "var(--red)", fontSize: 12 }}>
+              {actionError}
+            </div>
+          )}
+        </CardBody></Card>
+      ) : (
+        <>
+          {actionError && (
+            <div role="alert" style={{ marginBottom: 12, padding: "9px 12px", borderRadius: 6, background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)", color: "var(--red)", fontSize: 12 }}>
+              {actionError}
+            </div>
+          )}
+          <Card style={{ overflowX: "auto" }}>
+            {loading ? (
+              <div className="dash-empty">Loading…</div>
+            ) : loadError ? (
+              <div className="dash-empty" style={{ color: "var(--red)" }}>{loadError}</div>
+            ) : rows.length === 0 ? (
+              <div className="dash-empty">{empty}</div>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    {columns.map((c) => <th key={c.key} className={alignClass(c.align)}>{c.label}</th>)}
+                    {(editable || onDelete) && <th className="r">Actions</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      {columns.map((c) => (
+                        <td key={c.key} className={alignClass(c.align)}>
+                          {c.render ? c.render(row) : row[c.key]}
+                        </td>
+                      ))}
+                      {(editable || onDelete) && <td className="r">
+                        <span style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end" }}>
+                          {editable && (
+                            <DashAction permission={permission} variant="o" onClick={() => openEdit(row)}>Edit</DashAction>
+                          )}
+                          {onDelete && (
+                            <DashAction permission={permission} variant="r" onClick={() => handleDelete(row)}>Remove</DashAction>
+                          )}
+                        </span>
+                      </td>}
+                    </tr>
                   ))}
-                  {(editable || onDelete) && <td className="r">
-                    <span style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end" }}>
-                      {editable && (
-                        <DashAction permission={permission} variant="o" onClick={() => setEditing(row)}>Edit</DashAction>
-                      )}
-                      {onDelete && (
-                        <DashAction permission={permission} variant="r" onClick={() => handleDelete(row)}>Remove</DashAction>
-                      )}
-                    </span>
-                  </td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        {hasPagination && (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, padding: "10px 12px", fontSize: 12, color: "var(--text2)" }}>
-            <button type="button" className="dash-btn dash-btn-o" onClick={() => onPageChange(page - 1)} disabled={page <= 1 || busy}>
-              ‹ Prev
-            </button>
-            <span className="mn">{page} / {totalPages}</span>
-            <button type="button" className="dash-btn dash-btn-o" onClick={() => onPageChange(page + 1)} disabled={page >= totalPages || busy}>
-              Next ›
-            </button>
-          </div>
-        )}
-      </Card>
+                </tbody>
+              </table>
+            )}
+            {hasPagination && (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, padding: "10px 12px", fontSize: 12, color: "var(--text2)" }}>
+                <button type="button" className="dash-btn dash-btn-o" onClick={() => onPageChange(page - 1)} disabled={page <= 1 || busy}>
+                  ‹ Prev
+                </button>
+                <span className="mn">{page} / {totalPages}</span>
+                <button type="button" className="dash-btn dash-btn-o" onClick={() => onPageChange(page + 1)} disabled={page >= totalPages || busy}>
+                  Next ›
+                </button>
+              </div>
+            )}
+          </Card>
+        </>
+      )}
     </DashSection>
   );
 };
