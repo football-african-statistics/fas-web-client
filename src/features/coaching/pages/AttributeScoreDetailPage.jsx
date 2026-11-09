@@ -68,7 +68,7 @@ const AttributeScoreDetailPage = () => {
               onClick={e.id === s?.id ? undefined : () => navigate(`/coach-scores/${e.id}`)}
               style={{ cursor: e.id === s?.id ? "default" : "pointer", marginBottom: 10 }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginBottom: 4 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--fs-sm)", marginBottom: 4 }}>
                 <span style={{ fontWeight: e.id === s?.id ? 800 : 400 }}>{toDateInput(e.evaluationDate)}</span>
                 <span className="mn">{e.scoreValue}</span>
               </div>

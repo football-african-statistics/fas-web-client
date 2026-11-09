@@ -65,7 +65,7 @@ const CoachHistoryDetailPage = () => {
             >
               <div>
                 <div style={{ fontSize: 12, fontWeight: 700 }}>{o.teamName}</div>
-                <div style={{ fontSize: 10, color: "var(--text3)" }}>{o.role} · {o.countryCode}</div>
+                <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{o.role} · {o.countryCode}</div>
               </div>
               <span className="mn" style={{ fontSize: 12 }}>{period(o)}</span>
             </div>

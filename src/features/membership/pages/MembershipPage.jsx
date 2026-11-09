@@ -14,7 +14,7 @@ const TierLabel = ({ children, color }) => (
 );
 
 const RequirementsBox = ({ title, items, accent = "var(--gold)", style }) => (
-  <div style={{ background: "var(--card2)", border: "1px solid var(--border)", borderRadius: 8, padding: 12, fontSize: 11, color: "var(--text2)", marginTop: 10, ...style }}>
+  <div style={{ background: "var(--card2)", border: "1px solid var(--border)", borderRadius: 8, padding: 12, fontSize: "var(--fs-sm)", color: "var(--text2)", marginTop: 10, ...style }}>
     <div style={{ fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>{title}</div>
     {items.map((it, i) => (
       <div key={i} style={{ display: "flex", gap: 6, marginBottom: 3 }}><span style={{ color: accent }}>→</span> {it}</div>
@@ -123,7 +123,7 @@ const MembershipPage = () => {
               { mark: "✓", label: m("fPlayersContact") }, { mark: "✓", label: m("fCoachesContact") },
               { mark: "✓", label: m("fRefereesContact") }, { mark: "✓", label: m("fAcademiesContact") },
             ]}
-            note={<div style={{ marginTop: 10, padding: "8px 12px", background: "rgba(245,200,66,.07)", borderRadius: 6, border: "1px solid rgba(245,200,66,.2)", fontSize: 10, color: "var(--gold)" }}>{m("bettingNote")}</div>}
+            note={<div style={{ marginTop: 10, padding: "8px 12px", background: "rgba(245,200,66,.07)", borderRadius: 6, border: "1px solid rgba(245,200,66,.2)", fontSize: "var(--fs-xs)", color: "var(--gold)" }}>{m("bettingNote")}</div>}
             button={{ label: m("btnBetting"), variant: "o", style: { borderColor: "var(--gold)", color: "var(--gold)" } }}
             cardStyle={{ borderColor: "rgba(245,200,66,.4)", background: "linear-gradient(135deg,var(--card),var(--gold-dim))" }} headBorder="rgba(245,200,66,.2)"
           />
@@ -206,7 +206,7 @@ const MembershipPage = () => {
               ))}
             </tbody>
           </table>
-          <div style={{ padding: "10px 14px", fontSize: 10, color: "var(--text3)", borderTop: "1px solid var(--border)" }}>
+          <div style={{ padding: "10px 14px", fontSize: "var(--fs-xs)", color: "var(--text3)", borderTop: "1px solid var(--border)" }}>
             <strong>✓✓</strong> = {m("legendVV")} | <strong>✓+C</strong> = {m("legendVC")} | <strong>✓</strong> = {m("legendV")} | <strong>✗</strong> = {m("legendX")}
           </div>
         </Card>

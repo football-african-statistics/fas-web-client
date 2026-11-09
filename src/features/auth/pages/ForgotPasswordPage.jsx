@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import Breadcrumbs from "../../../components/molecules/Breadcrumbs";
 import { useTranslation } from "react-i18next";
 import { useResetPassword } from "../hooks/useResetPassword";
 import ForgotPasswordRequestForm from "../components/ForgotPasswordRequestForm";
@@ -37,6 +38,7 @@ const ForgotPasswordPage = () => {
 
   return (
     <div className="fas" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, position: "relative" }}>
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0 }}><Breadcrumbs /></div>
       <div style={{ position: "absolute", top: 20, right: 20 }}>
         <LanguageSwitcher />
       </div>

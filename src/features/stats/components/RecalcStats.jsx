@@ -49,7 +49,7 @@ const RecalcStats = () => {
 
         {status === "running" && (
           <div style={{ marginTop: 14 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--text2)", marginBottom: 6 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--fs-sm)", color: "var(--text2)", marginBottom: 6 }}>
               <span>{prog.step}</span><span className="mn">{prog.percent}%</span>
             </div>
             <div style={{ height: 8, background: "var(--card2)", borderRadius: 4, overflow: "hidden", border: "1px solid var(--border)" }}>

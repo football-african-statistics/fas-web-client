@@ -70,16 +70,13 @@ export const SEED = {
   agents: [
     { id: "ag1", name: "Fadoul Hassan", license: "FIFA-2024-00123", company: "Elite Africa Sports", contact: "fadoul@example.com", nationality: "Egypt", countryId: "eg", players: "M. Salah, M. Sherif" },
   ],
-  /** Artículos de noticias (status: draft|published) — FAS-043. */
-  newsArticles: [
-    { id: "na1", title: "Morocco confirms all six stadiums ready for AFCON 2025", category: "AFCON", country: "Morocco", status: "published", body: "The Royal Moroccan Football Federation confirmed today that all six host stadiums have passed CAF inspection ahead of the tournament.", createdAt: "2026-07-15" },
-    { id: "na2", title: "Osimhen set for AFCON return after Galatasaray loan", category: "Transfers", country: "Nigeria", status: "published", body: "The striker is expected to feature for Nigeria after completing his loan spell.", createdAt: "2026-07-15" },
-    { id: "na3", title: "Achraf Hakimi named CAF African Player of the Year 2024", category: "Awards", country: "Morocco", status: "published", body: "The PSG full-back caps a stellar year with the continent's top individual honour.", createdAt: "2026-07-14" },
-    { id: "na4", title: "Cameroon name 26-man squad for AFCON 2025 — Onana included", category: "National Teams", country: "Cameroon", status: "published", body: "The Indomitable Lions' provisional list features the Manchester United goalkeeper.", createdAt: "2026-07-14" },
-    { id: "na5", title: "CAF Champions League: Coton Sport stun Raja Casablanca in QF first leg", category: "CAF CL", country: "", status: "published", body: "A late winner gives the Cameroonian side the advantage heading into the second leg.", createdAt: "2026-07-13" },
-    { id: "na6", title: "Senegal top WC Qualifiers Group C with perfect record", category: "National Teams", country: "Senegal", status: "published", body: "The Teranga Lions maintain their unbeaten run at the top of the group.", createdAt: "2026-07-12" },
-    { id: "na7", title: "Winter transfer window opens: 12 African deals on day one", category: "Transfers", country: "", status: "draft", body: "A busy opening day saw twelve confirmed moves involving African players across Europe's top leagues.", createdAt: "2026-07-16" },
-  ],
+  /**
+   * Artículos de noticias de la redacción (status: draft|published) — FAS-043.
+   * Sin artículos de ejemplo (los anteriores atribuían hechos falsos a personas
+   * reales): la portada muestra además noticias generadas con datos reales
+   * (news/data/generatedNews.js).
+   */
+  newsArticles: [],
 
   // ── Datos por usuario (scoped por email) — mensajería, ofertas, favoritos ──
   /** Hilos de conversación entre usuarios (mensajería / contacto). */
@@ -339,13 +336,16 @@ const dataSlice = createSlice({
     },
 
     // ── Favoritos ──────────────────────────────────────────────────────────
+    // Sin cuenta también se pueden guardar (userEmail null): quedan en este navegador.
     addFavorite: {
       reducer: (state, { payload }) => {
         if (!state.favorites.some((f) => f.userEmail === payload.userEmail && f.kind === payload.kind && f.refId === payload.refId)) {
           state.favorites.push(payload);
         }
       },
-      prepare: ({ userEmail, kind, refId, label }) => ({ payload: { id: nanoid(6), userEmail, kind, refId, label } }),
+      prepare: ({ userEmail = null, kind, refId, label, to, sub, iso, gender, club }) => ({
+        payload: { id: nanoid(6), userEmail, kind, refId, label, to, sub, iso, gender, club, at: new Date().toISOString() },
+      }),
     },
     removeFavorite: (state, { payload: id }) => { state.favorites = state.favorites.filter((f) => f.id !== id); },
 
@@ -422,7 +422,9 @@ export const selectPublishedNews = (s) => s.data.newsArticles.filter((n) => n.st
 export const selectThreads = (s) => s.data.threads;
 export const threadsForUser = (s, email) => s.data.threads.filter((t) => t.participants.includes(email));
 export const selectFavorites = (s) => s.data.favorites;
-export const favoritesForUser = (s, email) => s.data.favorites.filter((f) => f.userEmail === email);
+/** Favoritos de quien navega: los suyos y los guardados sin cuenta en este navegador. */
+export const favoritesOf = (favorites, email) => favorites.filter((f) => f.userEmail == null || f.userEmail === email);
+export const favoritesForUser = (s, email) => favoritesOf(s.data.favorites, email);
 export const selectOffers = (s) => s.data.offers;
 export const offersForUser = (s, email) => s.data.offers.filter((o) => o.from === email || o.to === email);
 export const selectApplications = (s) => s.data.applications;

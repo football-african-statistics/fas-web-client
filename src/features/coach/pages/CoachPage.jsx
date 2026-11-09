@@ -10,9 +10,9 @@ import { useTeams } from "../../teams/hooks/useTeams";
 import { fullName, ageFromDob } from "../../../lib/entityFormat";
 
 const career = [
-  { years: "2024 – Now", team: "Cameroon NT 🇨🇲", teamV: "green", role: "Head Coach · Indomitable Lions", right: <span style={{ textAlign: "right", color: "var(--gold)", fontSize: 11 }}>AFCON 2025 →</span> },
+  { years: "2024 – Now", team: "Cameroon NT 🇨🇲", teamV: "green", role: "Head Coach · Indomitable Lions", right: <span style={{ textAlign: "right", color: "var(--gold)", fontSize: "var(--fs-sm)" }}>AFCON 2025 →</span> },
   { years: "2020 – 2023", team: "Sint-Truiden VV 🇧🇪", role: "Head Coach · Belgian Pro League" },
-  { years: "2017 – 2020", team: "OH Leuven 🇧🇪", role: "Head Coach · Promoted D1B", right: <span style={{ textAlign: "right", color: "var(--green)", fontSize: 11 }}>🏆 D1B</span> },
+  { years: "2017 – 2020", team: "OH Leuven 🇧🇪", role: "Head Coach · Promoted D1B", right: <span style={{ textAlign: "right", color: "var(--green)", fontSize: "var(--fs-sm)" }}>🏆 D1B</span> },
   { years: "2012 – 2017", team: "Lommel United 🇧🇪", role: "Head Coach" },
   { years: "2008 – 2012", team: "Various 🇧🇪", role: "Assistant / Youth Coach", last: true },
 ];
@@ -76,7 +76,7 @@ const CoachPage = () => {
           years: `${h.startYear ?? "?"} – ${h.endYear ?? "Now"}`,
           team: h.teamName,
           role: [h.role, h.countryCode].filter(Boolean).join(" · "),
-          right: h.achievementBadge ? <span style={{ textAlign: "right", color: "var(--gold)", fontSize: 11 }}>🏆 {h.achievementBadge}</span> : null,
+          right: h.achievementBadge ? <span style={{ textAlign: "right", color: "var(--gold)", fontSize: "var(--fs-sm)" }}>🏆 {h.achievementBadge}</span> : null,
           last: i === arr.length - 1,
         }))
     : career;
@@ -132,9 +132,9 @@ const CoachPage = () => {
           </div>
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 10, color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".5px" }}>{t("pages.coach.winRate")}</div>
+          <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".5px" }}>{t("pages.coach.winRate")}</div>
           <div style={{ fontFamily: "var(--head)", fontSize: 56, fontWeight: 900, color: "var(--green)", lineHeight: 1 }}>{usingApi ? winRate : "62%"}</div>
-          <div style={{ fontSize: 10, color: "var(--text3)", marginTop: 2 }}>{usingApi ? `${teamMatches.length} ${t("pages.coach.matchesWith", "matches with")} ${teamName ?? "—"}` : t("pages.coach.winRateSub")}</div>
+          <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", marginTop: 2 }}>{usingApi ? `${teamMatches.length} ${t("pages.coach.matchesWith", "matches with")} ${teamName ?? "—"}` : t("pages.coach.winRateSub")}</div>
         </div>
       </div>
     </div>
@@ -168,13 +168,13 @@ const CoachPage = () => {
               </div>
             ))}
             <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
-              <div style={{ fontSize: 10, color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".5px", marginBottom: 10 }}>{t("pages.coach.attributes")}</div>
+              <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".5px", marginBottom: 10 }}>{t("pages.coach.attributes")}</div>
               {attributes.length === 0 && <div className="dash-empty">{t("pages.coach.noAttributes", "No attribute scores recorded yet.")}</div>}
               {attributes.map((a) => (
                 <div key={a.id ?? a.label} style={{ marginBottom: 9, cursor: a.id ? "pointer" : undefined }} onClick={a.id ? () => navigate(`/coach-scores/${a.id}`) : undefined}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
-                    <span style={{ fontSize: 11, color: "var(--text2)" }}>{a.label}</span>
-                    <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--green)" }}>{a.val}</span>
+                    <span style={{ fontSize: "var(--fs-sm)", color: "var(--text2)" }}>{a.label}</span>
+                    <span style={{ fontFamily: "var(--mono)", fontSize: "var(--fs-sm)", color: "var(--green)" }}>{a.val}</span>
                   </div>
                   <div className="prog-bar"><div className="prog-fill" style={{ width: `${a.val}%` }} /></div>
                 </div>

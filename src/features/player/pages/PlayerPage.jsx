@@ -13,6 +13,7 @@ import { ROLES } from "../../auth/config/roles";
 import { fullName, ageFromDob, formatValue } from "../../../lib/entityFormat";
 import { splitDateTime } from "../../../lib/dateTime";
 import { setLinkedPlayerId } from "../../../lib/myPlayerLink";
+import MediaGallery from "../../media/components/MediaGallery";
 
 /** Quita duplicados según una clave (la API devuelve a veces filas repetidas). */
 const uniqueBy = (items, key) => {
@@ -112,7 +113,7 @@ const PlayerPage = () => {
               : initials(player)}
           </div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 10, color: "var(--text3)", letterSpacing: ".8px", textTransform: "uppercase", marginBottom: 6 }}>
+            <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", letterSpacing: ".8px", textTransform: "uppercase", marginBottom: 6 }}>
               {[player.position, player.shirtNumber != null ? `#${player.shirtNumber}` : null, age != null ? `${age}` : null].filter(Boolean).join(" · ")}
             </div>
             <div className="pl-name">{fullName(player)}</div>
@@ -147,7 +148,7 @@ const PlayerPage = () => {
           <StatBox value={statValue(stats?.totalYellowCards)} label={t("pages.player.sYellow")} variant="gold" />
           <StatBox value={statValue(stats?.totalRedCards)} label={t("pages.player.sRed")} variant="red" />
         </div>
-        {season && <div style={{ fontSize: 10, color: "var(--text3)", marginTop: 6 }}>{season.name}</div>}
+        {season && <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", marginTop: 6 }}>{season.name}</div>}
       </div>
     </div>
 
@@ -158,7 +159,7 @@ const PlayerPage = () => {
             <CardHead
               title={t("pages.player.profile")}
               right={canClaim && (
-                <button type="button" className="btn-explore" style={{ width: "auto", padding: "6px 14px", fontSize: 11 }} onClick={handleClaim}>
+                <button type="button" className="btn-explore" style={{ width: "auto", padding: "6px 14px", fontSize: "var(--fs-sm)" }} onClick={handleClaim}>
                   {t("pages.player.claimAsMe", "Use as my profile")}
                 </button>
               )}
@@ -203,8 +204,8 @@ const PlayerPage = () => {
                 {attributes.map((a) => (
                   <div key={a.id} style={{ marginBottom: 9 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
-                      <span style={{ fontSize: 11, color: "var(--text2)" }}>{a.displayName || a.code}{a.category ? ` · ${a.category}` : ""}</span>
-                      <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--green)" }}>{a.scoreValue ?? "—"}</span>
+                      <span style={{ fontSize: "var(--fs-sm)", color: "var(--text2)" }}>{a.displayName || a.code}{a.category ? ` · ${a.category}` : ""}</span>
+                      <span style={{ fontFamily: "var(--mono)", fontSize: "var(--fs-sm)", color: "var(--green)" }}>{a.scoreValue ?? "—"}</span>
                     </div>
                     <div className="prog-bar"><div className="prog-fill" style={{ width: `${Math.min(100, a.scoreValue ?? 0)}%` }} /></div>
                   </div>
@@ -239,11 +240,15 @@ const PlayerPage = () => {
                 <div className="c mn" style={s.assists ? { color: "var(--blue)" } : undefined}>{s.assists ?? 0}</div>
                 <div className={`c mn ${s.yellowCards ? "gold" : ""}`}>{s.yellowCards || "—"}</div>
                 <div className={`c mn ${s.redCards ? "r" : ""}`}>{s.redCards || "—"}</div>
-                <div className="c"><span className={`fp ${res === "W" ? "fw" : res === "D" ? "fd" : "fl"}`}>{res}</span> <span className="mn" style={{ fontSize: 10 }}>{own}–{other}</span></div>
+                <div className="c"><span className={`fp ${res === "W" ? "fw" : res === "D" ? "fd" : "fl"}`}>{res}</span> <span className="mn" style={{ fontSize: "var(--fs-xs)" }}>{own}–{other}</span></div>
               </div>
             );
           })}
         </Card>
+
+        <div style={{ marginTop: 14 }}>
+          <MediaGallery ownerType="PLAYER" ownerId={player.id} />
+        </div>
       </div>
     </div>
   </div>

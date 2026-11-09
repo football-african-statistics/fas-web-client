@@ -7,7 +7,7 @@ import Badge from "../../../components/atoms/Badge";
 import StatBox from "../../../components/atoms/StatBox";
 import InfoList from "../../../components/molecules/InfoList";
 import ContactButton from "../../messaging/components/ContactButton";
-import FollowButton from "../../favorites/components/FollowButton";
+import FavoriteStar from "../../favorites/components/FavoriteStar";
 import { selectReferees, selectCountries } from "../../../app/slices/dataSlice";
 import {
   useReferee,
@@ -18,6 +18,7 @@ import {
 import { useFederations } from "../../governance/hooks/useGovernance";
 import { useTeamLookup } from "../../competitions/hooks/useEntityLookup";
 import { fullName, ageFromDob } from "../../../lib/entityFormat";
+import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
 import { splitDateTime } from "../../../lib/dateTime";
 import { refereeEmailFor } from "../utils/refereeEmail";
 
@@ -30,11 +31,6 @@ const DEMO_CERTIFICATIONS = [
   { k: "CAF fitness test", v: "Passed", variant: "green" },
   { k: "VAR certification", v: "In progress", variant: "gold" },
 ];
-
-const DemoBadge = () => {
-  const { t } = useTranslation();
-  return <Badge variant="dim" title={t("demo.hint", "Sample content until the API provides this data")}>{t("demo.badge", "Demo data")}</Badge>;
-};
 
 const Hero = ({ name, title, meta, badges, actions, rating }) => {
   const { t } = useTranslation();
@@ -50,7 +46,7 @@ const Hero = ({ name, title, meta, badges, actions, rating }) => {
           <div style={{ display: "flex", gap: 6, marginTop: 10 }}>{actions}</div>
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 10, color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".5px" }}>{t("pages.referee.avgRating", "Avg. rating")}</div>
+          <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".5px" }}>{t("pages.referee.avgRating", "Avg. rating")}</div>
           <div style={{ fontFamily: "var(--head)", fontSize: 56, fontWeight: 900, color: "var(--green)", lineHeight: 1 }}>{rating}</div>
         </div>
       </div>
@@ -63,20 +59,11 @@ Hero.propTypes = {
   badges: PropTypes.node, actions: PropTypes.node, rating: PropTypes.node,
 };
 
-const BackLink = () => {
-  const { t } = useTranslation();
-  return (
-    <div style={{ marginBottom: 12 }}>
-      <Link to="/referees" style={{ fontSize: 12, color: "var(--blue)" }}>← {t("pages.referee.allReferees", "All referees")}</Link>
-    </div>
-  );
-};
-
 const CertificationsCard = () => {
   const { t } = useTranslation();
   return (
     <Card style={{ marginTop: 14 }}>
-      <CardHead title={t("pages.referee.certifications", "Certifications")} right={<DemoBadge />} />
+      <CardHead title={t("pages.referee.certifications", "Certifications")} />
       <CardBody>
         <InfoList rows={DEMO_CERTIFICATIONS.map((c) => ({ k: c.k, v: <Badge variant={c.variant}>{c.v}</Badge> }))} />
       </CardBody>
@@ -88,8 +75,8 @@ const CertificationsCard = () => {
 const ScoreBar = ({ label, value }) => (
   <div style={{ marginBottom: 9 }}>
     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
-      <span style={{ fontSize: 11, color: "var(--text2)" }}>{label}</span>
-      <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--green)" }}>{fmt1(value)}</span>
+      <span style={{ fontSize: "var(--fs-sm)", color: "var(--text2)" }}>{label}</span>
+      <span style={{ fontFamily: "var(--mono)", fontSize: "var(--fs-sm)", color: "var(--green)" }}>{fmt1(value)}</span>
     </div>
     <div className="prog-bar"><div className="prog-fill" style={{ width: `${Math.min(100, (value ?? 0) * 10)}%` }} /></div>
   </div>
@@ -136,14 +123,13 @@ const ApiRefereeView = ({ referee }) => {
           <Badge variant={referee.isActive ? "green" : "dim"}>{referee.isActive ? t("pages.referee.active", "Active") : t("pages.referee.inactive", "Inactive")}</Badge>
         </>}
         actions={<>
-          <FollowButton kind="referee" refId={referee.id} label={name} />
+          <FavoriteStar kind="referee" refId={referee.id} to={`/referees/${referee.id}`} label={name} />
           <ContactButton toEmail={refereeEmailFor(name)} toName={name} subject={`Referee enquiry: ${name}`} variant="o" />
         </>}
         rating={fmt1(summary?.avgOverall)}
       />
 
       <div className="wrap">
-        <BackLink />
         <div className="grid-2">
           <div>
             <Card style={{ marginBottom: 14 }}>
@@ -197,7 +183,7 @@ const ApiRefereeView = ({ referee }) => {
                     style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "10px 14px", color: "var(--text)", textDecoration: "none", borderBottom: i < matches.length - 1 ? "1px solid var(--border)" : "none" }}
                   >
                     <div>
-                      <div style={{ fontSize: 10, color: "var(--text3)" }}>{date || "—"} · {m.status}</div>
+                      <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{date || "—"} · {m.status}</div>
                       <div style={{ fontSize: 12, fontWeight: 600, marginTop: 2 }}>{team(m.homeTeamId)?.name ?? "—"} vs {team(m.awayTeamId)?.name ?? "—"}</div>
                     </div>
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -238,13 +224,12 @@ const MockRefereeView = ({ referee }) => {
         meta={referee.nationality}
         badges={<><Badge variant="gold">FIFA</Badge><Badge variant="blue">{referee.org}</Badge><Badge variant="green">{t("pages.referee.active", "Active")}</Badge></>}
         actions={<>
-          <FollowButton kind="referee" refId={referee.id} label={referee.name} />
+          <FavoriteStar kind="referee" refId={referee.id} to={`/referees/${referee.id}`} label={referee.name} />
           <ContactButton toEmail={refereeEmailFor(referee.name)} toName={referee.name} subject={`Referee enquiry: ${referee.name}`} variant="o" />
         </>}
         rating="8.6"
       />
       <div className="wrap">
-        <BackLink />
         <div className="grid-2">
           <div>
             <Card style={{ marginBottom: 14 }}>
@@ -271,7 +256,7 @@ const MockRefereeView = ({ referee }) => {
               {DEMO_MATCHES.map((m, i) => (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", borderBottom: i < DEMO_MATCHES.length - 1 ? "1px solid var(--border)" : "none" }}>
                   <div>
-                    <div style={{ fontSize: 10, color: "var(--text3)" }}>{m.date}</div>
+                    <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{m.date}</div>
                     <div style={{ fontSize: 12, fontWeight: 600, marginTop: 2 }}>{m.match}</div>
                   </div>
                   <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -302,12 +287,12 @@ const RefereeDetailPage = () => {
   const { t } = useTranslation();
   const referee = useReferee(id);
   const mock = useSelector(selectReferees).find((r) => r.id === id);
+  usePageCrumb(referee.data ? fullName(referee.data) : mock?.name);
 
   if (referee.data) return <ApiRefereeView referee={referee.data} />;
   if (mock) return <MockRefereeView referee={mock} />;
   return (
     <div className="wrap">
-      <BackLink />
       <div className="dash-empty">
         {referee.isLoading ? "Loading…" : t("pages.referee.notFound", "Referee not found.")}
       </div>

@@ -23,7 +23,7 @@ describe("Typography", () => {
 
   it("applies the variant styles", () => {
     render(<Typography variant="caption">caption</Typography>);
-    expect(screen.getByText("caption")).toHaveClass("text-xs", "text-gray-500");
+    expect(screen.getByText("caption")).toHaveClass("text-xs", "text-[color:var(--text3)]");
   });
 
   it("appends a custom className", () => {

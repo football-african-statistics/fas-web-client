@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, userEvent, waitFor } from "../../../test/test-utils";
+import { render, screen, waitFor } from "../../../test/test-utils";
 import { mockGraphqlByOperation, list } from "../../../test/graphqlMock";
 
 vi.mock("../../../lib/graphqlClient", async (orig) => ({
@@ -40,9 +40,10 @@ describe("ClubPage (API)", () => {
   it("lists real clubs (no national teams) with squad size and value", async () => {
     render(<ClubPage />, { route: "/club" });
     expect(await screen.findByText("Clubs Directory", { exact: false })).toBeInTheDocument();
-    expect(screen.getByText("Enyimba FC")).toBeInTheDocument();
+    expect(await screen.findByText("Enyimba FC")).toBeInTheDocument();
     expect(screen.getByText("Kano Lions FC")).toBeInTheDocument();
-    expect(screen.queryByText("Nigeria")).not.toBeInTheDocument();
+    // La selección (Nigeria) no aparece entre los clubes de la API (la cuadrícula de países sí la nombra).
+    expect(screen.queryByText("Nigeria", { selector: "div" })).not.toBeInTheDocument();
     expect(await screen.findByText("2 players")).toBeInTheDocument();
     expect(screen.getByText("€2M")).toBeInTheDocument();
   });
@@ -62,19 +63,28 @@ describe("ClubPage (API)", () => {
     expect(screen.getByText("Musa Bello")).toBeInTheDocument();
   });
 
-  it("shows stadium and identity as demo data while the API lacks those fields", async () => {
+  it("orders the club details card from the president down, grouped by section", async () => {
     render(<ClubPage />, { route: "/club?team=eny" });
-    expect(await screen.findByText("Enyimba FC")).toBeInTheDocument();
-    const card = screen.getByText("Stadium & identity").closest(".card");
-    expect(card).toHaveTextContent("Demo data");
-    expect(card).toHaveTextContent("Stade Ahmadou Ahidjo");
-    // Los datos de ejemplo no se mezclan con la ficha real.
-    expect((await screen.findByText("Finidi George")).closest(".card")).not.toHaveTextContent("Demo data");
+    expect(await screen.findByText("Finidi George")).toBeInTheDocument();
+    const card = screen.getByText("Club Details").closest(".card");
+    const sections = [...card.querySelectorAll(".squad-pos-lbl")].map((n) => n.textContent);
+    expect(sections).toEqual(["Club", "Competition", "Kit", "Squad"]);
+    const keys = [...card.querySelectorAll(".info-row .ik")].map((n) => n.textContent);
+    expect(keys.slice(0, 3)).toEqual(["President", "Head Coach", "Founded"]);
+    expect(keys).toContain("Squad value");
+    expect(card).toHaveTextContent("CategoryMen"); // enum MASCULINE traducido
+    // No queda la tarjeta aparte de identidad.
+    expect(screen.queryByText("Stadium & identity")).not.toBeInTheDocument();
   });
 
-  it("links back to the directory", async () => {
+  it("shows the sample values without demo marks or footnote", async () => {
     render(<ClubPage />, { route: "/club?team=eny" });
-    await userEvent.click(await screen.findByRole("link", { name: /All clubs/ }));
-    expect(await screen.findByText("Kano Lions FC")).toBeInTheDocument();
+    expect(await screen.findByText("Finidi George")).toBeInTheDocument();
+    const card = screen.getByText("Club Details").closest(".card");
+    const valueOf = (key) => [...card.querySelectorAll(".info-row")].find((r) => r.querySelector(".ik").textContent === key).querySelector(".iv");
+    expect(valueOf("President")).toHaveTextContent(/^Mbappé Léppé$/);
+    expect(card.querySelector(".demo-mark")).toBeNull();
+    expect(card).not.toHaveTextContent("Sample data until the API provides it.");
   });
+
 });

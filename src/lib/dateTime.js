@@ -55,3 +55,13 @@ export const splitDateTime = (iso) => {
     time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
   };
 };
+
+/**
+ * Fecha "AAAA-MM-DD" como día/mes/año ("1988-12-17" → "17/12/1988"), igual en
+ * todos los idiomas y sin desfase de zona horaria (se lee el texto, no un Date).
+ * Si no es una fecha completa (p. ej. solo el año), se devuelve tal cual.
+ */
+export function formatDayMonthYear(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ""));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : value ?? null;
+}

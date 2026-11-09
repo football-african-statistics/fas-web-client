@@ -16,18 +16,18 @@ const PlanCard = ({ title, titleClass = "", subtitle, price, priceColor = "var(-
     <div className="card-head" style={headBorder ? { borderColor: headBorder } : undefined}>
       <div>
         <div className={`card-title ${titleClass}`}>{title}</div>
-        <div style={{ fontSize: 10, color: "var(--text3)", marginTop: 2 }}>{subtitle}</div>
+        <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", marginTop: 2 }}>{subtitle}</div>
       </div>
       <div style={{ textAlign: "right" }}>
         <div style={{ fontFamily: "var(--head)", fontSize: 32, fontWeight: 900, color: priceColor, lineHeight: 1 }}>{price}</div>
-        <div style={{ fontSize: 9, color: "var(--text3)" }}>{t("p5.planOneOff")}</div>
+        <div style={{ fontSize: "var(--fs-2xs)", color: "var(--text3)" }}>{t("p5.planOneOff")}</div>
       </div>
     </div>
     <CardBody>
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols},1fr)`, gap: 4 }}>
         {features.map((f, i) => (
-          <div key={i} style={{ fontSize: 11, padding: "3px 0", display: "flex", alignItems: "center", gap: 5 }}>
-            <Mark mark={f.mark} /> {f.label} {f.note && <span style={{ color: f.noteColor || "var(--gold)", fontSize: 9 }}>{f.note}</span>}
+          <div key={i} style={{ fontSize: "var(--fs-sm)", padding: "3px 0", display: "flex", alignItems: "center", gap: 5 }}>
+            <Mark mark={f.mark} /> {f.label} {f.note && <span style={{ color: f.noteColor || "var(--gold)", fontSize: "var(--fs-2xs)" }}>{f.note}</span>}
           </div>
         ))}
       </div>

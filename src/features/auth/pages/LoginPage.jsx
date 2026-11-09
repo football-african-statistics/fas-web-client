@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
+import Breadcrumbs from "../../../components/molecules/Breadcrumbs";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../hooks/useAuth";
 import { useRealLogin } from "../hooks/useRealLogin";
@@ -40,6 +41,7 @@ const LoginPage = () => {
 
   return (
     <div className="fas" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, position: "relative" }}>
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0 }}><Breadcrumbs /></div>
       <div style={{ position: "absolute", top: 20, right: 20 }}>
         <LanguageSwitcher />
       </div>
@@ -55,7 +57,7 @@ const LoginPage = () => {
               {t("auth.subtitle")}
             </p>
           </div>
-          <div style={{ fontSize: 11, color: "var(--text3)" }}>
+          <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>
             {t("auth.demoPassword")} <span className="mn green">{DEMO_PASSWORD}</span>
           </div>
         </div>

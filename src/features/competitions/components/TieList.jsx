@@ -8,7 +8,7 @@ const TieList = ({ ties, variant = "gold" }) => (
       <div key={d.id ?? i} style={{ padding: "12px 0", borderBottom: i < ties.length - 1 ? "1px solid var(--border)" : "none", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div>
           <div style={{ fontSize: 12, fontWeight: 700 }} className={d.winner === "a" ? "green" : undefined}>{d.a}</div>
-          <div style={{ fontSize: 10, color: "var(--text3)" }}>vs</div>
+          <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>vs</div>
           <div style={{ fontSize: 12, fontWeight: 700 }} className={d.winner === "b" ? "green" : undefined}>{d.b}</div>
         </div>
         <Badge variant={variant}>{d.tag}</Badge>

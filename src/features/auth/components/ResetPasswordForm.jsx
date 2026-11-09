@@ -38,7 +38,7 @@ const ResetPasswordForm = ({ onSubmit, onCancel, email, error, loading = false, 
           pattern: { value: /^\d{6}$/, message: t("auth.confirmCodeInvalid") },
         })}
       />
-      {errors.code && <div className="red" style={{ fontSize: 11, marginTop: 4 }}>{errors.code.message}</div>}
+      {errors.code && <div className="red" style={{ fontSize: "var(--fs-sm)", marginTop: 4 }}>{errors.code.message}</div>}
 
       <label className="ik" style={{ display: "block", margin: "16px 0 6px" }}>{t("auth.newPasswordLabel")}</label>
       <input
@@ -52,7 +52,7 @@ const ResetPasswordForm = ({ onSubmit, onCancel, email, error, loading = false, 
           minLength: { value: 8, message: t("auth.passwordMin") },
         })}
       />
-      {errors.newPassword && <div className="red" style={{ fontSize: 11, marginTop: 4 }}>{errors.newPassword.message}</div>}
+      {errors.newPassword && <div className="red" style={{ fontSize: "var(--fs-sm)", marginTop: 4 }}>{errors.newPassword.message}</div>}
 
       <label className="ik" style={{ display: "block", margin: "16px 0 6px" }}>{t("auth.confirmPasswordLabel")}</label>
       <input
@@ -66,7 +66,7 @@ const ResetPasswordForm = ({ onSubmit, onCancel, email, error, loading = false, 
           validate: (v) => v === getValues("newPassword") || t("auth.passwordMismatch"),
         })}
       />
-      {errors.confirmPassword && <div className="red" style={{ fontSize: 11, marginTop: 4 }}>{errors.confirmPassword.message}</div>}
+      {errors.confirmPassword && <div className="red" style={{ fontSize: "var(--fs-sm)", marginTop: 4 }}>{errors.confirmPassword.message}</div>}
 
       {error && (
         <div role="alert" style={{ marginTop: 14, padding: "9px 12px", borderRadius: 6, background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)", color: "var(--red)", fontSize: 12 }}>

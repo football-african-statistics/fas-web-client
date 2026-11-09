@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isAfricanFeature, isoFromProperties, resolveCountry } from "./mapHelpers";
+import { isAfricanFeature, isoFromProperties, resolveCountry, isOnVisibleSide, centralAngle, fitAltitude } from "./mapHelpers";
 import { AFRICA_COUNTRIES } from "../data/africaCountries";
 
 describe("mapHelpers", () => {
@@ -59,5 +59,49 @@ describe("mapHelpers", () => {
 
   it("dataset contains exactly the 54 African countries", () => {
     expect(Object.keys(AFRICA_COUNTRIES)).toHaveLength(54);
+  });
+});
+
+describe("isOnVisibleSide", () => {
+  const pov = { lat: 2, lng: 16, altitude: 1.8 }; // vista inicial del globo, centrada en África
+
+  it("shows points on the face of the globe that looks at the camera", () => {
+    expect(isOnVisibleSide(pov, { lat: 26.5, lng: 29.9 })).toBe(true); // Egypt
+    expect(isOnVisibleSide(pov, { lat: -20.3, lng: 57.6 })).toBe(true); // Mauritius
+    expect(isOnVisibleSide(pov, { lat: 16.0, lng: -24.0 })).toBe(true); // Cabo Verde
+  });
+
+  it("hides points behind the globe or past the horizon", () => {
+    expect(isOnVisibleSide(pov, { lat: 0, lng: -150 })).toBe(false);
+    expect(isOnVisibleSide({ lat: 0, lng: 100, altitude: 1.5 }, { lat: 14.4, lng: -14.5 })).toBe(false); // Senegal
+  });
+
+  it("handles a missing point of view", () => {
+    expect(isOnVisibleSide(undefined, { lat: 0, lng: 0 })).toBe(false);
+  });
+});
+
+describe("centralAngle", () => {
+  it("is 0 for the same point and π for antipodes", () => {
+    expect(centralAngle({ lat: 10, lng: 20 }, { lat: 10, lng: 20 })).toBeCloseTo(0);
+    expect(centralAngle({ lat: 0, lng: 0 }, { lat: 0, lng: 180 })).toBeCloseTo(Math.PI);
+  });
+});
+
+describe("fitAltitude", () => {
+  const opts = { base: 1.3, referenceAspect: 1.45, max: 2.8 };
+
+  it("keeps the base altitude on boxes as wide as the reference or wider", () => {
+    expect(fitAltitude({ width: 1000, height: 690 }, opts)).toBeCloseTo(1.3, 1);
+    expect(fitAltitude({ width: 2000, height: 600 }, opts)).toBe(1.3);
+  });
+
+  it("moves the camera away on narrow (portrait) boxes, up to the max", () => {
+    expect(fitAltitude({ width: 350, height: 420 }, opts)).toBeCloseTo(1.3 * (1.45 / (350 / 420)));
+    expect(fitAltitude({ width: 100, height: 1000 }, opts)).toBe(2.8);
+  });
+
+  it("falls back to the base altitude without a measured box", () => {
+    expect(fitAltitude({ width: 0, height: 0 }, opts)).toBe(1.3);
   });
 });

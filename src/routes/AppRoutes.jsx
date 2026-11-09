@@ -1,8 +1,22 @@
-import { Routes, Route, Outlet } from "react-router-dom";
+import { Routes, Route, Outlet, Navigate } from "react-router-dom";
 import Layout from "../components/organisms/Layout";
 
 import HomePage from "../features/home/pages/HomePage";
 import CountryPage from "../features/country/pages/CountryPage";
+import CountryClubPage from "../features/country/pages/CountryClubPage";
+import CountryLeaguePage from "../features/country/pages/CountryLeaguePage";
+import CountryLeagueSectionPage from "../features/country/pages/CountryLeagueSectionPage";
+import CountryClubResultsPage from "../features/country/pages/CountryClubResultsPage";
+import CountryMatchPage from "../features/country/pages/CountryMatchPage";
+import LeaguePlayerPage from "../features/player/pages/LeaguePlayerPage";
+import LeaguesDirectoryPage from "../features/league/pages/LeaguesDirectoryPage";
+import CoachesDirectoryPage from "../features/coaching/pages/CoachesDirectoryPage";
+import ClubCoachPage from "../features/coaching/pages/ClubCoachPage";
+import NationalTeamsPage from "../features/nationalTeams/pages/NationalTeamsPage";
+import NationalPlayersPage from "../features/nationalTeams/pages/NationalPlayersPage";
+import NationalCoachesPage from "../features/nationalTeams/pages/NationalCoachesPage";
+import NationalTeamPage from "../features/nationalTeams/pages/NationalTeamPage";
+import NationalPlayerPage from "../features/nationalTeams/pages/NationalPlayerPage";
 import LeaguePage from "../features/league/pages/LeaguePage";
 import ClubPage from "../features/club/pages/ClubPage";
 import PlayerPage from "../features/player/pages/PlayerPage";
@@ -17,7 +31,7 @@ import CafChampionsLeaguePage from "../features/competitions/pages/CafChampionsL
 import CafConfederationPage from "../features/competitions/pages/CafConfederationPage";
 import ChanPage from "../features/competitions/pages/ChanPage";
 import WorldCupQualifiersPage from "../features/competitions/pages/WorldCupQualifiersPage";
-import ClubInternationalPage from "../features/competitions/pages/ClubInternationalPage";
+import InternationalCompetitionPage from "../features/competitions/pages/InternationalCompetitionPage";
 
 import MembershipPage from "../features/membership/pages/MembershipPage";
 import CheckoutPage from "../features/checkout/pages/CheckoutPage";
@@ -28,10 +42,10 @@ import FaqPage from "../features/faq/pages/FaqPage";
 import TermsPage from "../features/terms/pages/TermsPage";
 
 import AbroadPage from "../features/abroad/pages/AbroadPage";
-import AbroadRegionPage from "../features/abroad/pages/AbroadRegionPage";
 import TransfersPage from "../features/transfers/pages/TransfersPage";
 import MarketValuePage from "../features/marketValue/pages/MarketValuePage";
 import NewsPage from "../features/news/pages/NewsPage";
+import NewsArticlePage from "../features/news/pages/NewsArticlePage";
 import NationalSquadPage from "../features/nationalSquad/pages/NationalSquadPage";
 import FasTvPage from "../features/fastv/pages/FasTvPage";
 import MatchesPage from "../features/matches/pages/MatchesPage";
@@ -42,7 +56,9 @@ import AttributeScoreDetailPage from "../features/coaching/pages/AttributeScoreD
 import TacticalAttributeDetailPage from "../features/coaching/pages/TacticalAttributeDetailPage";
 import RefereesDirectoryPage from "../features/directories/pages/RefereesDirectoryPage";
 import RefereeDetailPage from "../features/directories/pages/RefereeDetailPage";
+import FifaRefereePage from "../features/directories/pages/FifaRefereePage";
 import AgentsDirectoryPage from "../features/directories/pages/AgentsDirectoryPage";
+import AgentPage from "../features/directories/pages/AgentPage";
 import WomenFootballPage from "../features/women/pages/WomenFootballPage";
 import ComparePage from "../features/compare/pages/ComparePage";
 import StatsHubPage from "../features/stats/pages/StatsHubPage";
@@ -88,11 +104,20 @@ const AppRoutes = () => (
       <Route path="/" element={<HomePage />} />
       <Route path="/country" element={<CountryPage />} />
       <Route path="/country/:slug" element={<CountryPage />} />
-      <Route path="/league" element={<LeaguePage />} />
+      <Route path="/country/:slug/league/:league" element={<CountryLeaguePage />} />
+      <Route path="/country/:slug/league/:league/:section" element={<CountryLeagueSectionPage />} />
+      <Route path="/country/:slug/club/:club/results" element={<CountryClubResultsPage />} />
+      <Route path="/country/:slug/club/:club/match/:matchId" element={<CountryMatchPage />} />
+      <Route path="/country/:slug/club/:club/player/:player" element={<LeaguePlayerPage />} />
+      <Route path="/country/:slug/club/:club" element={<CountryClubPage />} />
+      <Route path="/leagues" element={<LeaguesDirectoryPage />} />
+      <Route path="/league" element={<Navigate to="/leagues" replace />} />
       <Route path="/league/:competitionId" element={<LeaguePage />} />
       <Route path="/club" element={<ClubPage />} />
       <Route path="/player" element={<PlayersListPage />} />
       <Route path="/player/:id" element={<PlayerPage />} />
+      <Route path="/coaches" element={<CoachesDirectoryPage />} />
+      <Route path="/coaches/:iso/:club" element={<ClubCoachPage />} />
       <Route path="/coach" element={<CoachPage />} />
       <Route path="/coach-history/:id" element={<CoachHistoryDetailPage />} />
       <Route path="/coach-scores/:id" element={<AttributeScoreDetailPage />} />
@@ -106,7 +131,8 @@ const AppRoutes = () => (
       <Route path="/international/caf-conf" element={<CafConfederationPage />} />
       <Route path="/international/chan" element={<ChanPage />} />
       <Route path="/international/wc-qualifiers" element={<WorldCupQualifiersPage />} />
-      <Route path="/club-international" element={<ClubInternationalPage />} />
+      <Route path="/international/:code" element={<InternationalCompetitionPage />} />
+      <Route path="/club-international" element={<Navigate to="/international?kind=club" replace />} />
 
       <Route path="/membership" element={<MembershipPage />} />
       <Route path="/checkout" element={<CheckoutPage />} />
@@ -117,11 +143,18 @@ const AppRoutes = () => (
       <Route path="/terms" element={<TermsPage />} />
 
       <Route path="/abroad" element={<AbroadPage />} />
-      <Route path="/abroad/:region" element={<AbroadRegionPage />} />
+      <Route path="/abroad/:region" element={<AbroadPage />} />
       <Route path="/transfers" element={<TransfersPage />} />
       <Route path="/market-value" element={<MarketValuePage />} />
       <Route path="/news" element={<NewsPage />} />
-      <Route path="/national-squad" element={<NationalSquadPage />} />
+      <Route path="/news/:id" element={<NewsArticlePage />} />
+      <Route path="/national-teams" element={<NationalTeamsPage />} />
+      <Route path="/favorites" element={<FavoritesPage />} />
+      <Route path="/international-players" element={<NationalPlayersPage />} />
+      <Route path="/national-coaches" element={<NationalCoachesPage />} />
+      <Route path="/national-teams/:iso" element={<NationalTeamPage />} />
+      <Route path="/national-teams/:iso/player/:slug" element={<NationalPlayerPage />} />
+      <Route path="/national-squad" element={<Navigate to="/national-teams" replace />} />
       <Route path="/national-squad/:teamId" element={<NationalSquadPage />} />
       <Route path="/fas-tv" element={<FasTvPage />} />
 
@@ -131,7 +164,9 @@ const AppRoutes = () => (
       <Route path="/match-event/:id" element={<MatchEventDetailPage />} />
       <Route path="/referees" element={<RefereesDirectoryPage />} />
       <Route path="/referees/:id" element={<RefereeDetailPage />} />
+      <Route path="/referees/fifa/:iso/:slug" element={<FifaRefereePage />} />
       <Route path="/agents" element={<AgentsDirectoryPage />} />
+      <Route path="/agents/:iso/:id" element={<AgentPage />} />
       <Route path="/women" element={<WomenFootballPage />} />
       <Route path="/compare" element={<ComparePage />} />
       <Route path="/stats" element={<StatsHubPage />} />
@@ -160,7 +195,7 @@ const AppRoutes = () => (
       <Route path="account" element={<AccountPage />} />
       <Route path="messages" element={<MessagesPage />} />
       <Route path="offers" element={<OffersPage />} />
-      <Route path="favorites" element={<FavoritesPage />} />
+      <Route path="favorites" element={<Navigate to="/favorites" replace />} />
       <Route path="notifications" element={<NotificationsPage />} />
       <Route path="player" element={<RequireRole roles={ROLES.PLAYER}><PlayerDashboard /></RequireRole>} />
       <Route path="coach" element={<RequireRole roles={ROLES.COACH}><CoachDashboard /></RequireRole>} />

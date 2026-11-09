@@ -29,15 +29,10 @@ describe("CafConfederationPage", () => {
     mockApi();
   });
 
-  it("renders the page title", () => {
-    render(<CafConfederationPage />);
-    expect(screen.getByText(/CAF Confederation Cup 2024\/25/)).toBeInTheDocument();
-  });
-
-  it("renders the demo semi-final draw when the competition is not in the API", () => {
-    render(<CafConfederationPage />);
-    expect(screen.getByText("Semi-Final Draw")).toBeInTheDocument();
-    expect(screen.getByText(/USM Alger/)).toBeInTheDocument();
+  it("shows the last finished edition with its real champion", () => {
+    render(<CafConfederationPage />, { route: "/international/caf-conf?ed=2025" });
+    expect(screen.getByText("CAF Confederation Cup 2025-26", { selector: ".ch-name" })).toBeInTheDocument();
+    expect(screen.getByText("USM Alger", { selector: ".ch-pitch a" })).toHaveAttribute("href", expect.stringMatching(/^\/country\/algeria\/club\//));
   });
 
   it("renders the current round of the API bracket", async () => {
@@ -54,6 +49,6 @@ describe("CafConfederationPage", () => {
     expect(await screen.findByText("Simba SC")).toBeInTheDocument();
     expect(screen.getByText("Zamalek")).toBeInTheDocument();
     expect(screen.getByText("SF 1")).toBeInTheDocument();
-    expect(screen.queryByText(/USM Alger/)).not.toBeInTheDocument();
+    
   });
 });
