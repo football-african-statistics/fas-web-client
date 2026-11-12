@@ -1579,28 +1579,45 @@ CountryFederationResolver.propTypes = {
 
 /**
  * Resuelve los equipos de las designaciones (REFEREE_APPOINTMENT, teamMap).
- * Reuse-only: sin teamMap el backend omite el partido. `resolved` es
+ * Permite reutilizar o CREAR el equipo (con federación), como en MATCH_SHEET:
+ * sin resolver, el backend omite el partido. `resolved` es
  * { [lowerName]: resolution|null }.
  */
 const AppointmentTeamResolver = ({ teamNames, teamResolved, onResolve }) => {
+  const setFederationFor = (key, federation) => {
+    const current = teamResolved[key];
+    if (!current) return;
+    onResolve(key, { ...current, fields: { ...(current.fields ?? {}), federation } });
+  };
+
   if (teamNames.length === 0) return null;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <p className="text-xs" style={{ color: "var(--text3)" }}>
-        Link each team to an existing record. Matches whose teams are not resolved
-        are skipped when creating the appointments.
+        Link each team to an existing record, or create it if it does not exist.
+        Matches whose teams are not resolved are skipped when creating the appointments.
       </p>
       {teamNames.map(({ name }) => {
         const key = name.toLowerCase();
+        const resolution = teamResolved[key] ?? null;
+        const isCreate = resolution?.action === "create";
         return (
           <EntitySearch
             key={key}
             label={name}
             initialName={name}
             searchFn={searchTeams}
-            value={teamResolved[key] ?? null}
-            allowCreate={false}
+            value={resolution}
+            allowCreate
             onResolved={(r) => onResolve(key, r)}
+            createForm={
+              isCreate ? (
+                <TeamCreateForm
+                  federation={resolution?.fields?.federation ?? null}
+                  onFederation={(fed) => setFederationFor(key, fed)}
+                />
+              ) : null
+            }
           />
         );
       })}
@@ -1719,8 +1736,15 @@ const ReviewPanel = ({ document, onComplete }) => {
 
   /* Informativos (no bloquean): equipos y árbitros sin resolver. */
   const isReuseReady = (r) => r?.action === "reuse" && !!r.id;
+  /* Un equipo está listo si es reuse con id o create con federación elegida. */
+  const isTeamResolutionReady = (r) => {
+    if (!r) return false;
+    if (r.action === "reuse") return !!r.id;
+    if (r.action === "create") return !!r.fields?.federation?.id;
+    return false;
+  };
   const missingAppointmentTeams = appointmentTeamNames.filter(
-    (tn) => !isReuseReady(appointmentTeamResolved[tn.name.toLowerCase()]),
+    (tn) => !isTeamResolutionReady(appointmentTeamResolved[tn.name.toLowerCase()]),
   );
   const missingRefereeNames = refereeNames.filter(
     (rn) => !isReuseReady(refereeResolved[rn.name.toLowerCase()]),
@@ -1804,13 +1828,14 @@ const ReviewPanel = ({ document, onComplete }) => {
       }
     }
 
-    /* teamMap: equipos de los partidos designados (REFEREE_APPOINTMENT, reuse-only).
-       Sin teamMap el backend omite el partido (team_id es FK). */
+    /* teamMap: equipos de los partidos designados (REFEREE_APPOINTMENT).
+       Sin teamMap el backend omite el partido (team_id es FK). Admite reuse
+       y creación (con federación), igual que el teamMap de MATCH_SHEET. */
     if (appointmentTeamNames.length > 0) {
       const teamMap = {};
       for (const { name } of appointmentTeamNames) {
-        const r = appointmentTeamResolved[name.toLowerCase()];
-        if (r?.action === "reuse" && r.id) teamMap[name] = r.id;
+        const id = await materializeTeam(appointmentTeamResolved[name.toLowerCase()], name);
+        if (id) teamMap[name] = id;
       }
       if (Object.keys(teamMap).length > 0) {
         out.teamMap = JSON.stringify(teamMap);
