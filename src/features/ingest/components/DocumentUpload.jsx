@@ -5,12 +5,15 @@ import Badge from "../../../components/atoms/Badge";
 import { useUploadDocument, useProcessDocument } from "../hooks/useIngest";
 
 const DOCUMENT_TYPES = [
-  { value: "PLAYER_CV", label: "Player CV" },
-  { value: "SQUAD_LIST", label: "Squad List" },
-  { value: "MATCH_SHEET", label: "Match Sheet" },
-  { value: "TRANSFER_DOC", label: "Transfer Document" },
   { value: "COACH_PROFILE", label: "Coach Profile" },
+  { value: "MATCH_SHEET", label: "Match Sheet" },
+  { value: "PLAYER_CV", label: "Player CV" },
+  { value: "REFEREE_APPOINTMENT", label: "Referee Appointment" },
+  { value: "REFEREE_EVALUATION", label: "Referee Evaluation" },
+  { value: "REFEREE_LIST", label: "Referee List" },
   { value: "REFEREE_PROFILE", label: "Referee Profile" },
+  { value: "SQUAD_LIST", label: "Squad List" },
+  { value: "TRANSFER_DOC", label: "Transfer Document" },
 ];
 
 const ACCEPTED_FILES = "image/*,.pdf,.xlsx,.xls";

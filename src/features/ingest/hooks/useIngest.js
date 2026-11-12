@@ -81,11 +81,18 @@ export function useReviewDocument() {
 
 /**
  * Mutation para eliminar un documento de ingesta.
+ *
+ * Al completarse invalida la lista y ELIMINA del caché el query del documento
+ * individual, para que un panel de revisión abierto deje de mostrar el doc
+ * borrado (si no, seguiría sirviendo los datos cacheados).
  */
 export function useDeleteDocument() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id) => deleteDocument(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: DOCUMENTS_KEY }),
+    onSuccess: (_ok, id) => {
+      qc.invalidateQueries({ queryKey: DOCUMENTS_KEY });
+      qc.removeQueries({ queryKey: ["ingest", "document", id] });
+    },
   });
 }
