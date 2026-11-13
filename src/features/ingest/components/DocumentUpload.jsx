@@ -28,7 +28,8 @@ const DocumentUpload = ({ onDocumentCreated }) => {
   const { t } = useTranslation();
   const fileRef = useRef(null);
   const [files, setFiles] = useState([]);
-  const [documentType, setDocumentType] = useState(DOCUMENT_TYPES[0].value);
+  const [documentType, setDocumentType] = useState("");
+  const [typeError, setTypeError] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [uploadResult, setUploadResult] = useState(null);
 
@@ -77,6 +78,10 @@ const DocumentUpload = ({ onDocumentCreated }) => {
 
   const handleSubmit = async () => {
     if (files.length === 0 || hasValidationError) return;
+    if (!documentType) {
+      setTypeError(true);
+      return;
+    }
     try {
       const doc = await upload.mutateAsync({ files, documentType });
       setUploadResult(doc);
@@ -144,13 +149,21 @@ const DocumentUpload = ({ onDocumentCreated }) => {
           <select
             className="dash-input w-full"
             value={documentType}
-            onChange={(e) => setDocumentType(e.target.value)}
+            onChange={(e) => { setDocumentType(e.target.value); setTypeError(false); }}
             disabled={isLoading}
           >
+            <option value="" disabled>
+              {t("ingest.selectType", "Please select a type…")}
+            </option>
             {DOCUMENT_TYPES.map((dt) => (
               <option key={dt.value} value={dt.value}>{dt.label}</option>
             ))}
           </select>
+          {typeError && !documentType && (
+            <div className="mt-1 text-xs" style={{ color: "var(--red)" }}>
+              {t("ingest.typeRequired", "Please select a document type.")}
+            </div>
+          )}
         </div>
 
         {/* Dropzone */}
