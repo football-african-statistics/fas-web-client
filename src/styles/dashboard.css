@@ -98,11 +98,13 @@
   cursor: pointer; transition: .15s;
 }
 .dash-btn-g, a.dash-btn-g, .dash-btn.dash-btn-g { background: var(--green-fill); color: #000; }
-.dash-btn-g:hover { background: #00f07a; }
+.dash-btn-g:not(:disabled):hover { background: #00f07a; }
 .dash-btn-o { background: transparent; color: var(--text); border-color: var(--border2); }
-.dash-btn-o:hover { border-color: var(--text2); }
+.dash-btn-o:not(:disabled):hover { border-color: var(--text2); }
 .dash-btn-r { background: rgba(230,57,70,.12); color: var(--red); border-color: rgba(230,57,70,.3); }
-.dash-btn-r:hover { background: rgba(230,57,70,.2); }
+.dash-btn-r:not(:disabled):hover { background: rgba(230,57,70,.2); }
+/* Estado deshabilitado (p. ej. Cancel mientras se borra): sin hover ni lift. */
+.dash-btn:disabled { opacity: .5; cursor: not-allowed; }
 
 .dash-input {
   width: 100%; padding: 10px 12px; border-radius: 8px;
