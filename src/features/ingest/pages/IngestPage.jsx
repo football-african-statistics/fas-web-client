@@ -55,6 +55,11 @@ const IngestPage = () => {
    */
   const handleStatusChange = useCallback((status) => {
     setSelected((prev) => (prev ? { ...prev, status } : prev));
+    // La lista refleja el estado en vivo: el backend auto-procesa el documento
+    // en cuanto el antivirus lo marca CLEAN y empuja cada transición por
+    // WebSocket, así que invalidamos la lista para refrescar el badge sin que
+    // el usuario recargue.
+    queryClient.invalidateQueries({ queryKey: ["ingest", "documents"] });
     if (["REVIEW", "APPROVED", "REJECTED", "POOR_QUALITY"].includes(status)) {
       setSelected((prev) => {
         if (prev?.id) {
