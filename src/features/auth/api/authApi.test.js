@@ -115,3 +115,39 @@ describe("authApi — cuentas y cuenta propia", () => {
     expect(Boolean(opts?.auth)).toBe(true);
   });
 });
+
+describe("authApi — refresh token", () => {
+  beforeEach(() => graphqlRequest.mockReset());
+
+  it("refreshSession calls REFRESH_TOKEN mutation with input and without auth header", async () => {
+    graphqlRequest.mockResolvedValueOnce({
+      refreshToken: {
+        accessToken: "new-access",
+        idToken: "new-id",
+        refreshToken: "same-or-new-refresh",
+      },
+    });
+
+    const res = await (await import("./authApi")).refreshSession({
+      refreshToken: "test-refresh-token",
+      email: "test@example.com",
+    });
+
+    expect(res).toEqual({
+      accessToken: "new-access",
+      idToken: "new-id",
+      refreshToken: "same-or-new-refresh",
+    });
+
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("refreshToken(input: $input)");
+    expect(vars).toEqual({
+      input: {
+        refreshToken: "test-refresh-token",
+        email: "test@example.com",
+      },
+    });
+    expect(opts?.auth).toBe(false);
+    expect(opts?.skipRefresh).toBe(true);
+  });
+});
