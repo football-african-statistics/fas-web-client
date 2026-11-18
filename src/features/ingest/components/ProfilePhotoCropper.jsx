@@ -14,7 +14,7 @@ const ProfilePhotoCropper = ({ imageUrl, imageKey, onApply, onCancel }) => {
   const { t } = useTranslation();
   const [source, setSource] = useState(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(1.4);
   const [pixels, setPixels] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -79,11 +79,11 @@ const ProfilePhotoCropper = ({ imageUrl, imageKey, onApply, onCancel }) => {
         role="dialog"
         aria-modal="true"
         aria-label={t("ingest.cropProfilePhoto", "Crop profile photo")}
-        className="w-full max-w-lg rounded-lg p-4"
+        className="w-full max-w-4xl rounded-lg p-5"
         style={{ background: "var(--card1, #1e1e2e)", border: "1px solid var(--border)" }}
       >
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold" style={{ color: "var(--text1)" }}>
+          <h3 className="text-base font-semibold" style={{ color: "var(--text1)" }}>
             {t("ingest.cropProfilePhoto", "Crop profile photo")}
           </h3>
           <button type="button" className="dash-btn dash-btn-o text-xs" onClick={onCancel} disabled={busy}>
@@ -91,7 +91,10 @@ const ProfilePhotoCropper = ({ imageUrl, imageKey, onApply, onCancel }) => {
           </button>
         </div>
 
-        <div className="relative w-full rounded overflow-hidden" style={{ height: 340, background: "#000" }}>
+        <div
+          className="relative w-full rounded overflow-hidden"
+          style={{ height: "min(70vh, 620px)", background: "#000" }}
+        >
           {source ? (
             <Cropper
               image={source}
@@ -118,7 +121,7 @@ const ProfilePhotoCropper = ({ imageUrl, imageKey, onApply, onCancel }) => {
           <input
             type="range"
             min={1}
-            max={3}
+            max={5}
             step={0.05}
             value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}

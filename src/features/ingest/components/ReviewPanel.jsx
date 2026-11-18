@@ -449,7 +449,7 @@ DocImage.propTypes = {
  * Galería de imágenes del documento. Si se pasan `imageKeys` + `onSelectProfile`,
  * cada imagen puede elegirse como foto de perfil (profileImageKey).
  */
-const DocImageGallery = ({ imageUrls, imageKeys, profileImageKey, onSelectProfile }) => {
+const DocImageGallery = ({ imageUrls, imageKeys, profileImageKey, onSelectProfile, croppedProfile }) => {
   if (!imageUrls || imageUrls.length === 0) {
     return (
       <div className="p-4 rounded text-xs" style={{ background: "var(--card2)", color: "var(--text3)" }}>
@@ -462,10 +462,13 @@ const DocImageGallery = ({ imageUrls, imageKeys, profileImageKey, onSelectProfil
     <div className="flex flex-col gap-3">
       {imageUrls.map((url, i) => {
         const key = imageKeys?.[i];
+        /* La imagen elegida como perfil se muestra YA recortada (no la original),
+           para que el admin vea exactamente la foto que se guardará. */
+        const isCropped = croppedProfile?.key === key && !!croppedProfile?.dataUrl;
         return (
           <DocImage
             key={key ?? i}
-            url={url}
+            url={isCropped ? croppedProfile.dataUrl : url}
             index={i}
             selectable={selectable && !!key}
             selected={selectable && key === profileImageKey}
@@ -481,6 +484,7 @@ DocImageGallery.propTypes = {
   imageKeys: PropTypes.array,
   profileImageKey: PropTypes.string,
   onSelectProfile: PropTypes.func,
+  croppedProfile: PropTypes.shape({ key: PropTypes.string, dataUrl: PropTypes.string }),
 };
 
 /* ─── PLAYER_CV Review ───────────────────────────────────────────────────── */
@@ -640,7 +644,7 @@ const AttributesEditor = ({ attributes, onChange }) => {
 };
 AttributesEditor.propTypes = { attributes: PropTypes.array, onChange: PropTypes.func.isRequired };
 
-const PlayerCvReview = ({ data, onChange, imageUrls, onCropProfile, croppedKey, onResetCrop }) => {
+const PlayerCvReview = ({ data, onChange, imageUrls, onCropProfile, croppedProfile, onResetCrop }) => {
   const [tab, setTab] = useState("profile");
 
   const updateField = (key, value) => onChange({ ...data, [key]: value });
@@ -688,13 +692,27 @@ const PlayerCvReview = ({ data, onChange, imageUrls, onCropProfile, croppedKey, 
             <p className="text-xs mb-2" style={{ color: "var(--text3)" }}>
               Select one image as the player&apos;s profile photo — the crop tool will open.
             </p>
+            {croppedProfile?.dataUrl && (
+              <div className="mb-3 flex flex-col items-center gap-2">
+                <img
+                  src={croppedProfile.dataUrl}
+                  alt="Cropped profile photo preview"
+                  className="rounded-full"
+                  style={{ width: 180, height: 180, objectFit: "cover", border: "2px solid var(--green)" }}
+                />
+                <span className="text-xs" style={{ color: "var(--green)" }}>
+                  Cropped profile photo preview
+                </span>
+              </div>
+            )}
             <DocImageGallery
               imageUrls={imageUrls}
               imageKeys={data.imageKeys}
               profileImageKey={data.profileImageKey}
+              croppedProfile={croppedProfile}
               onSelectProfile={(url, key) => onCropProfile?.(url, key)}
             />
-            {croppedKey && (
+            {croppedProfile?.key && (
               <div
                 className="mt-2 p-2 rounded flex items-center gap-2"
                 style={{ background: "var(--card2)", border: "1px solid var(--green)" }}
@@ -754,7 +772,7 @@ PlayerCvReview.propTypes = {
   onChange: PropTypes.func.isRequired,
   imageUrls: PropTypes.array.isRequired,
   onCropProfile: PropTypes.func,
-  croppedKey: PropTypes.string,
+  croppedProfile: PropTypes.shape({ key: PropTypes.string, dataUrl: PropTypes.string }),
   onResetCrop: PropTypes.func,
 };
 
@@ -1966,7 +1984,7 @@ const ReviewPanel = ({ document, onComplete }) => {
             onChange={setFormData}
             imageUrls={imageUrls}
             onCropProfile={(url, key) => setCropTarget({ url, key })}
-            croppedKey={profileImageCrop?.key}
+            croppedProfile={profileImageCrop}
             onResetCrop={() => {
               setProfileImageCrop(null);
               setCropTarget(null);
