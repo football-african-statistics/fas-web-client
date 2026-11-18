@@ -1,4 +1,4 @@
-import { useState, useMemo, useId } from "react";
+import { useState, useMemo, useId, useCallback } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
@@ -13,6 +13,7 @@ import {
   searchPlayers,
   searchFederations,
   createTeam,
+  fetchDocument,
 } from "../api/ingestApi";
 
 /* ─── Modelo declarativo de referencias por tipo de documento ────────────── */
@@ -1709,6 +1710,28 @@ const ReviewPanel = ({ document, onComplete }) => {
 
   const imageUrls = extracted?.imageUrls ?? [];
 
+  /* Las URLs presigned de las imágenes caducan (~1 h). Al abrir el recorte
+     refrescamos el documento para usar una URL vigente; si falla, seguimos con
+     la que teníamos. Así el canvas nunca intenta cargar un enlace expirado. */
+  const handleCropProfile = useCallback(
+    async (url, key) => {
+      let freshUrl = url;
+      try {
+        const fresh = await fetchDocument(document.id);
+        const raw = fresh?.extractedData;
+        const data = typeof raw === "string" ? JSON.parse(raw) : raw;
+        const idx = Array.isArray(data?.imageKeys) ? data.imageKeys.indexOf(key) : -1;
+        if (idx >= 0 && Array.isArray(data?.imageUrls) && data.imageUrls[idx]) {
+          freshUrl = data.imageUrls[idx];
+        }
+      } catch {
+        /* se usa la URL original */
+      }
+      setCropTarget({ url: freshUrl, key });
+    },
+    [document.id],
+  );
+
   /* Referencias a resolver (dinámicas para SQUAD_LIST de 1 o 2 equipos). */
   const references = useMemo(
     () => resolveReferences(document.documentType, formData),
@@ -1983,7 +2006,7 @@ const ReviewPanel = ({ document, onComplete }) => {
             data={formData}
             onChange={setFormData}
             imageUrls={imageUrls}
-            onCropProfile={(url, key) => setCropTarget({ url, key })}
+            onCropProfile={handleCropProfile}
             croppedProfile={profileImageCrop}
             onResetCrop={() => {
               setProfileImageCrop(null);

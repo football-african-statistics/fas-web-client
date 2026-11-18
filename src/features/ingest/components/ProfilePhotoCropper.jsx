@@ -34,14 +34,24 @@ const ProfilePhotoCropper = ({ imageUrl, imageKey, onApply, onCancel }) => {
         objectUrl = URL.createObjectURL(blob);
         setSource(objectUrl);
       } catch {
-        if (!cancelled) setSource(imageUrl);
+        /* La URL presigned pudo expirar: mostramos un mensaje accionable en vez
+           de un error críptico al intentar dibujar en el canvas. */
+        if (!cancelled) {
+          setSource(imageUrl);
+          setError(
+            t(
+              "ingest.cropImageExpired",
+              "La imagen ya no está disponible (enlace caducado). Cierra este recorte, recarga la página y vuelve a intentarlo.",
+            ),
+          );
+        }
       }
     })();
     return () => {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [imageUrl]);
+  }, [imageUrl, t]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -56,7 +66,7 @@ const ProfilePhotoCropper = ({ imageUrl, imageKey, onApply, onCancel }) => {
   }, []);
 
   const handleApply = async () => {
-    if (!source || !pixels) return;
+    if (!source || !pixels || error) return;
     setBusy(true);
     setError(null);
     try {
@@ -135,7 +145,7 @@ const ProfilePhotoCropper = ({ imageUrl, imageKey, onApply, onCancel }) => {
         )}
 
         <div className="flex justify-end mt-4">
-          <button type="button" className="dash-btn dash-btn-g text-xs" onClick={handleApply} disabled={!source || !pixels || busy}>
+          <button type="button" className="dash-btn dash-btn-g text-xs" onClick={handleApply} disabled={!source || !pixels || busy || !!error}>
             {busy
               ? t("ingest.cropping", "Cropping…")
               : t("ingest.useCroppedPhoto", "Use cropped photo")}

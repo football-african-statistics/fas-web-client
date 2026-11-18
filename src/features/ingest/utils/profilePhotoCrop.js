@@ -7,7 +7,10 @@
 export function loadImage(src) {
   return new Promise((resolve, reject) => {
     const image = new Image();
-    image.crossOrigin = "anonymous";
+    /* Los object URL (blob:) y los data URL son same-origin y no necesitan
+       CORS; poner crossOrigin en ellos puede hacer que fall(en) en algunos
+       navegadores. Solo lo exigimos para URLs http(s) de S3. */
+    if (/^https?:/i.test(src)) image.crossOrigin = "anonymous";
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error("No se pudo cargar la imagen para recortar"));
     image.src = src;
