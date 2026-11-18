@@ -5,6 +5,7 @@ import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useReviewDocument } from "../hooks/useIngest";
 import EntitySearch from "./EntitySearch";
+import ProfilePhotoCropper from "./ProfilePhotoCropper";
 import {
   searchTeams,
   searchReferees,
@@ -468,7 +469,7 @@ const DocImageGallery = ({ imageUrls, imageKeys, profileImageKey, onSelectProfil
             index={i}
             selectable={selectable && !!key}
             selected={selectable && key === profileImageKey}
-            onSelect={() => onSelectProfile(key)}
+            onSelect={() => onSelectProfile(url, key)}
           />
         );
       })}
@@ -639,7 +640,7 @@ const AttributesEditor = ({ attributes, onChange }) => {
 };
 AttributesEditor.propTypes = { attributes: PropTypes.array, onChange: PropTypes.func.isRequired };
 
-const PlayerCvReview = ({ data, onChange, imageUrls }) => {
+const PlayerCvReview = ({ data, onChange, imageUrls, onCropProfile, croppedKey, onResetCrop }) => {
   const [tab, setTab] = useState("profile");
 
   const updateField = (key, value) => onChange({ ...data, [key]: value });
@@ -685,14 +686,31 @@ const PlayerCvReview = ({ data, onChange, imageUrls }) => {
           {/* Images — con selector de foto de perfil */}
           <div>
             <p className="text-xs mb-2" style={{ color: "var(--text3)" }}>
-              Select one image as the player&apos;s profile photo.
+              Select one image as the player&apos;s profile photo — the crop tool will open.
             </p>
             <DocImageGallery
               imageUrls={imageUrls}
               imageKeys={data.imageKeys}
               profileImageKey={data.profileImageKey}
-              onSelectProfile={(key) => onChange({ ...data, profileImageKey: key })}
+              onSelectProfile={(url, key) => onCropProfile?.(url, key)}
             />
+            {croppedKey && (
+              <div
+                className="mt-2 p-2 rounded flex items-center gap-2"
+                style={{ background: "var(--card2)", border: "1px solid var(--green)" }}
+              >
+                <span className="text-xs" style={{ color: "var(--green)" }}>
+                  ✓ Cropped profile photo ready
+                </span>
+                <button
+                  type="button"
+                  className="dash-btn dash-btn-o text-xs ml-auto"
+                  onClick={onResetCrop}
+                >
+                  Reset crop
+                </button>
+              </div>
+            )}
           </div>
           {/* Form */}
           <DynamicForm fields={PLAYER_PROFILE_FIELDS} values={data} onChange={updateField} />
@@ -731,7 +749,14 @@ const PlayerCvReview = ({ data, onChange, imageUrls }) => {
     </div>
   );
 };
-PlayerCvReview.propTypes = { data: PropTypes.object.isRequired, onChange: PropTypes.func.isRequired, imageUrls: PropTypes.array.isRequired };
+PlayerCvReview.propTypes = {
+  data: PropTypes.object.isRequired,
+  onChange: PropTypes.func.isRequired,
+  imageUrls: PropTypes.array.isRequired,
+  onCropProfile: PropTypes.func,
+  croppedKey: PropTypes.string,
+  onResetCrop: PropTypes.func,
+};
 
 /* ─── MATCH_SHEET Review ─────────────────────────────────────────────────── */
 
@@ -1659,6 +1684,11 @@ const ReviewPanel = ({ document, onComplete }) => {
   const [countryFederation, setCountryFederation] = useState({}); // { [lowerCountry]: resolution|null }
   const [resolveError, setResolveError] = useState(null);
 
+  /* Recorte de la foto de perfil (solo PLAYER_CV). `cropTarget` es la imagen
+     que se está recortando; `profileImageCrop` guarda el JPEG resultante. */
+  const [cropTarget, setCropTarget] = useState(null); // { url, key }
+  const [profileImageCrop, setProfileImageCrop] = useState(null); // { key, dataUrl }
+
   const imageUrls = extracted?.imageUrls ?? [];
 
   /* Referencias a resolver (dinámicas para SQUAD_LIST de 1 o 2 equipos). */
@@ -1895,6 +1925,14 @@ const ReviewPanel = ({ document, onComplete }) => {
         correctedData.profileImageKey = correctedData.imageKeys[0];
       }
 
+      /* PLAYER_CV: si el admin recortó la foto, enviamos el JPEG resultante en
+         correctedData. El backend lo sube a players/<id>/avatar en lugar de
+         copiar la imagen original del documento. */
+      if (document.documentType === "PLAYER_CV" && profileImageCrop?.dataUrl) {
+        correctedData.profileImageCrop = profileImageCrop.dataUrl;
+        correctedData.profileImageKey = profileImageCrop.key;
+      }
+
       await review.mutateAsync({
         documentId: document.id,
         decision: "APPROVED",
@@ -1922,7 +1960,19 @@ const ReviewPanel = ({ document, onComplete }) => {
   const renderTypeReview = () => {
     switch (document.documentType) {
       case "PLAYER_CV":
-        return <PlayerCvReview data={formData} onChange={setFormData} imageUrls={imageUrls} />;
+        return (
+          <PlayerCvReview
+            data={formData}
+            onChange={setFormData}
+            imageUrls={imageUrls}
+            onCropProfile={(url, key) => setCropTarget({ url, key })}
+            croppedKey={profileImageCrop?.key}
+            onResetCrop={() => {
+              setProfileImageCrop(null);
+              setCropTarget(null);
+            }}
+          />
+        );
       case "SQUAD_LIST":
         return <SquadListReview data={formData} onChange={setFormData} />;
       case "MATCH_SHEET":
@@ -2128,6 +2178,20 @@ const ReviewPanel = ({ document, onComplete }) => {
           <div className="mt-3">
             <Badge variant="red">Error: {resolveError || review.error?.message}</Badge>
           </div>
+        )}
+
+        {/* Recorte de la foto de perfil (PLAYER_CV) */}
+        {cropTarget && (
+          <ProfilePhotoCropper
+            imageUrl={cropTarget.url}
+            imageKey={cropTarget.key}
+            onCancel={() => setCropTarget(null)}
+            onApply={({ key, dataUrl }) => {
+              setProfileImageCrop({ key, dataUrl });
+              setFormData((prev) => ({ ...prev, profileImageKey: key }));
+              setCropTarget(null);
+            }}
+          />
         )}
       </CardBody>
     </Card>
