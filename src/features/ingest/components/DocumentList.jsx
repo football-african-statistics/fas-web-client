@@ -34,7 +34,7 @@ const formatDate = (iso) => {
 /**
  * Confirmation popup overlay.
  */
-const ConfirmDialog = ({ open, title, message, onConfirm, onCancel, loading }) => {
+const ConfirmDialog = ({ open, title, message, onConfirm, onCancel, loading, error }) => {
   if (!open) return null;
   return (
     <div
@@ -49,6 +49,11 @@ const ConfirmDialog = ({ open, title, message, onConfirm, onCancel, loading }) =
       >
         <h3 className="text-base font-semibold mb-2" style={{ color: "var(--text1)" }}>{title}</h3>
         <p className="text-sm mb-5" style={{ color: "var(--text2)" }}>{message}</p>
+        {error && (
+          <p className="text-xs mb-4" style={{ color: "var(--red)" }}>
+            {error}
+          </p>
+        )}
         <div className="flex justify-end gap-3">
           <button type="button" className="dash-btn dash-btn-o text-sm" onClick={onCancel} disabled={loading}>
             Cancel
@@ -74,6 +79,7 @@ ConfirmDialog.propTypes = {
   onConfirm: PropTypes.func.isRequired,
   onCancel: PropTypes.func.isRequired,
   loading: PropTypes.bool,
+  error: PropTypes.string,
 };
 
 /**
@@ -88,7 +94,7 @@ const STATUS_FILTERS = [
   { value: "REJECTED", label: "Rejected" },
 ];
 
-const DocumentList = ({ onSelect, selectedId }) => {
+const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
   const { t } = useTranslation();
   const [statusFilter, setStatusFilter] = useState(null);
   const { data: documents, isLoading, error } = useDocuments(statusFilter);
@@ -217,6 +223,7 @@ const DocumentList = ({ onSelect, selectedId }) => {
                         style={{ background: "var(--red)", color: "#fff" }}
                         onClick={(e) => {
                           e.stopPropagation();
+                          deleteMutation.reset();
                           setDeleteTarget(doc);
                         }}
                       >
@@ -237,10 +244,19 @@ const DocumentList = ({ onSelect, selectedId }) => {
         title={t("ingest.deleteTitle", "Delete Document")}
         message={t("ingest.deleteMessage", "Are you sure you want to delete this document? All associated files will be permanently removed.")}
         loading={deleteMutation.isPending}
-        onCancel={() => setDeleteTarget(null)}
+        error={deleteMutation.isError ? (deleteMutation.error?.message || t("ingest.deleteError", "Could not delete the document. Please try again.")) : null}
+        onCancel={() => {
+          if (deleteMutation.isPending) return;
+          deleteMutation.reset();
+          setDeleteTarget(null);
+        }}
         onConfirm={() => {
-          deleteMutation.mutate(deleteTarget.id, {
-            onSuccess: () => setDeleteTarget(null),
+          const target = deleteTarget;
+          deleteMutation.mutate(target.id, {
+            onSuccess: () => {
+              setDeleteTarget(null);
+              onDeleted?.(target.id);
+            },
           });
         }}
       />
@@ -251,6 +267,7 @@ const DocumentList = ({ onSelect, selectedId }) => {
 DocumentList.propTypes = {
   onSelect: PropTypes.func,
   selectedId: PropTypes.string,
+  onDeleted: PropTypes.func,
 };
 
 export default DocumentList;

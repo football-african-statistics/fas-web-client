@@ -11,7 +11,7 @@
  * el graphqlClient los adjunta automáticamente en requests protegidas.
  */
 import { graphqlRequest } from "../../../lib/graphqlClient";
-import { setTokens } from "../../../lib/authToken";
+import { setTokens, getTokens, getIdTokenClaims } from "../../../lib/authToken";
 
 /* ─────────────── Mutations ─────────────── */
 
@@ -24,6 +24,17 @@ const SIGN_UP = `
 const SIGN_UP_CONFIRM = `
   mutation SignUpConfirm($input: ConfirmSignUpInput!) {
     signUpConfirm(input: $input) { confirmed }
+  }
+`;
+
+
+const REFRESH_TOKEN = `
+  mutation RefreshToken($input: RefreshTokenInput!) {
+    refreshToken(input: $input) {
+      accessToken
+      idToken
+      refreshToken
+    }
   }
 `;
 
@@ -104,6 +115,37 @@ export async function signIn(input) {
       accessToken: res.accessToken,
       idToken: res.idToken,
       refreshToken: res.refreshToken,
+    });
+  }
+  return res;
+}
+
+
+/**
+ * Renueva los tokens de sesión usando el refreshToken almacenado y el email.
+ * @param {{ refreshToken?: string, email?: string }} [params]
+ */
+export async function refreshSession(params = {}) {
+  const currentTokens = getTokens();
+  const refreshToken = params.refreshToken || currentTokens?.refreshToken;
+  const email = params.email || getIdTokenClaims()?.email;
+
+  if (!refreshToken || !email) {
+    throw new Error("No hay refreshToken o email disponible para renovar la sesión");
+  }
+
+  const data = await graphqlRequest(
+    REFRESH_TOKEN,
+    { input: { refreshToken, email } },
+    { auth: false, skipRefresh: true }
+  );
+
+  const res = data.refreshToken;
+  if (res?.idToken) {
+    setTokens({
+      accessToken: res.accessToken,
+      idToken: res.idToken,
+      refreshToken: res.refreshToken || refreshToken,
     });
   }
   return res;

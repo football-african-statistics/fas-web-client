@@ -44,6 +44,7 @@ export const getAccessToken = () => read()?.accessToken ?? null;
  * resource". El rol vive en el idToken.
  */
 export const getIdToken = () => read()?.idToken ?? null;
+export const getRefreshToken = () => read()?.refreshToken ?? null;
 export const getTokens = () => read();
 
 /**
@@ -68,4 +69,15 @@ export const getIdTokenClaims = () => {
   } catch {
     return null;
   }
+};
+
+/**
+ * Determina si el token está próximo a caducar (o ya caducó).
+ * @param {number} skewSeconds - margen en segundos para renovar antes de que expire (default 120s = 2 min).
+ */
+export const isTokenExpiringSoon = (skewSeconds = 120) => {
+  const claims = getIdTokenClaims();
+  if (!claims || !claims.exp) return true;
+  const now = Math.floor(Date.now() / 1000);
+  return claims.exp - now <= skewSeconds;
 };

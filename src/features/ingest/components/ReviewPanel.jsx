@@ -1,10 +1,11 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useId, useCallback } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useReviewDocument } from "../hooks/useIngest";
 import EntitySearch from "./EntitySearch";
+import ProfilePhotoCropper from "./ProfilePhotoCropper";
 import {
   searchTeams,
   searchReferees,
@@ -12,6 +13,7 @@ import {
   searchPlayers,
   searchFederations,
   createTeam,
+  fetchDocument,
 } from "../api/ingestApi";
 
 /* ─── Modelo declarativo de referencias por tipo de documento ────────────── */
@@ -199,6 +201,79 @@ function collectPlayerNames(data) {
   return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/* ─── Recolección de equipos para teamMap (REFEREE_APPOINTMENT) ──────────── */
+/*
+ * Cada match referencia dos equipos por nombre (homeTeam/awayTeam). El teamMap
+ * (nombre→UUID) es necesario para crear el partido: el backend omite los matches
+ * cuyos equipos no resuelvan. Deduplicado case-insensitive.
+ */
+function collectAppointmentTeamNames(data) {
+  const byKey = new Map();
+  const add = (raw) => {
+    const name = String(raw ?? "").trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    if (!byKey.has(key)) byKey.set(key, { name });
+  };
+
+  (data.matches ?? []).forEach((m) => { add(m.homeTeam); add(m.awayTeam); });
+
+  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/* ─── Recolección de árbitros para refereeMap ────────────────────────────── */
+/*
+ * REFEREE_APPOINTMENT: nombres de los oficiales de cada match (campos de rol) y
+ * de officials[].name.
+ * REFEREE_EVALUATION: nombres de officials[].name.
+ * El refereeMap (nombre→UUID) es opcional en appointment y necesario en
+ * evaluation (los oficiales sin refereeId se omiten). Deduplicado case-insensitive.
+ */
+function collectAppointmentRefereeNames(data) {
+  const byKey = new Map();
+  const add = (raw) => {
+    const name = String(raw ?? "").trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    if (!byKey.has(key)) byKey.set(key, { name });
+  };
+
+  const ROLE_FIELDS = ["mainReferee", "assistant1", "assistant2", "reserveReferee", "commissioner", "refereeAssessor"];
+  (data.matches ?? []).forEach((m) => {
+    ROLE_FIELDS.forEach((f) => add(m[f]));
+    (m.officials ?? []).forEach((o) => add(o.name));
+  });
+
+  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function collectEvaluationOfficialNames(data) {
+  const byKey = new Map();
+  (data.officials ?? []).forEach((o) => {
+    const name = String(o?.name ?? "").trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    if (!byKey.has(key)) byKey.set(key, { name });
+  });
+  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/* ─── Recolección de países (REFEREE_LIST) ───────────────────────────────── */
+/*
+ * El backend lee federationId de CADA fila. Para no resolver 76 árbitros uno a
+ * uno, resolvemos una vez por país único y aplicamos a todas sus filas.
+ */
+function collectRefereeCountries(data) {
+  const byKey = new Map();
+  (data.referees ?? []).forEach((r) => {
+    const name = String(r?.country ?? "").trim();
+    if (!name) return;
+    const key = name.toLowerCase();
+    if (!byKey.has(key)) byKey.set(key, { name });
+  });
+  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /* ─── Shared components ──────────────────────────────────────────────────── */
 
 const DynamicForm = ({ fields, values, onChange }) => (
@@ -219,60 +294,83 @@ const DynamicForm = ({ fields, values, onChange }) => (
 DynamicForm.propTypes = { fields: PropTypes.array.isRequired, values: PropTypes.object.isRequired, onChange: PropTypes.func.isRequired };
 
 /** Tabla editable con botón "Add row". */
-const EditableTable = ({ columns, rows, onChange, onAdd, onRemove }) => (
-  <div>
-    <div style={{ overflowX: "auto" }}>
-      <table className="w-full text-xs">
-        <thead>
-          <tr>
-            {columns.map((col) => (
-              <th key={col.key} className="text-left pb-1 pr-2" style={{ color: "var(--text3)" }}>{col.label}</th>
-            ))}
-            <th className="pb-1" style={{ width: 30 }} />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, rowIdx) => (
-            <tr key={rowIdx} className="border-t" style={{ borderColor: "var(--border)" }}>
+const EditableTable = ({ columns, rows, onChange, onAdd, onRemove }) => {
+  const uid = useId().replace(/:/g, "");
+  const datalistId = (key) => `${uid}-${key}`;
+
+  return (
+    <div>
+      <div style={{ overflowX: "auto" }}>
+        <table className="w-full text-xs">
+          <thead>
+            <tr>
               {columns.map((col) => (
-                <td key={col.key} className="py-1 pr-2 text-center">
-                  {col.type === "select" ? (
-                    <select
-                      className="dash-input w-full text-xs"
-                      value={row[col.key] ?? ""}
-                      onChange={(e) => onChange(rowIdx, col.key, e.target.value || null)}
-                    >
-                      {(col.options ?? []).map((opt) => (
-                        <option key={opt.value ?? "__empty"} value={opt.value ?? ""}>{opt.label}</option>
-                      ))}
-                    </select>
-                  ) : col.type === "checkbox" ? (
-                    <input
-                      type="checkbox"
-                      checked={!!row[col.key]}
-                      onChange={(e) => onChange(rowIdx, col.key, e.target.checked)}
-                    />
-                  ) : (
-                    <input
-                      type={col.type || "text"}
-                      className="dash-input w-full text-xs"
-                      value={row[col.key] ?? ""}
-                      onChange={(e) => onChange(rowIdx, col.key, col.type === "number" ? Number(e.target.value) : e.target.value)}
-                    />
-                  )}
-                </td>
+                <th key={col.key} className="text-left pb-1 pr-2" style={{ color: "var(--text3)" }}>{col.label}</th>
               ))}
-              <td className="py-1 text-center">
-                <button type="button" className="text-xs" style={{ color: "var(--red)" }} onClick={() => onRemove(rowIdx)}>×</button>
-              </td>
+              <th className="pb-1" style={{ width: 30 }} />
             </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, rowIdx) => (
+              <tr key={rowIdx} className="border-t" style={{ borderColor: "var(--border)" }}>
+                {columns.map((col) => (
+                  <td key={col.key} className="py-1 pr-2 text-center">
+                    {col.type === "select" ? (
+                      <select
+                        className="dash-input w-full text-xs"
+                        value={row[col.key] ?? ""}
+                        onChange={(e) => onChange(rowIdx, col.key, e.target.value || null)}
+                      >
+                        {(col.options ?? []).map((opt) => (
+                          <option key={opt.value ?? "__empty"} value={opt.value ?? ""}>{opt.label}</option>
+                        ))}
+                      </select>
+                    ) : col.type === "checkbox" ? (
+                      <input
+                        type="checkbox"
+                        checked={!!row[col.key]}
+                        onChange={(e) => onChange(rowIdx, col.key, e.target.checked)}
+                      />
+                    ) : col.type === "datalist" ? (
+                      /* Texto libre con sugerencias: acepta cualquier valor (p. ej. roles
+                         de documentos en cualquier idioma) sin perder lo que venga del OCR. */
+                      <input
+                        type="text"
+                        list={datalistId(col.key)}
+                        className="dash-input w-full text-xs"
+                        value={row[col.key] ?? ""}
+                        onChange={(e) => onChange(rowIdx, col.key, e.target.value)}
+                      />
+                    ) : (
+                      <input
+                        type={col.type || "text"}
+                        className="dash-input w-full text-xs"
+                        value={row[col.key] ?? ""}
+                        onChange={(e) => onChange(rowIdx, col.key, col.type === "number" ? Number(e.target.value) : e.target.value)}
+                      />
+                    )}
+                  </td>
+                ))}
+                <td className="py-1 text-center">
+                  <button type="button" className="text-xs" style={{ color: "var(--red)" }} onClick={() => onRemove(rowIdx)}>×</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {/* Sugerencias para columnas tipo datalist (una por columna). */}
+      {columns.filter((c) => c.type === "datalist").map((c) => (
+        <datalist key={c.key} id={datalistId(c.key)}>
+          {(c.options ?? []).map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
-        </tbody>
-      </table>
+        </datalist>
+      ))}
+      <button type="button" className="dash-btn dash-btn-o text-xs mt-2" onClick={onAdd}>+ Add row</button>
     </div>
-    <button type="button" className="dash-btn dash-btn-o text-xs mt-2" onClick={onAdd}>+ Add row</button>
-  </div>
-);
+  );
+};
 EditableTable.propTypes = { columns: PropTypes.array.isRequired, rows: PropTypes.array.isRequired, onChange: PropTypes.func.isRequired, onAdd: PropTypes.func.isRequired, onRemove: PropTypes.func.isRequired };
 
 /** Tabs component. */
@@ -352,7 +450,7 @@ DocImage.propTypes = {
  * Galería de imágenes del documento. Si se pasan `imageKeys` + `onSelectProfile`,
  * cada imagen puede elegirse como foto de perfil (profileImageKey).
  */
-const DocImageGallery = ({ imageUrls, imageKeys, profileImageKey, onSelectProfile }) => {
+const DocImageGallery = ({ imageUrls, imageKeys, profileImageKey, onSelectProfile, croppedProfile }) => {
   if (!imageUrls || imageUrls.length === 0) {
     return (
       <div className="p-4 rounded text-xs" style={{ background: "var(--card2)", color: "var(--text3)" }}>
@@ -365,14 +463,17 @@ const DocImageGallery = ({ imageUrls, imageKeys, profileImageKey, onSelectProfil
     <div className="flex flex-col gap-3">
       {imageUrls.map((url, i) => {
         const key = imageKeys?.[i];
+        /* La imagen elegida como perfil se muestra YA recortada (no la original),
+           para que el admin vea exactamente la foto que se guardará. */
+        const isCropped = croppedProfile?.key === key && !!croppedProfile?.dataUrl;
         return (
           <DocImage
             key={key ?? i}
-            url={url}
+            url={isCropped ? croppedProfile.dataUrl : url}
             index={i}
             selectable={selectable && !!key}
             selected={selectable && key === profileImageKey}
-            onSelect={() => onSelectProfile(key)}
+            onSelect={() => onSelectProfile(url, key)}
           />
         );
       })}
@@ -384,6 +485,7 @@ DocImageGallery.propTypes = {
   imageKeys: PropTypes.array,
   profileImageKey: PropTypes.string,
   onSelectProfile: PropTypes.func,
+  croppedProfile: PropTypes.shape({ key: PropTypes.string, dataUrl: PropTypes.string }),
 };
 
 /* ─── PLAYER_CV Review ───────────────────────────────────────────────────── */
@@ -543,7 +645,7 @@ const AttributesEditor = ({ attributes, onChange }) => {
 };
 AttributesEditor.propTypes = { attributes: PropTypes.array, onChange: PropTypes.func.isRequired };
 
-const PlayerCvReview = ({ data, onChange, imageUrls }) => {
+const PlayerCvReview = ({ data, onChange, imageUrls, onCropProfile, croppedProfile, onResetCrop }) => {
   const [tab, setTab] = useState("profile");
 
   const updateField = (key, value) => onChange({ ...data, [key]: value });
@@ -589,14 +691,45 @@ const PlayerCvReview = ({ data, onChange, imageUrls }) => {
           {/* Images — con selector de foto de perfil */}
           <div>
             <p className="text-xs mb-2" style={{ color: "var(--text3)" }}>
-              Select one image as the player&apos;s profile photo.
+              Select one image as the player&apos;s profile photo — the crop tool will open.
             </p>
+            {croppedProfile?.dataUrl && (
+              <div className="mb-3 flex flex-col items-center gap-2">
+                <img
+                  src={croppedProfile.dataUrl}
+                  alt="Cropped profile photo preview"
+                  className="rounded-full"
+                  style={{ width: 180, height: 180, objectFit: "cover", border: "2px solid var(--green)" }}
+                />
+                <span className="text-xs" style={{ color: "var(--green)" }}>
+                  Cropped profile photo preview
+                </span>
+              </div>
+            )}
             <DocImageGallery
               imageUrls={imageUrls}
               imageKeys={data.imageKeys}
               profileImageKey={data.profileImageKey}
-              onSelectProfile={(key) => onChange({ ...data, profileImageKey: key })}
+              croppedProfile={croppedProfile}
+              onSelectProfile={(url, key) => onCropProfile?.(url, key)}
             />
+            {croppedProfile?.key && (
+              <div
+                className="mt-2 p-2 rounded flex items-center gap-2"
+                style={{ background: "var(--card2)", border: "1px solid var(--green)" }}
+              >
+                <span className="text-xs" style={{ color: "var(--green)" }}>
+                  ✓ Cropped profile photo ready
+                </span>
+                <button
+                  type="button"
+                  className="dash-btn dash-btn-o text-xs ml-auto"
+                  onClick={onResetCrop}
+                >
+                  Reset crop
+                </button>
+              </div>
+            )}
           </div>
           {/* Form */}
           <DynamicForm fields={PLAYER_PROFILE_FIELDS} values={data} onChange={updateField} />
@@ -635,7 +768,14 @@ const PlayerCvReview = ({ data, onChange, imageUrls }) => {
     </div>
   );
 };
-PlayerCvReview.propTypes = { data: PropTypes.object.isRequired, onChange: PropTypes.func.isRequired, imageUrls: PropTypes.array.isRequired };
+PlayerCvReview.propTypes = {
+  data: PropTypes.object.isRequired,
+  onChange: PropTypes.func.isRequired,
+  imageUrls: PropTypes.array.isRequired,
+  onCropProfile: PropTypes.func,
+  croppedProfile: PropTypes.shape({ key: PropTypes.string, dataUrl: PropTypes.string }),
+  onResetCrop: PropTypes.func,
+};
 
 /* ─── MATCH_SHEET Review ─────────────────────────────────────────────────── */
 
@@ -950,6 +1090,289 @@ const SquadListReview = ({ data, onChange }) => {
 };
 SquadListReview.propTypes = { data: PropTypes.object.isRequired, onChange: PropTypes.func.isRequired };
 
+/* ─── REFEREE_APPOINTMENT Review ─────────────────────────────────────────── */
+
+const APPOINTMENT_OFFICIAL_ROLE_OPTIONS = [
+  { value: "", label: "—" },
+  { value: "REFEREE", label: "Referee" },
+  { value: "ASSISTANT_1", label: "Assistant 1" },
+  { value: "ASSISTANT_2", label: "Assistant 2" },
+  { value: "FOURTH_OFFICIAL", label: "Fourth Official" },
+  { value: "COMMISSIONER", label: "Commissioner" },
+  { value: "REFEREE_ASSESSOR", label: "Referee Assessor" },
+];
+
+const APPOINTMENT_OFFICIALS_COLUMNS = [
+  { key: "role", label: "Role", type: "datalist", options: APPOINTMENT_OFFICIAL_ROLE_OPTIONS },
+  { key: "name", label: "Name" },
+  { key: "country", label: "Country" },
+  { key: "email", label: "Email" },
+  { key: "region", label: "Region" },
+];
+
+const APPOINTMENT_MATCH_FIELDS = [
+  { key: "matchNumber", label: "Match Number", type: "number" },
+  { key: "date", label: "Date", type: "date" },
+  { key: "time", label: "Time" },
+  { key: "venue", label: "Venue" },
+  { key: "homeTeam", label: "Home Team" },
+  { key: "awayTeam", label: "Away Team" },
+];
+
+const APPOINTMENT_CREW_FIELDS = [
+  { key: "mainReferee", label: "Referee" },
+  { key: "assistant1", label: "Assistant 1" },
+  { key: "assistant2", label: "Assistant 2" },
+  { key: "reserveReferee", label: "Fourth Official / Reserve" },
+  { key: "commissioner", label: "Commissioner" },
+  { key: "refereeAssessor", label: "Referee Assessor" },
+];
+
+/**
+ * Review de REFEREE_APPOINTMENT: cabecera de competición + una tarjeta por
+ * partido (metadata, cuerpo arbitral y detalle de oficiales con país/email).
+ */
+const RefereeAppointmentReview = ({ data, onChange }) => {
+  const updateMatch = (idx, key, val) => {
+    const arr = [...(data.matches ?? [])];
+    arr[idx] = { ...arr[idx], [key]: val };
+    onChange({ ...data, matches: arr });
+  };
+  const addMatch = () => onChange({ ...data, matches: [...(data.matches ?? []), {}] });
+  const removeMatch = (idx) => onChange({ ...data, matches: (data.matches ?? []).filter((_, i) => i !== idx) });
+
+  const updateOfficial = (mIdx, oIdx, key, val) => {
+    const arr = [...(data.matches ?? [])];
+    const officials = [...(arr[mIdx].officials ?? [])];
+    officials[oIdx] = { ...officials[oIdx], [key]: val };
+    arr[mIdx] = { ...arr[mIdx], officials };
+    onChange({ ...data, matches: arr });
+  };
+  const addOfficial = (mIdx) => {
+    const arr = [...(data.matches ?? [])];
+    arr[mIdx] = { ...arr[mIdx], officials: [...(arr[mIdx].officials ?? []), {}] };
+    onChange({ ...data, matches: arr });
+  };
+  const removeOfficial = (mIdx, oIdx) => {
+    const arr = [...(data.matches ?? [])];
+    arr[mIdx] = { ...arr[mIdx], officials: (arr[mIdx].officials ?? []).filter((_, i) => i !== oIdx) };
+    onChange({ ...data, matches: arr });
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <DynamicForm
+        fields={[{ key: "competition", label: "Competition", wide: true }]}
+        values={data}
+        onChange={(key, val) => onChange({ ...data, [key]: val })}
+      />
+
+      {(data.matches ?? []).length === 0 && (
+        <p className="text-xs" style={{ color: "var(--text3)" }}>No matches extracted.</p>
+      )}
+
+      {(data.matches ?? []).map((m, idx) => (
+        <div key={idx} className="p-3 rounded" style={{ background: "var(--card2)", border: "1px solid var(--border)" }}>
+          <div className="flex items-center justify-between mb-2">
+            <h4 className="text-sm font-semibold" style={{ color: "var(--text1)" }}>
+              Match {m.matchNumber ?? idx + 1}
+            </h4>
+            <button type="button" className="text-xs" style={{ color: "var(--red)" }} onClick={() => removeMatch(idx)}>Remove match</button>
+          </div>
+
+          <DynamicForm fields={APPOINTMENT_MATCH_FIELDS} values={m} onChange={(key, val) => updateMatch(idx, key, val)} />
+
+          <h5 className="text-xs font-semibold mt-4 mb-1" style={{ color: "var(--text2)" }}>Officials</h5>
+          <DynamicForm fields={APPOINTMENT_CREW_FIELDS} values={m} onChange={(key, val) => updateMatch(idx, key, val)} />
+
+          {(m.officials ?? []).length > 0 && (
+            <div className="mt-4">
+              <h5 className="text-xs font-semibold mb-1" style={{ color: "var(--text2)" }}>Officials detail (country / email)</h5>
+              <EditableTable
+                columns={APPOINTMENT_OFFICIALS_COLUMNS}
+                rows={m.officials ?? []}
+                onChange={(oIdx, key, val) => updateOfficial(idx, oIdx, key, val)}
+                onAdd={() => addOfficial(idx)}
+                onRemove={(oIdx) => removeOfficial(idx, oIdx)}
+              />
+            </div>
+          )}
+        </div>
+      ))}
+
+      <button type="button" className="dash-btn dash-btn-o text-xs self-start" onClick={addMatch}>+ Add match</button>
+
+      <p className="text-xs" style={{ color: "var(--text3)" }}>
+        Note: kick-off time is shown for reference, but the backend currently stores only the date.
+      </p>
+    </div>
+  );
+};
+RefereeAppointmentReview.propTypes = { data: PropTypes.object.isRequired, onChange: PropTypes.func.isRequired };
+
+/* ─── REFEREE_LIST Review ────────────────────────────────────────────────── */
+
+const REFEREE_ROLE_OPTIONS = [
+  { value: "", label: "—" },
+  { value: "REFEREE", label: "Referee" },
+  { value: "ASSISTANT_REFEREE", label: "Assistant Referee" },
+  { value: "INSTRUCTOR", label: "Instructor" },
+  { value: "COMMISSIONER", label: "Commissioner" },
+  { value: "VIDEO_MATCH_OFFICIAL", label: "Video Match Official" },
+  { value: "VAR_TECHNICIAN", label: "VAR Technician" },
+  { value: "COMMITTEE", label: "Committee Member" },
+  { value: "CAF_STAFF", label: "CAF Staff" },
+  { value: "PHYSIOTHERAPIST", label: "Physiotherapist" },
+  { value: "OTHER", label: "Other" },
+];
+
+const GENDER_OPTIONS = [
+  { value: "", label: "—" },
+  { value: "MALE", label: "Male" },
+  { value: "FEMALE", label: "Female" },
+];
+
+const REFEREE_LIST_COLUMNS = [
+  { key: "firstName", label: "First Name" },
+  { key: "lastName", label: "Last Name" },
+  { key: "fullName", label: "Full Name" },
+  { key: "country", label: "Country" },
+  /* Texto libre + sugerencias: el rol puede venir de cualquier sección/idioma. */
+  { key: "role", label: "Role", type: "datalist", options: REFEREE_ROLE_OPTIONS },
+  { key: "gender", label: "Gender", type: "select", options: GENDER_OPTIONS },
+  { key: "isFifaBadge", label: "FIFA", type: "checkbox" },
+];
+
+/**
+ * Review de REFEREE_LIST (padrón/registro de oficiales). Se importan TODAS las
+ * secciones (árbitros, asistentes, instructores, comité, staff CAF…): cada fila
+ * se convierte en un árbitro al aprobar. La federación se resuelve aparte, por
+ * país, y se inyecta en cada fila como federationId.
+ */
+const RefereeListReview = ({ data, onChange }) => {
+  const updateReferee = (idx, key, val) => {
+    const arr = [...(data.referees ?? [])];
+    arr[idx] = { ...arr[idx], [key]: val };
+    onChange({ ...data, referees: arr });
+  };
+  const addReferee = () => onChange({ ...data, referees: [...(data.referees ?? []), {}] });
+  const removeReferee = (idx) => onChange({ ...data, referees: (data.referees ?? []).filter((_, i) => i !== idx) });
+
+  return (
+    <div className="flex flex-col gap-4">
+      <DynamicForm
+        fields={[{ key: "title", label: "Title", wide: true }]}
+        values={data}
+        onChange={(key, val) => onChange({ ...data, [key]: val })}
+      />
+      <p className="text-xs" style={{ color: "var(--text3)" }}>
+        All sections are imported (referees, assistants, instructors, committee, CAF staff…).
+        Each row becomes a referee record on approval.
+      </p>
+      <EditableTable
+        columns={REFEREE_LIST_COLUMNS}
+        rows={data.referees ?? []}
+        onChange={updateReferee}
+        onAdd={addReferee}
+        onRemove={removeReferee}
+      />
+    </div>
+  );
+};
+RefereeListReview.propTypes = { data: PropTypes.object.isRequired, onChange: PropTypes.func.isRequired };
+
+/* ─── REFEREE_EVALUATION Review ──────────────────────────────────────────── */
+
+const EVALUATION_ROLE_OPTIONS = [
+  { value: "", label: "—" },
+  { value: "REFEREE", label: "Referee" },
+  { value: "ASSISTANT_1", label: "Assistant 1" },
+  { value: "ASSISTANT_2", label: "Assistant 2" },
+  { value: "FOURTH_OFFICIAL", label: "Fourth Official" },
+];
+
+const EVALUATION_HEADER_FIELDS = [
+  { key: "competition", label: "Competition" },
+  { key: "matchNumber", label: "Match Number", type: "number" },
+  { key: "matchDate", label: "Match Date", type: "date" },
+  { key: "venue", label: "Venue" },
+  { key: "homeTeam", label: "Home Team" },
+  { key: "awayTeam", label: "Away Team" },
+];
+
+const EVALUATION_OFFICIALS_COLUMNS = [
+  { key: "role", label: "Role", type: "datalist", options: EVALUATION_ROLE_OPTIONS },
+  { key: "name", label: "Name" },
+  { key: "finalScore", label: "Final", type: "number" },
+  { key: "gameControl", label: "Game Control", type: "number" },
+  { key: "ruleApplication", label: "Rules", type: "number" },
+  { key: "positioning", label: "Positioning", type: "number" },
+  { key: "communication", label: "Communication", type: "number" },
+  { key: "physicalCondition", label: "Physical", type: "number" },
+];
+
+/**
+ * Review de REFEREE_EVALUATION (informe del evaluador). Cabecera del partido,
+ * enlace opcional (matchId/evaluatorId) y una fila por oficial con su nota
+ * final, competencias y comentarios cualitativos (textarea por oficial).
+ */
+const RefereeEvaluationReview = ({ data, onChange }) => {
+  const updateOfficial = (idx, key, val) => {
+    const arr = [...(data.officials ?? [])];
+    arr[idx] = { ...arr[idx], [key]: val };
+    onChange({ ...data, officials: arr });
+  };
+  const addOfficial = () => onChange({ ...data, officials: [...(data.officials ?? []), {}] });
+  const removeOfficial = (idx) => onChange({ ...data, officials: (data.officials ?? []).filter((_, i) => i !== idx) });
+
+  return (
+    <div className="flex flex-col gap-6">
+      <DynamicForm fields={EVALUATION_HEADER_FIELDS} values={data} onChange={(key, val) => onChange({ ...data, [key]: val })} />
+
+      <div>
+        <h4 className="text-sm font-semibold mb-2" style={{ color: "var(--text1)" }}>Match link (optional)</h4>
+        <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
+          <div>
+            <label className="block text-xs mb-1" style={{ color: "var(--text3)" }}>Match ID</label>
+            <input className="dash-input w-full" value={data.matchId ?? ""} onChange={(e) => onChange({ ...data, matchId: e.target.value })} />
+          </div>
+          <div>
+            <label className="block text-xs mb-1" style={{ color: "var(--text3)" }}>Evaluator ID</label>
+            <input className="dash-input w-full" value={data.evaluatorId ?? ""} onChange={(e) => onChange({ ...data, evaluatorId: e.target.value })} />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h4 className="text-sm font-semibold mb-2" style={{ color: "var(--text1)" }}>Officials</h4>
+        <EditableTable
+          columns={EVALUATION_OFFICIALS_COLUMNS}
+          rows={data.officials ?? []}
+          onChange={updateOfficial}
+          onAdd={addOfficial}
+          onRemove={removeOfficial}
+        />
+        <div className="flex flex-col gap-3 mt-4">
+          {(data.officials ?? []).map((o, idx) => (
+            <div key={idx}>
+              <label className="block text-xs mb-1" style={{ color: "var(--text3)" }}>
+                Notes — {o.name || `official ${idx + 1}`}
+              </label>
+              <textarea
+                className="dash-input w-full text-xs"
+                rows={2}
+                value={o.notes ?? ""}
+                onChange={(e) => updateOfficial(idx, "notes", e.target.value)}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+RefereeEvaluationReview.propTypes = { data: PropTypes.object.isRequired, onChange: PropTypes.func.isRequired };
+
 /* ─── Reference resolution ───────────────────────────────────────────────── */
 
 /**
@@ -1121,6 +1544,136 @@ PlayerMapResolver.propTypes = {
   onResolve: PropTypes.func.isRequired,
 };
 
+/**
+ * Resuelve los árbitros referenciados por nombre (refereeMap). Es reuse-only:
+ * si un árbitro no se resuelve, el backend lo busca por nombre o, en su defecto,
+ * omite esa designación/evaluación. `refereeResolved` es { [lowerName]: res|null }.
+ */
+const RefereeMapResolver = ({ refereeNames, refereeResolved, onResolve, required = false }) => {
+  if (refereeNames.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-xs" style={{ color: "var(--text3)" }}>
+        {required
+          ? "Link each official to an existing referee. Officials left unresolved are skipped when creating the evaluations."
+          : "Optional: link each official to an existing referee so the assignment stores its id. Unresolved names are kept as text."}
+      </p>
+      {refereeNames.map(({ name }) => {
+        const key = name.toLowerCase();
+        return (
+          <EntitySearch
+            key={key}
+            label={name}
+            initialName={name}
+            searchFn={searchReferees}
+            getLabel={(r) => `${r.firstName ?? ""} ${r.lastName ?? ""}`.trim() || r.id}
+            value={refereeResolved[key] ?? null}
+            required={required}
+            allowCreate={false}
+            onResolved={(r) => onResolve(key, r)}
+          />
+        );
+      })}
+    </div>
+  );
+};
+RefereeMapResolver.propTypes = {
+  refereeNames: PropTypes.array.isRequired,
+  refereeResolved: PropTypes.object.isRequired,
+  onResolve: PropTypes.func.isRequired,
+  required: PropTypes.bool,
+};
+
+/**
+ * Resuelve una federación por país único (REFEREE_LIST). El backend lee
+ * federationId de cada fila, así que resolvemos una vez por país y aplicamos el
+ * id a todas sus filas al aprobar. `resolved` es { [lowerCountry]: res|null }.
+ */
+const CountryFederationResolver = ({ countries, resolved, onResolve }) => {
+  if (countries.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-xs" style={{ color: "var(--text3)" }}>
+        Optional: link each country to its federation. Rows without a federation are
+        still created, using only their nationality.
+      </p>
+      {countries.map(({ name }) => {
+        const key = name.toLowerCase();
+        return (
+          <EntitySearch
+            key={key}
+            label={name}
+            initialName={name}
+            searchFn={searchFederations}
+            getLabel={(f) => f.name}
+            value={resolved[key] ?? null}
+            allowCreate={false}
+            onResolved={(r) => onResolve(key, r)}
+          />
+        );
+      })}
+    </div>
+  );
+};
+CountryFederationResolver.propTypes = {
+  countries: PropTypes.array.isRequired,
+  resolved: PropTypes.object.isRequired,
+  onResolve: PropTypes.func.isRequired,
+};
+
+/**
+ * Resuelve los equipos de las designaciones (REFEREE_APPOINTMENT, teamMap).
+ * Permite reutilizar o CREAR el equipo (con federación), como en MATCH_SHEET:
+ * sin resolver, el backend omite el partido. `resolved` es
+ * { [lowerName]: resolution|null }.
+ */
+const AppointmentTeamResolver = ({ teamNames, teamResolved, onResolve }) => {
+  const setFederationFor = (key, federation) => {
+    const current = teamResolved[key];
+    if (!current) return;
+    onResolve(key, { ...current, fields: { ...(current.fields ?? {}), federation } });
+  };
+
+  if (teamNames.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-xs" style={{ color: "var(--text3)" }}>
+        Link each team to an existing record, or create it if it does not exist.
+        Matches whose teams are not resolved are skipped when creating the appointments.
+      </p>
+      {teamNames.map(({ name }) => {
+        const key = name.toLowerCase();
+        const resolution = teamResolved[key] ?? null;
+        const isCreate = resolution?.action === "create";
+        return (
+          <EntitySearch
+            key={key}
+            label={name}
+            initialName={name}
+            searchFn={searchTeams}
+            value={resolution}
+            allowCreate
+            onResolved={(r) => onResolve(key, r)}
+            createForm={
+              isCreate ? (
+                <TeamCreateForm
+                  federation={resolution?.fields?.federation ?? null}
+                  onFederation={(fed) => setFederationFor(key, fed)}
+                />
+              ) : null
+            }
+          />
+        );
+      })}
+    </div>
+  );
+};
+AppointmentTeamResolver.propTypes = {
+  teamNames: PropTypes.array.isRequired,
+  teamResolved: PropTypes.object.isRequired,
+  onResolve: PropTypes.func.isRequired,
+};
+
 /* ─── ReviewPanel ────────────────────────────────────────────────────────── */
 
 /**
@@ -1145,9 +1698,39 @@ const ReviewPanel = ({ document, onComplete }) => {
   const [resolved, setResolved] = useState({}); // { [refKey]: resolution|null }
   const [teamResolved, setTeamResolved] = useState({}); // { [lowerName]: resolution|null }
   const [playerResolved, setPlayerResolved] = useState({}); // { [lowerName]: resolution|null }
+  const [refereeResolved, setRefereeResolved] = useState({}); // { [lowerName]: resolution|null }
+  const [appointmentTeamResolved, setAppointmentTeamResolved] = useState({}); // { [lowerName]: resolution|null }
+  const [countryFederation, setCountryFederation] = useState({}); // { [lowerCountry]: resolution|null }
   const [resolveError, setResolveError] = useState(null);
 
+  /* Recorte de la foto de perfil (solo PLAYER_CV). `cropTarget` es la imagen
+     que se está recortando; `profileImageCrop` guarda el JPEG resultante. */
+  const [cropTarget, setCropTarget] = useState(null); // { url, key }
+  const [profileImageCrop, setProfileImageCrop] = useState(null); // { key, dataUrl }
+
   const imageUrls = extracted?.imageUrls ?? [];
+
+  /* Las URLs presigned de las imágenes caducan (~1 h). Al abrir el recorte
+     refrescamos el documento para usar una URL vigente; si falla, seguimos con
+     la que teníamos. Así el canvas nunca intenta cargar un enlace expirado. */
+  const handleCropProfile = useCallback(
+    async (url, key) => {
+      let freshUrl = url;
+      try {
+        const fresh = await fetchDocument(document.id);
+        const raw = fresh?.extractedData;
+        const data = typeof raw === "string" ? JSON.parse(raw) : raw;
+        const idx = Array.isArray(data?.imageKeys) ? data.imageKeys.indexOf(key) : -1;
+        if (idx >= 0 && Array.isArray(data?.imageUrls) && data.imageUrls[idx]) {
+          freshUrl = data.imageUrls[idx];
+        }
+      } catch {
+        /* se usa la URL original */
+      }
+      setCropTarget({ url: freshUrl, key });
+    },
+    [document.id],
+  );
 
   /* Referencias a resolver (dinámicas para SQUAD_LIST de 1 o 2 equipos). */
   const references = useMemo(
@@ -1167,6 +1750,25 @@ const ReviewPanel = ({ document, onComplete }) => {
     [document.documentType, formData],
   );
 
+  /* Equipos únicos de los partidos (solo REFEREE_APPOINTMENT) para el teamMap. */
+  const appointmentTeamNames = useMemo(
+    () => (document.documentType === "REFEREE_APPOINTMENT" ? collectAppointmentTeamNames(formData) : []),
+    [document.documentType, formData],
+  );
+
+  /* Árbitros únicos (APPOINTMENT: oficiales; EVALUATION: officials) para el refereeMap. */
+  const refereeNames = useMemo(() => {
+    if (document.documentType === "REFEREE_APPOINTMENT") return collectAppointmentRefereeNames(formData);
+    if (document.documentType === "REFEREE_EVALUATION") return collectEvaluationOfficialNames(formData);
+    return [];
+  }, [document.documentType, formData]);
+
+  /* Países únicos (solo REFEREE_LIST) para resolver su federación una vez. */
+  const refereeCountries = useMemo(
+    () => (document.documentType === "REFEREE_LIST" ? collectRefereeCountries(formData) : []),
+    [document.documentType, formData],
+  );
+
   const handleResolve = (refKey, resolution) => {
     setResolved((prev) => ({ ...prev, [refKey]: resolution }));
   };
@@ -1177,6 +1779,18 @@ const ReviewPanel = ({ document, onComplete }) => {
 
   const handleTeamResolve = (key, resolution) => {
     setTeamResolved((prev) => ({ ...prev, [key]: resolution }));
+  };
+
+  const handleRefereeResolve = (key, resolution) => {
+    setRefereeResolved((prev) => ({ ...prev, [key]: resolution }));
+  };
+
+  const handleAppointmentTeamResolve = (key, resolution) => {
+    setAppointmentTeamResolved((prev) => ({ ...prev, [key]: resolution }));
+  };
+
+  const handleCountryFederationResolve = (key, resolution) => {
+    setCountryFederation((prev) => ({ ...prev, [key]: resolution }));
   };
 
   /** Un team del teamMap está listo si es reuse con id, o create con federación. */
@@ -1190,6 +1804,22 @@ const ReviewPanel = ({ document, onComplete }) => {
 
   /* Selecciones nacionales (required) sin resolver → bloquean approve. */
   const missingTeams = teamNames.filter((tn) => tn.required && !isTeamReady(tn.name.toLowerCase()));
+
+  /* Informativos (no bloquean): equipos y árbitros sin resolver. */
+  const isReuseReady = (r) => r?.action === "reuse" && !!r.id;
+  /* Un equipo está listo si es reuse con id o create con federación elegida. */
+  const isTeamResolutionReady = (r) => {
+    if (!r) return false;
+    if (r.action === "reuse") return !!r.id;
+    if (r.action === "create") return !!r.fields?.federation?.id;
+    return false;
+  };
+  const missingAppointmentTeams = appointmentTeamNames.filter(
+    (tn) => !isTeamResolutionReady(appointmentTeamResolved[tn.name.toLowerCase()]),
+  );
+  const missingRefereeNames = refereeNames.filter(
+    (rn) => !isReuseReady(refereeResolved[rn.name.toLowerCase()]),
+  );
 
   /**
    * Una referencia está "lista" si:
@@ -1269,6 +1899,38 @@ const ReviewPanel = ({ document, onComplete }) => {
       }
     }
 
+    /* teamMap: equipos de los partidos designados (REFEREE_APPOINTMENT).
+       Sin teamMap el backend omite el partido (team_id es FK). Admite reuse
+       y creación (con federación), igual que el teamMap de MATCH_SHEET. */
+    if (appointmentTeamNames.length > 0) {
+      const teamMap = {};
+      for (const { name } of appointmentTeamNames) {
+        const id = await materializeTeam(appointmentTeamResolved[name.toLowerCase()], name);
+        if (id) teamMap[name] = id;
+      }
+      if (Object.keys(teamMap).length > 0) {
+        out.teamMap = JSON.stringify(teamMap);
+      }
+    }
+
+    /* refereeMap: nombre → UUID (APPOINTMENT y EVALUATION, reuse-only). */
+    if (refereeNames.length > 0) {
+      const refereeMap = {};
+      for (const { name } of refereeNames) {
+        const r = refereeResolved[name.toLowerCase()];
+        if (r?.action === "reuse" && r.id) refereeMap[name] = r.id;
+      }
+      if (Object.keys(refereeMap).length > 0) {
+        out.refereeMap = JSON.stringify(refereeMap);
+      }
+    }
+
+    /* REFEREE_EVALUATION: matchId / evaluatorId opcionales (UUIDs manuales). */
+    if (document.documentType === "REFEREE_EVALUATION") {
+      if (formData.matchId) out.matchId = formData.matchId;
+      if (formData.evaluatorId) out.evaluatorId = formData.evaluatorId;
+    }
+
     return out;
   };
 
@@ -1279,6 +1941,21 @@ const ReviewPanel = ({ document, onComplete }) => {
       const resolvedReferences = await buildResolvedReferences();
       const correctedData = denormalizeExtracted(formData, document.documentType);
 
+      /* REFEREE_LIST: el backend lee federationId de CADA fila; lo inyectamos
+         desde el país resuelto (una federación por país). */
+      if (document.documentType === "REFEREE_LIST") {
+        correctedData.referees = (correctedData.referees ?? []).map((r) => {
+          const fed = countryFederation[(r.country ?? "").toLowerCase()];
+          return fed?.id ? { ...r, federationId: fed.id } : r;
+        });
+      }
+
+      /* REFEREE_EVALUATION: matchId/evaluatorId viajan en resolvedReferences. */
+      if (document.documentType === "REFEREE_EVALUATION") {
+        delete correctedData.matchId;
+        delete correctedData.evaluatorId;
+      }
+
       /* Default: si no se eligió foto de perfil y hay imágenes, usar la primera. */
       if (
         document.documentType === "PLAYER_CV" &&
@@ -1287,6 +1964,14 @@ const ReviewPanel = ({ document, onComplete }) => {
         correctedData.imageKeys.length > 0
       ) {
         correctedData.profileImageKey = correctedData.imageKeys[0];
+      }
+
+      /* PLAYER_CV: si el admin recortó la foto, enviamos el JPEG resultante en
+         correctedData. El backend lo sube a players/<id>/avatar en lugar de
+         copiar la imagen original del documento. */
+      if (document.documentType === "PLAYER_CV" && profileImageCrop?.dataUrl) {
+        correctedData.profileImageCrop = profileImageCrop.dataUrl;
+        correctedData.profileImageKey = profileImageCrop.key;
       }
 
       await review.mutateAsync({
@@ -1316,7 +2001,19 @@ const ReviewPanel = ({ document, onComplete }) => {
   const renderTypeReview = () => {
     switch (document.documentType) {
       case "PLAYER_CV":
-        return <PlayerCvReview data={formData} onChange={setFormData} imageUrls={imageUrls} />;
+        return (
+          <PlayerCvReview
+            data={formData}
+            onChange={setFormData}
+            imageUrls={imageUrls}
+            onCropProfile={handleCropProfile}
+            croppedProfile={profileImageCrop}
+            onResetCrop={() => {
+              setProfileImageCrop(null);
+              setCropTarget(null);
+            }}
+          />
+        );
       case "SQUAD_LIST":
         return <SquadListReview data={formData} onChange={setFormData} />;
       case "MATCH_SHEET":
@@ -1327,6 +2024,12 @@ const ReviewPanel = ({ document, onComplete }) => {
         return (
           <DynamicForm fields={REFEREE_FIELDS} values={formData} onChange={(key, val) => setFormData((prev) => ({ ...prev, [key]: val }))} />
         );
+      case "REFEREE_APPOINTMENT":
+        return <RefereeAppointmentReview data={formData} onChange={setFormData} />;
+      case "REFEREE_LIST":
+        return <RefereeListReview data={formData} onChange={setFormData} />;
+      case "REFEREE_EVALUATION":
+        return <RefereeEvaluationReview data={formData} onChange={setFormData} />;
       default:
         return (
           <div>
@@ -1411,6 +2114,66 @@ const ReviewPanel = ({ document, onComplete }) => {
           </div>
         )}
 
+        {/* Team map — equipos de las designaciones (REFEREE_APPOINTMENT) */}
+        {appointmentTeamNames.length > 0 && (
+          <div className="mt-6 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
+            <div className="flex items-center gap-2 mb-3">
+              <h4 className="text-sm font-semibold" style={{ color: "var(--text1)" }}>
+                {t("ingest.appointmentTeams", "Teams in Appointments")}
+              </h4>
+              {missingAppointmentTeams.length > 0 ? (
+                <Badge variant="gold">{missingAppointmentTeams.length} pending</Badge>
+              ) : (
+                <Badge variant="green">All resolved</Badge>
+              )}
+            </div>
+            <AppointmentTeamResolver
+              teamNames={appointmentTeamNames}
+              teamResolved={appointmentTeamResolved}
+              onResolve={handleAppointmentTeamResolve}
+            />
+          </div>
+        )}
+
+        {/* Referee map — árbitros de designaciones/evaluaciones */}
+        {refereeNames.length > 0 && (
+          <div className="mt-6 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
+            <div className="flex items-center gap-2 mb-3">
+              <h4 className="text-sm font-semibold" style={{ color: "var(--text1)" }}>
+                {t("ingest.refereeMap", "Referees in Document")}
+              </h4>
+              {missingRefereeNames.length > 0 ? (
+                <Badge variant="gold">{missingRefereeNames.length} pending</Badge>
+              ) : (
+                <Badge variant="green">All resolved</Badge>
+              )}
+            </div>
+            <RefereeMapResolver
+              refereeNames={refereeNames}
+              refereeResolved={refereeResolved}
+              onResolve={handleRefereeResolve}
+              required={document.documentType === "REFEREE_EVALUATION"}
+            />
+          </div>
+        )}
+
+        {/* Country → federation — REFEREE_LIST */}
+        {refereeCountries.length > 0 && (
+          <div className="mt-6 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
+            <div className="flex items-center gap-2 mb-3">
+              <h4 className="text-sm font-semibold" style={{ color: "var(--text1)" }}>
+                {t("ingest.countryFederation", "Federations by Country")}
+              </h4>
+              <Badge variant="dim">optional</Badge>
+            </div>
+            <CountryFederationResolver
+              countries={refereeCountries}
+              resolved={countryFederation}
+              onResolve={handleCountryFederationResolve}
+            />
+          </div>
+        )}
+
         {/* Notes */}
         <div className="mt-4">
           <label className="block text-xs mb-1" style={{ color: "var(--text3)" }}>
@@ -1456,6 +2219,20 @@ const ReviewPanel = ({ document, onComplete }) => {
           <div className="mt-3">
             <Badge variant="red">Error: {resolveError || review.error?.message}</Badge>
           </div>
+        )}
+
+        {/* Recorte de la foto de perfil (PLAYER_CV) */}
+        {cropTarget && (
+          <ProfilePhotoCropper
+            imageUrl={cropTarget.url}
+            imageKey={cropTarget.key}
+            onCancel={() => setCropTarget(null)}
+            onApply={({ key, dataUrl }) => {
+              setProfileImageCrop({ key, dataUrl });
+              setFormData((prev) => ({ ...prev, profileImageKey: key }));
+              setCropTarget(null);
+            }}
+          />
         )}
       </CardBody>
     </Card>

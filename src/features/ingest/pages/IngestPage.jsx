@@ -42,6 +42,12 @@ const IngestPage = () => {
     setSelected(null);
   }, []);
 
+  /* Si se borra el documento que está abierto, cerramos el panel contextual
+     para que no siga mostrando datos ya inexistentes. */
+  const handleDeleted = useCallback((id) => {
+    setSelected((prev) => (prev?.id === id ? null : prev));
+  }, []);
+
   /**
    * El ProgressTracker reporta cambios de status en vivo. Al llegar a un estado
    * terminal, invalidamos el query del documento para que useDocument traiga el
@@ -49,6 +55,11 @@ const IngestPage = () => {
    */
   const handleStatusChange = useCallback((status) => {
     setSelected((prev) => (prev ? { ...prev, status } : prev));
+    // La lista refleja el estado en vivo: el backend auto-procesa el documento
+    // en cuanto el antivirus lo marca CLEAN y empuja cada transición por
+    // WebSocket, así que invalidamos la lista para refrescar el badge sin que
+    // el usuario recargue.
+    queryClient.invalidateQueries({ queryKey: ["ingest", "documents"] });
     if (["REVIEW", "APPROVED", "REJECTED", "POOR_QUALITY"].includes(status)) {
       setSelected((prev) => {
         if (prev?.id) {
@@ -76,7 +87,7 @@ const IngestPage = () => {
       {showReview && <ReviewPanel key={freshDoc.id} document={freshDoc} onComplete={handleReviewComplete} />}
 
       {/* Lista de documentos */}
-      <DocumentList onSelect={handleSelect} selectedId={selected?.id} />
+      <DocumentList onSelect={handleSelect} selectedId={selected?.id} onDeleted={handleDeleted} />
     </div>
   );
 };
