@@ -512,3 +512,24 @@ export async function generateHybridKnockout(competitionId) {
   const data = await graphqlRequest(HYBRID_KNOCKOUT_GENERATE, { competitionId }, { auth: true });
   return data.hybridKnockoutGenerate;
 }
+
+const STATS_RECALCULATE = `
+  mutation CompetitionStatsRecalculate($competitionId: ID!) {
+    competitionStatsRecalculate(competitionId: $competitionId) {
+      jobId
+      status
+      competitionId
+    }
+  }
+`;
+
+/**
+ * Encola un recálculo asíncrono de estadísticas (tabla de posiciones + stats
+ * individuales por partido) de toda una competición (FP-55). Devuelve el job
+ * encolado; el resultado llega por el canal realtime de standings. SUPER_ADMIN.
+ * @param {string} competitionId
+ */
+export async function recalculateCompetitionStats(competitionId) {
+  const data = await graphqlRequest(STATS_RECALCULATE, { competitionId }, { auth: true });
+  return data.competitionStatsRecalculate;
+}

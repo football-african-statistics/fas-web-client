@@ -143,8 +143,8 @@
               color var(--dur-fast) ease,
               transform var(--dur-fast) var(--ease-smooth);
 }
-.dash-btn:hover { transform: translateY(-1px) }
-.dash-btn:active { transform: translateY(0) scale(0.97) }
+.dash-btn:not(:disabled):hover { transform: translateY(-1px) }
+.dash-btn:not(:disabled):active { transform: translateY(0) scale(0.97) }
 
 .dash-input, .dash-select {
   transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;

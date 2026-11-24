@@ -1,23 +1,31 @@
 import PropTypes from "prop-types";
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 
 /**
- * Sidebar navigation link. Renders a react-router <Link> when `to` is set
- * (cross-route navigation), otherwise a plain anchor for in-page `#section`
- * jumps. Keeps the icon + label layout consistent across both.
+ * Sidebar navigation link. Renders a react-router <NavLink> when `to` is set
+ * (cross-route navigation, with an `active` class on the current route),
+ * otherwise a plain anchor for in-page `#section` jumps. Keeps the icon +
+ * label layout consistent across both. When `end` is set, the active match is
+ * exact (used for the index route so it isn't active on every child route).
  */
-const DashNavLink = ({ to, href, icon, children, className = "" }) => {
+const DashNavLink = ({ to, href, icon, children, className = "", end = false }) => {
   const content = (
     <>
       <span className="dash-nav-icon">{icon}</span>
       {children}
     </>
   );
-  const cls = `dash-nav-link ${className}`.trim();
+  const base = `dash-nav-link ${className}`.trim();
   return to ? (
-    <Link to={to} className={cls}>{content}</Link>
+    <NavLink
+      to={to}
+      end={end}
+      className={({ isActive }) => (isActive ? `${base} active` : base)}
+    >
+      {content}
+    </NavLink>
   ) : (
-    <a href={href} className={cls}>{content}</a>
+    <a href={href} className={base}>{content}</a>
   );
 };
 
@@ -27,6 +35,7 @@ DashNavLink.propTypes = {
   icon: PropTypes.node,
   children: PropTypes.node,
   className: PropTypes.string,
+  end: PropTypes.bool,
 };
 
 export default DashNavLink;

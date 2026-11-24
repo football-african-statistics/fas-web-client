@@ -32,6 +32,7 @@ import {
   fetchTopAssists,
   fetchTeamForm,
   searchCompetitions,
+  recalculateCompetitionStats,
 } from "../api/competitionsApi";
 import { pickCompetition, stagesOf } from "../utils/competitionHelpers";
 
@@ -282,6 +283,22 @@ export function useGenerateHybridGroups() {
 export function useGenerateHybridKnockout() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: generateHybridKnockout, onSuccess: () => invalidateGenerated(qc) });
+}
+
+/**
+ * Encola el recálculo de estadísticas de una competición (FP-55). Al completar
+ * el worker, los standings llegan por realtime; de todos modos invalidamos las
+ * caches derivadas para refrescar cuando el usuario navegue.
+ */
+export function useRecalculateCompetitionStats() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: recalculateCompetitionStats,
+    onSuccess: () =>
+      ["standings", "topScorers", "topMinutesPlayers", "topAssists"].forEach((key) =>
+        qc.invalidateQueries({ queryKey: [key] }),
+      ),
+  });
 }
 
 /* ─────────────── Asistencias, racha y búsqueda ─────────────── */

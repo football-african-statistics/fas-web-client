@@ -49,8 +49,11 @@ describe("CallUpsAdmin", () => {
     expect(await screen.findByText("AFCON 2027 — final squad")).toBeInTheDocument();
     expect(screen.getByText("Draft")).toBeInTheDocument();
 
-    await userEvent.type(screen.getByPlaceholderText("e.g. AFCON 2027 — final squad"), "Friendly vs Ghana");
+    // El formulario de alta vive en una vista aparte: abrirlo primero.
     await userEvent.click(screen.getByRole("button", { name: "Create call-up" }));
+    await userEvent.type(screen.getByPlaceholderText("e.g. AFCON 2027 — final squad"), "Friendly vs Ghana");
+    const createButtons = screen.getAllByRole("button", { name: "Create call-up" });
+    await userEvent.click(createButtons[createButtons.length - 1]);
     await waitFor(() => {
       const call = graphqlRequest.mock.calls.find((c) => c[0].includes("SquadCallUpCreate"));
       expect(call[1].input).toEqual({ teamId: "nga", title: "Friendly vs Ghana" });

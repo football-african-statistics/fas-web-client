@@ -39,15 +39,20 @@ describe("CountriesAdmin", () => {
   });
 
   it("creates a country converting cafMember to a real boolean", async () => {
-    render(<CountriesAdmin />);
+    render(<CountriesAdmin />, {
+      preloadedState: { auth: { user: { id: "u-admin", name: "Admin", email: "admin@fas.africa", role: "platform_admin" }, status: "idle", error: null } },
+    });
     await screen.findByText("Morocco");
+    // El formulario vive en una vista aparte: abrirlo con el botón de cabecera.
+    await userEvent.click(screen.getByRole("button", { name: "Add country" }));
     await userEvent.type(screen.getByPlaceholderText("e.g. Morocco"), "Egypt");
     await userEvent.type(screen.getByPlaceholderText("e.g. MA"), "EG");
     // Two selects: [0] cafMember (Yes/No), [1] continent.
     const [cafSelect, continentSelect] = screen.getAllByRole("combobox");
     await userEvent.selectOptions(cafSelect, "true");
     await userEvent.selectOptions(continentSelect, "af");
-    await userEvent.click(screen.getByRole("button", { name: "Add country" }));
+    const addButtons = screen.getAllByRole("button", { name: "Add country" });
+    await userEvent.click(addButtons[addButtons.length - 1]);
 
     await waitFor(() => {
       const call = graphqlRequest.mock.calls.find((c) => c[0].includes("CountryCreate"));

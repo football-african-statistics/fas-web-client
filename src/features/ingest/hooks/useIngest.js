@@ -13,6 +13,17 @@ import {
 
 const DOCUMENTS_KEY = ["ingest", "documents"];
 
+/** Estados en los que el pipeline OCR aún puede avanzar. */
+const NON_TERMINAL_STATUSES = [
+  "UPLOADED",
+  "PROCESSING",
+  "EXTRACTED",
+  "LLM_PROCESSING",
+];
+
+/** Respaldo si se pierde un evento WebSocket: sondear mientras procesa. */
+const PROGRESS_POLL_MS = 3000;
+
 /**
  * Lista los documentos de ingesta. Revalida cada 30 s.
  * @param {string} [status] — filtro opcional por DocumentStatus enum.
@@ -22,6 +33,13 @@ export function useDocuments(status) {
     queryKey: status ? [...DOCUMENTS_KEY, status] : DOCUMENTS_KEY,
     queryFn: () => fetchDocuments(status),
     staleTime: 30_000,
+    /* Respaldo del WebSocket: mientras haya documentos en curso, refrescar la
+       lista para que el badge de AV/estado no se quede congelado. */
+    refetchInterval: (query) =>
+      Array.isArray(query.state.data) &&
+      query.state.data.some((doc) => NON_TERMINAL_STATUSES.includes(doc.status))
+        ? PROGRESS_POLL_MS
+        : false,
   });
 }
 
@@ -42,6 +60,11 @@ export function useDocument(id) {
     staleTime: 0,
     gcTime: 0,
     refetchOnMount: "always",
+    /* El WebSocket empuja cada transición, pero si la conexión se cae o se
+       pierde un evento la UI se quedaría en "Uploaded". Sondeamos cada 3 s
+       mientras el documento no esté en un estado terminal y paramos solos. */
+    refetchInterval: (query) =>
+      NON_TERMINAL_STATUSES.includes(query.state.data?.status) ? PROGRESS_POLL_MS : false,
   });
 }
 
@@ -81,11 +104,18 @@ export function useReviewDocument() {
 
 /**
  * Mutation para eliminar un documento de ingesta.
+ *
+ * Al completarse invalida la lista y ELIMINA del caché el query del documento
+ * individual, para que un panel de revisión abierto deje de mostrar el doc
+ * borrado (si no, seguiría sirviendo los datos cacheados).
  */
 export function useDeleteDocument() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id) => deleteDocument(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: DOCUMENTS_KEY }),
+    onSuccess: (_ok, id) => {
+      qc.invalidateQueries({ queryKey: DOCUMENTS_KEY });
+      qc.removeQueries({ queryKey: ["ingest", "document", id] });
+    },
   });
 }

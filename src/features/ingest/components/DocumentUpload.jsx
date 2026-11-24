@@ -2,15 +2,18 @@ import { useState, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
-import { useUploadDocument, useProcessDocument } from "../hooks/useIngest";
+import { useUploadDocument } from "../hooks/useIngest";
 
 const DOCUMENT_TYPES = [
-  { value: "PLAYER_CV", label: "Player CV" },
-  { value: "SQUAD_LIST", label: "Squad List" },
-  { value: "MATCH_SHEET", label: "Match Sheet" },
-  { value: "TRANSFER_DOC", label: "Transfer Document" },
   { value: "COACH_PROFILE", label: "Coach Profile" },
+  { value: "MATCH_SHEET", label: "Match Sheet" },
+  { value: "PLAYER_CV", label: "Player CV" },
+  { value: "REFEREE_APPOINTMENT", label: "Referee Appointment" },
+  { value: "REFEREE_EVALUATION", label: "Referee Evaluation" },
+  { value: "REFEREE_LIST", label: "Referee List" },
   { value: "REFEREE_PROFILE", label: "Referee Profile" },
+  { value: "SQUAD_LIST", label: "Squad List" },
+  { value: "TRANSFER_DOC", label: "Transfer Document" },
 ];
 
 const ACCEPTED_FILES = "image/*,.pdf,.xlsx,.xls";
@@ -25,14 +28,14 @@ const DocumentUpload = ({ onDocumentCreated }) => {
   const { t } = useTranslation();
   const fileRef = useRef(null);
   const [files, setFiles] = useState([]);
-  const [documentType, setDocumentType] = useState(DOCUMENT_TYPES[0].value);
+  const [documentType, setDocumentType] = useState("");
+  const [typeError, setTypeError] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [uploadResult, setUploadResult] = useState(null);
 
   const upload = useUploadDocument();
-  const process = useProcessDocument();
 
-  const isLoading = upload.isPending || process.isPending;
+  const isLoading = upload.isPending;
 
   /* Tamaño total y validación. */
   const totalSize = useMemo(() => files.reduce((sum, f) => sum + f.size, 0), [files]);
@@ -50,7 +53,6 @@ const DocumentUpload = ({ onDocumentCreated }) => {
     });
     setUploadResult(null);
     upload.reset();
-    process.reset();
   };
 
   const removeFile = (name) => {
@@ -74,30 +76,21 @@ const DocumentUpload = ({ onDocumentCreated }) => {
 
   const handleSubmit = async () => {
     if (files.length === 0 || hasValidationError) return;
+    if (!documentType) {
+      setTypeError(true);
+      return;
+    }
     try {
       const doc = await upload.mutateAsync({ files, documentType });
       setUploadResult(doc);
-      // El archivo acaba de subirse: el antivirus (Lambda) lo escanea de forma
-      // asíncrona, así que "Process" puede responder "aún escaneando" en los
-      // primeros segundos. Intentamos procesar; si está escaneándose, el
-      // documento queda listo en la lista y el usuario reintenta con "Process".
-      await process.mutateAsync(doc.id);
+      // El procesamiento OCR ya no se dispara aquí: el backend lo arranca
+      // automáticamente en cuanto el antivirus (Lambda ClamAV) marca el objeto
+      // como CLEAN. Así no hay carrera con el escaneo y funciona aunque se
+      // cierre el navegador.
       onDocumentCreated?.(doc.id);
       setFiles([]);
     } catch {
-      /* errors exposed via upload.error / process.error */
-    }
-  };
-
-  /** Reintenta el procesamiento del último documento subido (tras el escaneo AV). */
-  const retryProcess = async () => {
-    if (!uploadResult?.id) return;
-    try {
-      await process.mutateAsync(uploadResult.id);
-      onDocumentCreated?.(uploadResult.id);
-      setFiles([]);
-    } catch {
-      /* se vuelve a exponer en process.error */
+      /* error expuesto vía upload.error */
     }
   };
 
@@ -105,18 +98,10 @@ const DocumentUpload = ({ onDocumentCreated }) => {
     setFiles([]);
     setUploadResult(null);
     upload.reset();
-    process.reset();
     if (fileRef.current) fileRef.current.value = "";
   };
 
-  const error = upload.error || process.error;
-
-  /* El escaneo antivirus es asíncrono: "aún escaneando" no es un fallo, es un
-     estado transitorio. Se detecta por el mensaje del backend y se muestra como
-     aviso con opción de reintentar, no como error. "Bloqueado" sí es terminal. */
-  const avMessage = (process.error?.message || "").toLowerCase();
-  const avScanning = avMessage.includes("escane"); // "se está escaneando…"
-  const avBlocked = avMessage.includes("bloqueado") || avMessage.includes("cuarentena");
+  const error = upload.error;
 
   /* Detecta si el error es de validación de calidad (pre-upload rejection). */
   const qualityError = (() => {
@@ -141,13 +126,21 @@ const DocumentUpload = ({ onDocumentCreated }) => {
           <select
             className="dash-input w-full"
             value={documentType}
-            onChange={(e) => setDocumentType(e.target.value)}
+            onChange={(e) => { setDocumentType(e.target.value); setTypeError(false); }}
             disabled={isLoading}
           >
+            <option value="" disabled>
+              {t("ingest.selectType", "Please select a type…")}
+            </option>
             {DOCUMENT_TYPES.map((dt) => (
               <option key={dt.value} value={dt.value}>{dt.label}</option>
             ))}
           </select>
+          {typeError && !documentType && (
+            <div className="mt-1 text-xs" style={{ color: "var(--red)" }}>
+              {t("ingest.typeRequired", "Please select a document type.")}
+            </div>
+          )}
         </div>
 
         {/* Dropzone */}
@@ -263,30 +256,8 @@ const DocumentUpload = ({ onDocumentCreated }) => {
           </div>
         )}
 
-        {/* Antivirus en curso: aviso transitorio con opción de reintentar. */}
-        {avScanning && (
-          <div className="mt-3 p-3 rounded-md" style={{ background: "rgba(245,158,11,.1)", border: "1px solid rgba(245,158,11,.4)" }}>
-            <div className="flex items-center gap-2 mb-1">
-              <Badge variant="gold">⏳ Scanning</Badge>
-              <span className="text-xs" style={{ color: "var(--text2)" }}>
-                {t("ingest.avScanning", "The file is being scanned for viruses. It was uploaded and will be processable in a few seconds.")}
-              </span>
-            </div>
-            <button type="button" className="dash-btn dash-btn-o text-xs mt-1" onClick={retryProcess} disabled={process.isPending}>
-              {process.isPending ? t("ingest.processing", "Processing…") : t("ingest.retryProcess", "Retry processing")}
-            </button>
-          </div>
-        )}
-
-        {/* Antivirus bloqueó el archivo: error terminal. */}
-        {avBlocked && (
-          <div className="mt-3 p-3 rounded-md" style={{ background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)" }}>
-            <span style={{ color: "var(--red)", fontSize: 12 }}>⚠ {t("ingest.avBlocked", "The document was blocked by the antivirus.")}</span>
-          </div>
-        )}
-
-        {/* Generic error (non-quality, non-antivirus) */}
-        {error && !qualityError && !avScanning && !avBlocked && (
+        {/* Generic error (non-quality) */}
+        {error && !qualityError && (
           <div className="mt-3 p-3 rounded-md" style={{ background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)" }}>
             <span style={{ color: "var(--red)", fontSize: 12 }}>⚠ {error.message}</span>
           </div>
@@ -310,11 +281,11 @@ const DocumentUpload = ({ onDocumentCreated }) => {
         </div>
 
         {/* Success feedback */}
-        {upload.isSuccess && process.isSuccess && (
+        {upload.isSuccess && (
           <div className="mt-3 flex items-center gap-2">
-            <Badge variant="green">Submitted</Badge>
+            <Badge variant="green">Uploaded</Badge>
             <span className="text-xs" style={{ color: "var(--text2)" }}>
-              {uploadResult?.fileCount ?? files.length} file{(uploadResult?.fileCount ?? files.length) > 1 ? "s" : ""} uploaded successfully
+              {uploadResult?.fileCount ?? files.length} file{(uploadResult?.fileCount ?? files.length) > 1 ? "s" : ""} uploaded — processing starts automatically after the antivirus scan.
             </span>
           </div>
         )}
