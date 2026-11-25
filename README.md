@@ -20,14 +20,13 @@ El proyecto usa **pnpm** (versión fijada en `packageManager`; se activa con cor
 ```bash
 corepack enable
 pnpm install
-cp .env.example .env.local   # VITE_API_URL=https://fas-dev.site/graphql
+cp .env.example .env.local   # VITE_API_URL=https://api.fas-dev.site/graphql
 pnpm dev
 ```
 
 > **Importante:** sin `VITE_API_URL` el cliente llama a `http://localhost:3000/graphql` y, si ahí no hay
 > backend, **todas las páginas muestran el contenido de demostración** (no hay error visible). Desde el
-> 3/10/2026 el HTTPS de dev (`https://fas-dev.site`) rechaza conexiones: mientras dure, usar
-> `VITE_API_URL=http://fas-dev.site/graphql` y `GRAPHQL_URL=http://fas-dev.site/graphql pnpm validate:graphql`.
+> 24/11/2026 la API de dev está en `https://api.fas-dev.site/graphql` (el antiguo `fas-dev.site` ya no existe).
 
 ## Scripts
 

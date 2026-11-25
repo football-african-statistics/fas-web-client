@@ -10,6 +10,7 @@ import {
   fetchMediaAssets,
   deleteAsset,
   startTranscode,
+  syncTranscode,
 } from "../api/mediaApi";
 import { SELECTABLE_OWNER_TYPES } from "../api/ownerSearchApi";
 import EntityFilterPicker from "./EntityFilterPicker";
@@ -45,6 +46,7 @@ const MediaManager = () => {
   const [activeVideo, setActiveVideo] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [syncingId, setSyncingId] = useState(null);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -95,6 +97,8 @@ const MediaManager = () => {
   // Fallback por si el WebSocket no está disponible: auto-refresco mientras
   // haya assets en un estado transitorio del backend (escaneo antivirus en
   // curso o transcodificación activa). Se detiene cuando todo queda resuelto.
+  // Los videos en TRANSCODING se sincronizan con MediaConvert
+  // (mediaAssetSyncTranscode): releer la lista no basta para que pasen a READY.
   useEffect(() => {
     const transitioning = assets.some(
       (a) =>
@@ -104,7 +108,12 @@ const MediaManager = () => {
           ["UPLOADED", "TRANSCODING"].includes(a.transcodeStatus)),
     );
     if (!transitioning) return undefined;
-    const id = setInterval(() => reload(), 8000);
+    const transcoding = assets.filter((a) => a.kind === "VIDEO" && a.transcodeStatus === "TRANSCODING");
+    const id = setInterval(async () => {
+      // Errores silenciosos: es un sondeo de fondo; el botón "Check status" sí los muestra.
+      await Promise.allSettled(transcoding.map((a) => syncTranscode(a.id)));
+      reload();
+    }, 8000);
     return () => clearInterval(id);
   }, [assets, reload]);
 
@@ -178,6 +187,25 @@ const MediaManager = () => {
       reload();
     } catch (e) {
       setError(e.message);
+    }
+  };
+
+  // Pregunta a MediaConvert por un video en TRANSCODING y avisa del resultado.
+  const onSync = async (row) => {
+    setError(null);
+    setNotice(null);
+    setSyncingId(row.id);
+    try {
+      const updated = await syncTranscode(row.id);
+      const name = row.caption || row.originalFilename;
+      if (updated?.transcodeStatus === "READY") setNotice(`“${name}” is ready to play.`);
+      else if (updated?.transcodeStatus === "FAILED") setError(`Transcoding failed for “${name}”. You can start it again.`);
+      else setNotice(`“${name}” is still transcoding.`);
+      reload();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSyncingId(null);
     }
   };
 
@@ -282,6 +310,11 @@ const MediaManager = () => {
                         )}
                         {canTranscode && (
                           <button type="button" className="dash-btn" onClick={() => onTranscode(r)}>Transcode</button>
+                        )}
+                        {r.transcodeStatus === "TRANSCODING" && (
+                          <button type="button" className="dash-btn dash-btn-o" onClick={() => onSync(r)} disabled={syncingId === r.id}>
+                            {syncingId === r.id ? "Checking…" : "↻ Check status"}
+                          </button>
                         )}
                       </span>
                     );

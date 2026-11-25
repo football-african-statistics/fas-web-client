@@ -4,16 +4,17 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
 import { Card, CardHead } from "../../../components/atoms/Card";
-import { selectCountries, selectStaff, selectAgents, selectPublishedNews } from "../../../app/slices/dataSlice";
+import { selectCountries, selectStaff, selectAgents } from "../../../app/slices/dataSlice";
+import { usePublishedNews } from "../../news/hooks/useNewsApi";
 import { useGlobalSearch } from "../hooks/useSearch";
 import { useCompetitionsSearch } from "../../competitions/hooks/useCompetitions";
 import { fullName } from "../../../lib/entityFormat";
 
 /**
  * Búsqueda global. Jugadores, equipos y entrenadores salen de la API (`search`)
- * y las competiciones de `competitionsSearch`; países, árbitros, agentes y
- * noticias siguen buscándose en el store local (la API no los indexa). Lee el
- * término de ?q=. Cada resultado enlaza a su ficha cuando existe la ruta.
+ * y las competiciones de `competitionsSearch`; las noticias son las publicadas
+ * de `news`. Países, árbitros y agentes se siguen buscando en el store local
+ * (la API no los indexa). Lee el término de ?q=. Cada resultado enlaza a su ficha cuando existe la ruta.
  */
 const SearchPage = () => {
   const { t } = useTranslation();
@@ -26,7 +27,8 @@ const SearchPage = () => {
   const countries = useSelector(selectCountries);
   const staff = useSelector(selectStaff);
   const agents = useSelector(selectAgents);
-  const news = useSelector(selectPublishedNews);
+  const publishedNews = usePublishedNews({ enabled: term.length >= 2 });
+  const news = publishedNews.data?.items;
 
   const groups = useMemo(() => {
     if (!term) return [];
@@ -44,7 +46,7 @@ const SearchPage = () => {
       { label: "Countries", items: countries.filter((c) => has(c.name)).map((c) => ({ key: c.id, text: c.name, to: "/country" })) },
       { label: "Referees", items: staff.filter((s) => s.type === "referee" && has(s.name)).map((s) => ({ key: s.id ?? s.name, text: s.name, to: "/referees" })) },
       { label: "Agents", items: agents.filter((a) => has(a.name)).map((a) => ({ key: a.id ?? a.name, text: a.name, to: "/agents" })) },
-      { label: "News", items: news.filter((n) => has(n.title)).map((n) => ({ key: n.id ?? n.title, text: n.title, to: "/news" })) },
+      { label: "News", items: (news ?? []).filter((n) => n.status === "PUBLISHED" && has(n.title)).map((n) => ({ key: n.id, text: n.title, to: `/news/${n.id}` })) },
     ].filter((g) => g.items.length > 0);
   }, [term, api.data, competitions.data, countries, staff, agents, news]);
 

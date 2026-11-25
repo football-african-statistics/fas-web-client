@@ -1842,6 +1842,7 @@ export default {
     none: "No news yet.",
     all: "All news",
     notFound: "News not found.",
+    loading: "Loading…",
     matches: "Matches",
     groupWinners: "Group winners",
     more: "More news",
@@ -1863,6 +1864,8 @@ export default {
       groups: "Group tables",
       standings: "Standings",
       club: "Club page",
+      player: "Player page",
+      match: "Match page",
     },
     kinds: {
       champion: {

@@ -1850,6 +1850,7 @@ export default {
     none: "لا توجد أخبار بعد.",
     all: "كل الأخبار",
     notFound: "الخبر غير موجود.",
+    loading: "جارٍ التحميل…",
     matches: "المباريات",
     groupWinners: "متصدرو المجموعات",
     more: "مزيد من الأخبار",
@@ -1871,6 +1872,8 @@ export default {
       groups: "جداول المجموعات",
       standings: "الترتيب",
       club: "صفحة النادي",
+      player: "صفحة اللاعب",
+      match: "صفحة المباراة",
     },
     kinds: {
       champion: {

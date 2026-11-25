@@ -8,7 +8,7 @@ Estado a **7 de octubre de 2026**. El detalle de lo hecho está en [CHANGELOG.md
   - El commit `2ac8904` está en `origin`, pero **no en `master`**: el PR #8 se fusionó solo hasta `14b7d7d`.
   - El trabajo del 7/10 (ver CHANGELOG) **no está en ningún commit**.
 - **Calidad:** 698 tests unitarios en verde (`pnpm test`), lint sin errores y los 200 documentos GraphQL válidos
-  contra `https://fas-dev.site/graphql`.
+  contra `https://api.fas-dev.site/graphql`.
 - **Datos:** reales donde hay fuente (API FAS, Wikipedia / Wikidata, ESPN, lista FIFA). Lo demás son datos generados
   deterministas y sin etiqueta en la interfaz (ver la sección "Datos generados" de cada entrada del CHANGELOG).
 
@@ -31,8 +31,7 @@ Estado a **7 de octubre de 2026**. El detalle de lo hecho está en [CHANGELOG.md
 
 ## 3. Configuración y revisión
 
-- [ ] `.env.local`: volver a `VITE_API_URL=https://fas-dev.site/graphql` (sigue en `http://` desde que el HTTPS estuvo
-  caído el 3/10; ya responde).
+- [x] `.env.local`: apunta a `https://api.fas-dev.site/graphql` (24/11/2026; el antiguo `fas-dev.site` ya no existe).
 - [ ] Revisar los datos generados que aparecen junto a personas reales antes de enseñar la web en público: valor de
   mercado, agente, contrato, peso, email, móvil y clips de Highlights.
 - [ ] Revisar en móvil: Highlights, Partidos del entrenador y la caja Perfil del jugador de selección (solo se

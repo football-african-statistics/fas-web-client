@@ -1,12 +1,12 @@
 # Integración con la API GraphQL de FAS
 
 > Estado a **3 de octubre de 2026**. El cliente web usa las **193 operaciones** que expone la API
-> (`https://fas-dev.site/graphql`) y sus **200 documentos GraphQL** validan contra el schema real
+> (`https://api.fas-dev.site/graphql`, antes `fas-dev.site`) y sus **200 documentos GraphQL** validan contra el schema real
 > (`pnpm validate:graphql`). El 3/10 se integraron las 35 operaciones nuevas del backend y se revisaron todas
 > las páginas públicas para que muestren los datos reales (ver CHANGELOG).
 >
-> **Desarrollo local:** sin `.env.local` el cliente llama a `localhost:3000` y todo cae a la demo. Mientras el
-> HTTPS de dev esté caído, usar `VITE_API_URL=http://fas-dev.site/graphql` (ver README).
+> **Desarrollo local:** sin `.env.local` el cliente llama a `localhost:3000` y todo cae a la demo. Desde el
+> 24/11/2026 la API de dev está en `https://api.fas-dev.site/graphql` (ver README).
 
 Índice
 
@@ -296,7 +296,7 @@ Los textos de sección están traducidos en los 5 idiomas (`src/i18n/locales/*.j
 | `src/features/locations/components/CrudPanel.jsx` | Ampliado (compatible): `onDelete` opcional (sin él no hay "Remove"), `toolbar` (p. ej. selector de partido) y `headerActions`. La columna *Actions* se oculta si no hay acciones. |
 | `src/features/matches/components/MatchPicker.jsx` | Selector de partido para los paneles "por partido". |
 | `src/test/graphqlMock.js` | Helper de tests: `mockGraphqlByOperation(graphqlRequest, { OperationName: data })` y `list(items)`. |
-| `scripts/validate-graphql.mjs` | Validador de documentos contra el schema real (`pnpm validate:graphql`). Acepta `GRAPHQL_URL` (p. ej. `http://fas-dev.site/graphql` si el HTTPS está caído). |
+| `scripts/validate-graphql.mjs` | Validador de documentos contra el schema real (`pnpm validate:graphql`). Acepta `GRAPHQL_URL` (por defecto `https://api.fas-dev.site/graphql`). |
 | `src/lib/entityFormat.js` | `formatValue` (valor de mercado: `8000000` → `€8M`), además de `fullName`, `ageFromDob`, `positionGroup`… |
 | `src/features/competitions/utils/competitionHelpers.js` | `competitionPath(competition)`: página propia (AFCON, CAF CL/CC, CHAN, WCQ) o `/league/:id`. |
 | `src/features/matches/hooks/useMatches.js` | `usePlayerMatchLog(playerId, teamId)`: historial de un jugador a partir de `playerMatchStatistics` de los últimos partidos de su equipo (la API no tiene consulta por jugador). |
@@ -307,7 +307,7 @@ Los textos de sección están traducidos en los 5 idiomas (`src/i18n/locales/*.j
 
 ## 6. Particularidades de la API real
 
-La documentación publicada (`https://fas-dev.site/docs/`) **no es fiable como fuente de verdad**; usar la
+La documentación publicada (`https://api.fas-dev.site/docs/`) **no es fiable como fuente de verdad** (el 24/11/2026 sí coincidía con el schema); usar la
 introspección del endpoint (`pnpm validate:graphql`).
 
 - **`*Update` solo reciben `input`** (con `id: String!` dentro). Se corrigieron **13 mutations** que enviaban el
@@ -358,7 +358,7 @@ peticiones está en [`reports/FAS-peticiones-backend-2026-09-28.pdf`](reports/FA
 
 | Vista / función | Falta en la API |
 |---|---|
-| Noticias, FAS TV, multimedia y moderación | Entidades de noticias y medios. Mientras tanto, `/news` genera noticias solo con hechos reales de FAS (`src/features/news/data/generatedNews.js`: resultados y campeones de ESPN, líderes de liga de Wikipedia) junto a las publicadas desde el admin |
+| FAS TV | Vídeos propios en la API (`mediaAssets` está vacío). Mientras tanto, vídeos públicos de YouTube (`pnpm data:videos`). Las **noticias** ya van contra la API (24/11/2026): `news` / `newsItem` en `/news`, `/news/:id` y el buscador; `newsCreate` / `newsUpdate` / `newsDelete` en el admin. Junto a ellas siguen las generadas con hechos reales (`src/features/news/data/generatedNews.js`). |
 | Transferencias; tendencia del valor de mercado | Entidad de transferencias; histórico de `marketValue`. Mientras tanto: `/transfers` reúne los traspasos de las fichas de jugador (trayectorias de Wikipedia, importes generados) y `/market-value` usa los valores generados de las plantillas y de los convocados en el extranjero; si la API tiene jugadores con `marketValue`, su ranking va primero |
 | Jugadores en el extranjero (`/abroad`, ficha `/national-teams/:iso/player/:slug`) | Relación jugador ↔ liga extranjera. Mientras tanto: convocados reales de las selecciones cuyo club juega fuera de África (`src/features/abroad/data/`, banderas con `pnpm data:abroad`) |
 | Competiciones internacionales (`/international`, `/international/:code`) | Ediciones, grupos, partidos y árbitros de AFCON, CHAN, WAFCON, clasificaciones y CAF CL/CC. Mientras tanto: ESPN (`src/features/competitions/data/international.json`, `pnpm data:international`); si la API tiene la edición con sus fases, se muestran en el Resumen |

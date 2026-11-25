@@ -158,7 +158,7 @@ const CrudPanel = ({
                 <DashField key={f.name} label={f.label} error={errors[f.name]?.message}>
                   {f.type === "select" ? (
                     <select className="dash-select" {...register(f.name, rules)}>
-                      <option value="" disabled>{f.placeholder || `Select ${f.label}`}</option>
+                      <option value="" disabled={Boolean(f.required)}>{f.placeholder || `Select ${f.label}`}</option>
                       {f.options.map((o) => (
                         <option key={o.value} value={o.value}>{o.label}</option>
                       ))}
@@ -169,6 +169,14 @@ const CrudPanel = ({
                       <option value="true">{f.trueLabel || "Yes"}</option>
                       <option value="false">{f.falseLabel || "No"}</option>
                     </select>
+                  ) : f.type === "textarea" ? (
+                    <textarea
+                      className="dash-input"
+                      rows={f.rows ?? 8}
+                      placeholder={f.placeholder}
+                      style={{ resize: "vertical", fontFamily: "inherit" }}
+                      {...register(f.name, rules)}
+                    />
                   ) : (
                     <input
                       type={f.type || "text"}

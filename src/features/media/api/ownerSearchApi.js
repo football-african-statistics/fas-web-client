@@ -181,11 +181,11 @@ export const OWNER_STRATEGIES = {
     list: async (values, _term, signal) => {
       if (!values.matchId) return [];
       const q = `query Events($matchId: ID!) {
-        matchEvents(matchId: $matchId, limit: 100) { items { id minute type playerId } }
+        matchEvents(matchId: $matchId, limit: 100) { items { id minute eventType playerId } }
       }`;
       const d = await graphqlRequest(q, { matchId: values.matchId }, { signal });
       return (d?.matchEvents?.items ?? []).map((e) => ({
-        id: e.id, label: `${e.minute ?? "?"}' · ${e.type ?? "event"}`,
+        id: e.id, label: `${e.minute ?? "?"}' · ${e.eventType ?? "event"}`,
       }));
     },
   },
@@ -203,8 +203,8 @@ export const OWNER_STRATEGIES = {
     searchable: true,
     filters: [],
     list: listByName(
-      `query Stadiums($name: String) { stadiums(name: $name, limit: 50) { items { id name city } } }`,
-      "stadiums", (i) => i.city ? `${i.name} (${i.city})` : i.name,
+      `query Stadiums($name: String) { stadiums(name: $name, limit: 50) { items { id name city { name } } } }`,
+      "stadiums", (i) => i.city?.name ? `${i.name} (${i.city.name})` : i.name,
     ),
   },
 

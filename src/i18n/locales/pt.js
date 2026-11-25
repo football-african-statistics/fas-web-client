@@ -1738,6 +1738,7 @@ export default {
     none: "Ainda não há notícias.",
     all: "Todas as notícias",
     notFound: "Notícia não encontrada.",
+    loading: "Carregando…",
     matches: "Jogos",
     groupWinners: "Vencedores dos grupos",
     more: "Mais notícias",
@@ -1759,6 +1760,8 @@ export default {
       groups: "Tabelas dos grupos",
       standings: "Classificação",
       club: "Ficha do clube",
+      player: "Ficha do jogador",
+      match: "Ficha do jogo",
     },
     kinds: {
       champion: {
