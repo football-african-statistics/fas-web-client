@@ -5,17 +5,20 @@ en [API_INTEGRATION.md](API_INTEGRATION.md).
 
 ## Estado actual
 
-- **Rama:** `feature/api-full-integration`, al día con `origin/release/development` y `master`. Los commits del
-  24–25/11 están **solo en local** (sin push ni PR).
-- **Calidad:** 753 tests unitarios en verde (`pnpm test`), lint sin errores, build correcto y 216/217 documentos
-  GraphQL válidos (falta `refreshToken` en la API).
+- **Rama:** `feature/api-full-integration`, al día con `origin/release/development` y `master`. Los 6 commits del
+  24–25/11 (hasta `53f9c09`) están **solo en local** (sin push ni PR).
+- **Calidad:** 768 tests unitarios en verde (174 archivos, `pnpm test`), lint sin errores, build correcto y 223/224
+  documentos GraphQL válidos (falta `refreshToken` en la API; comprobado de nuevo el 25/11).
+- **Datos de la API:** se combinan con los estáticos en todas las páginas del menú principal, con el mismo diseño
+  (`VITE_API_DATA=off` para mostrar solo estáticos). La API de dev tiene datos de prueba: para enseñar la web a
+  clientes, usar el interruptor apagado.
 - **API:** la documentación coincide con el schema (210 operaciones); el cliente usa 207.
 - **Datos:** reales donde hay fuente (API FAS, Wikipedia / Wikidata, ESPN, lista FIFA). Lo demás son datos generados
   deterministas y sin etiqueta en la interfaz (ver la sección "Datos generados" de cada entrada del CHANGELOG).
 
 ## 1. Guardar el trabajo
 
-- [ ] Push y PR de `feature/api-full-integration` (probablemente a `release/development`).
+- [ ] Push y PR de `feature/api-full-integration` (probablemente a `release/development`): 6 commits locales.
 
 ## 1b. Datos de la API con el mismo diseño (hecho el 25/11; queda)
 
@@ -30,7 +33,9 @@ rutas antiguas redirigen allí (`VITE_API_DATA=off` para mostrar solo estáticos
 - [ ] **Decisión pendiente:** una liga que está en las dos fuentes aparece dos veces (NPFL de Wikipedia y NPFL de la
       API). ¿Se fusionan cuando la API tenga datos reales?
 - [ ] Páginas antiguas que quedan solo como respaldo (entidad no encontrada o `VITE_API_DATA=off`): `ClubPage`
-      (`/club?team=`), `PlayerPage`, `LeaguePage`, `MatchDetailPage`, `CoachPage`, `NationalSquadPage`.
+      (`/club?team=`), `PlayerPage`, `LeaguePage`, `MatchDetailPage`, `CoachPage`, `NationalSquadPage`. Se pueden
+      borrar cuando la API tenga datos reales y no hagan falta.
+- [ ] Probar los entrenadores de la API con datos reales: la API de dev tiene 0 entrenadores (solo cubierto por tests).
 
 ## 1c. Pedir al backend
 
@@ -51,7 +56,7 @@ rutas antiguas redirigen allí (`VITE_API_DATA=off` para mostrar solo estáticos
 | Jugador → Contrato y valor | "Contrato hasta" se repite con la fila Contrato de la caja Perfil. ¿Se quita de una? |
 | Partidos completos → Más filtros | Hoy: minutos, aportación y nota. ¿Son los filtros que se querían? |
 | Icono 🎬 | ¿En cada fila (actual) o dentro del panel desplegado? |
-| Páginas antiguas de la API (`/club`, `/player/:id`) | No siguen el diseño nuevo. ¿Se rehacen? |
+| Liga en las dos fuentes | La NPFL sale dos veces (Wikipedia, 20 clubes reales; API, 8 de prueba). ¿Se fusionan cuando la API tenga datos reales? |
 
 ## 3. Configuración y revisión
 

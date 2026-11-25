@@ -4,7 +4,7 @@
 > **210 operaciones** (83 consultas + 127 mutations, sin suscripciones) y su documentación
 > (`https://api.fas-dev.site/docs/`) coincide con el schema. El cliente usa **207**: faltan `mediaAsset` y
 > `continent` (por id; ninguna página los necesita) y `mediaAssetPlaybackTicket` (el reproductor usa
-> `mediaAssetHlsPackage`). **216 de 217 documentos** validan (`pnpm validate:graphql`); el que falla es
+> `mediaAssetHlsPackage`). **223 de 224 documentos** validan (`pnpm validate:graphql`); el que falla es
 > `refreshToken`, que el backend aún no ha publicado.
 >
 > **Datos de la API en el menú principal (desde el 25/11/2026, `src/features/apiData/`):** las páginas
@@ -439,10 +439,10 @@ peticiones está en [`reports/FAS-peticiones-backend-2026-09-28.pdf`](reports/FA
 ## 8. Tests y validación
 
 ```bash
-pnpm test                 # 172 archivos · 753 tests (unit), 25/11/2026
+pnpm test                 # 174 archivos · 768 tests (unit), 25/11/2026
 pnpm lint
 pnpm build
-pnpm validate:graphql     # 216/217 documentos válidos (falta refreshToken en la API)
+pnpm validate:graphql     # 223/224 documentos válidos (falta refreshToken en la API)
 ```
 
 - Tests de API: mockean `graphqlRequest` y comprueban variables, `auth` y la forma `{ input: { id, … } }`.
