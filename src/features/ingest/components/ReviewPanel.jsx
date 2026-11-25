@@ -504,6 +504,7 @@ const PLAYER_PROFILE_FIELDS = [
   { key: "placeOfBirth", label: "Place of Birth" },
   { key: "languages", label: "Languages", wide: true },
   { key: "email", label: "Email", type: "email" },
+  { key: "phone", label: "Phone", type: "tel" },
 ];
 
 const CAREER_COLUMNS = [

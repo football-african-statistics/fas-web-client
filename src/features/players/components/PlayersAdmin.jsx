@@ -50,6 +50,8 @@ const PlayersAdmin = () => {
         { name: "heightCm", label: "Height (cm)", type: "number", placeholder: "e.g. 189" },
         { name: "weightKg", label: "Weight (kg)", type: "number", placeholder: "e.g. 79" },
         { name: "preferredFoot", label: "Preferred foot", placeholder: "e.g. RIGHT / LEFT" },
+        { name: "email", label: "Email", type: "email", placeholder: "player@example.com" },
+        { name: "phone", label: "Phone", type: "tel", placeholder: "+237…" },
         { name: "dataTier", label: "Data tier", placeholder: "e.g. BASIC" },
       ]}
       columns={[
@@ -70,6 +72,8 @@ const PlayersAdmin = () => {
         heightCm: row.heightCm ?? "",
         weightKg: row.weightKg ?? "",
         preferredFoot: row.preferredFoot ?? "",
+        email: row.email ?? "",
+        phone: row.phone ?? "",
         dataTier: row.dataTier ?? "",
       })}
       onCreate={(values) => create.mutateAsync(values)}

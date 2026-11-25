@@ -30,6 +30,8 @@ const PLAYER_FIELDS = `
   marketValue
   isCaptain
   imageUrl
+  email
+  phone
   createdAt
 `;
 
