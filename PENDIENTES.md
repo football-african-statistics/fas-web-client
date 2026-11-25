@@ -57,12 +57,19 @@ rutas antiguas redirigen allí (`VITE_API_DATA=off` para mostrar solo estáticos
 | Partidos completos → Más filtros | Hoy: minutos, aportación y nota. ¿Son los filtros que se querían? |
 | Icono 🎬 | ¿En cada fila (actual) o dentro del panel desplegado? |
 | Liga en las dos fuentes | La NPFL sale dos veces (Wikipedia, 20 clubes reales; API, 8 de prueba). ¿Se fusionan cuando la API tenga datos reales? |
+| Reorganizar la navegación (aplazado el 20/10) | Propuesta **A** (recomendada): se mantienen los 8 botones y se reagrupan los menús; "Jugadores" pasa a "Personas" (jugadores \| cuerpo técnico y arbitraje). Propuesta **B**: 6 botones (Mercado ▾ y Medios ▾ juntan Traspasos/Valor y Noticias/FAS TV). ¿A o B? ¿Nombre "Personas", "Jugadores y staff" o "Protagonistas"? ¿Fútbol femenino como grupo dentro de Competiciones o como botón propio? |
+| `/international` | ¿Se quita la etiqueta "SELECCIONES" / "CLUBES" bajo las pestañas, que repite la pestaña? |
+| Vídeos de YouTube | ¿Conseguimos una clave gratuita de la YouTube Data API para cargar vídeos antiguos? Sin ella el RSS solo da los últimos 15 por canal y hay que ejecutar `pnpm data:videos` a menudo. |
+| Champions femenina CAF | Faltan las fases previas por zonas (UNAF, WAFU, COSAFA…). Están en Wikipedia: ¿se añaden? |
+| Estrategia de datos | Signal (FIFA Connect) cubre 6 de 54 países. ¿Pedimos a las federaciones sus datos de FIFA Connect o ampliamos el scraping de fuentes públicas? |
 
 ## 3. Configuración y revisión
 
 - [x] `.env.local`: apunta a `https://api.fas-dev.site/graphql` (24/11/2026; el antiguo `fas-dev.site` ya no existe).
 - [ ] Revisar los datos generados que aparecen junto a personas reales antes de enseñar la web en público: valor de
   mercado, agente, contrato, peso, email, móvil y clips de Highlights.
+- [ ] Actualizar los resultados de la liga de Sudáfrica (`pnpm data:matches`): Kaizer Chiefs – Stellenbosch (13/10)
+  ya se jugó y tiene vídeo, pero figura como no jugado.
 - [ ] Revisar en móvil: Highlights, Partidos del entrenador y la caja Perfil del jugador de selección (solo se
   comprobaron en escritorio).
 
