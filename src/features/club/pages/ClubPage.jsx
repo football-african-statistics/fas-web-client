@@ -1,6 +1,9 @@
 import PropTypes from "prop-types";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import MediaGallery from "../../media/components/MediaGallery";
+import FavoriteStar from "../../favorites/components/FavoriteStar";
+import RelatedNews from "../../news/components/RelatedNews";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import InfoList from "../../../components/molecules/InfoList";
@@ -193,6 +196,15 @@ FixturesCard.propTypes = { rows: PropTypes.array.isRequired };
 
 /* ─────────────── Ficha real de un club ─────────────── */
 
+/** Valor más repetido de una lista (ignora vacíos), o null. */
+const mostFrequent = (values) => {
+  const counts = new Map();
+  for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+  let best = null;
+  for (const [v, n] of counts) if (best === null || n > counts.get(best)) best = v;
+  return best;
+};
+
 /** Fase de liga/grupos en la que juega el equipo, deducida de sus partidos (Match → Fixture → Stage). */
 const useTeamStage = (teamId) => {
   const matches = useMatches({ page: 1, limit: 1000 });
@@ -234,11 +246,20 @@ const ApiClubView = ({ team }) => {
   const fixturesRows = teamFixtures(matches, team.id, ctx.teamName);
 
   const id = identityRows(t, { demo: true });
+  // Estadio real: el más repetido en sus partidos como local (la API no tiene
+  // estadio en TeamType, pero cada partido trae `stadiumId`).
+  const homeStadium = ctx.stadiumOf(mostFrequent(matches.filter((m) => m.homeTeamId === team.id).map((m) => m.stadiumId)));
+  const stadiumRows = homeStadium
+    ? [
+        { k: t("pages.club.kStadium"), v: homeStadium.city?.name ? `${homeStadium.name} · ${homeStadium.city.name}` : homeStadium.name },
+        { k: t("pages.club.kCapacity"), v: homeStadium.capacity ? homeStadium.capacity.toLocaleString() : "—" },
+      ]
+    : [id.stadium, id.capacity];
   const detailSections = [
     { title: t("pages.club.secClub", "Club"), rows: [
       id.president,
       { k: t("pages.club.kHeadCoach"), v: coach ? fullName(coach) : "—", vClassName: coach ? "gold" : undefined, vStyle: coach ? { cursor: "pointer" } : undefined, onClick: coach ? () => navigate(`/coach?coach=${coach.id}`) : undefined },
-      id.founded, id.stadium, id.capacity, id.address, id.website,
+      id.founded, ...stadiumRows, id.address, id.website,
     ] },
     { title: t("pages.club.secCompetition", "Competition"), rows: [
       { k: t("pages.club.kCompetition", "Competition"), v: competition?.name ?? "—", vClassName: competition ? "blue" : undefined, vStyle: competition ? { cursor: "pointer" } : undefined, onClick: competition ? () => navigate(`/league/${competition.id}`) : undefined },
@@ -261,7 +282,16 @@ const ApiClubView = ({ team }) => {
         <div className="clu-inner">
           <Crest team={team} />
           <div>
-            <div className="clu-name">{team.name}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div className="clu-name">{team.name}</div>
+              <FavoriteStar
+                kind={team.isNationalTeam ? "national" : "club"}
+                refId={`/club?team=${team.id}`}
+                to={`/club?team=${team.id}`}
+                label={team.name}
+                sub={[federation?.name, competition?.name].filter(Boolean).join(" · ") || undefined}
+              />
+            </div>
             <div className="clu-full">{[federation?.name, competition?.name].filter(Boolean).join(" · ") || "—"}</div>
             <div className="clu-meta">
               <div className="cm-item"><div className="cmi-lbl">{t("pages.club.mPosition")}</div><div className="cmi-val green">{standing ? `#${standing.position} · ${standing.points} pts` : "—"}</div></div>
@@ -309,6 +339,11 @@ const ApiClubView = ({ team }) => {
               <div className="dash-empty">{players.isLoading ? "Loading…" : t("pages.club.noPlayers", "No players registered with this club yet.")}</div>
             </Card>
           )}
+        </div>
+        <div style={{ marginTop: 14 }}>
+          <MediaGallery ownerType="TEAM" ownerId={team.id} hideWhenEmpty />
+          <div style={{ marginTop: 14 }} />
+          <RelatedNews entityType="TEAM" entityId={team.id} />
         </div>
       </div>
     </div>

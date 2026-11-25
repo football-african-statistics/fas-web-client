@@ -20,6 +20,7 @@ const ASSET_FIELDS = `
   avStatus
   transcodeStatus
   caption
+  durationSeconds
   originalFilename
   contentType
   url

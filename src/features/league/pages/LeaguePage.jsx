@@ -1,6 +1,8 @@
 import PropTypes from "prop-types";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import MediaGallery from "../../media/components/MediaGallery";
+import RelatedNews from "../../news/components/RelatedNews";
 import Breadcrumb from "../../../components/molecules/Breadcrumb";
 import { Card, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
@@ -270,6 +272,13 @@ const LeaguePage = () => {
             </Card>
           </div>
         </div>
+        {usingApi && (
+          <div style={{ marginTop: 14 }}>
+            <MediaGallery ownerType="COMPETITION" ownerId={competition.id} hideWhenEmpty />
+            <div style={{ marginTop: 14 }} />
+            <RelatedNews entityType="COMPETITION" entityId={competition.id} />
+          </div>
+        )}
       </div>
     </div>
   );

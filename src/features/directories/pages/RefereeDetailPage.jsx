@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { Link, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
+import MediaGallery from "../../media/components/MediaGallery";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import StatBox from "../../../components/atoms/StatBox";
@@ -195,6 +196,9 @@ const ApiRefereeView = ({ referee }) => {
               })}
             </div>
           </Card>
+        </div>
+        <div style={{ marginTop: 14 }}>
+          <MediaGallery ownerType="REFEREE" ownerId={referee.id} hideWhenEmpty />
         </div>
       </div>
     </div>

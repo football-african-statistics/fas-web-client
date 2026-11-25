@@ -45,6 +45,19 @@ describe("CountryPage", () => {
     expect(screen.getByText("ZA")).toBeInTheDocument();
   });
 
+  it("shows the national team's real record in the hero (no fixed demo facts)", () => {
+    renderAt("/country/algeria");
+    // nationalTeams.json: Algeria, Champions (1990, 2019), 5 World Cups, FIFA #29.
+    expect(screen.getByText("AFCON titles: 2")).toBeInTheDocument();
+    expect(screen.getByText("World Cup appearances: 5")).toBeInTheDocument();
+    expect(screen.getByText("FIFA ranking: #29")).toBeInTheDocument();
+    expect(screen.queryByText("5× AFCON Winners")).not.toBeInTheDocument();
+    expect(screen.queryByText("FIFA Member Since")).not.toBeInTheDocument();
+    expect(screen.getByText("First international match")).toBeInTheDocument();
+    expect(screen.getByText("1963")).toBeInTheDocument();
+    expect(screen.getByText("UNAF · CAF")).toBeInTheDocument();
+  });
+
   it("resolves a different slug to a different country", () => {
     renderAt("/country/egypt");
     expect(screen.getByText("Egypt")).toBeInTheDocument();

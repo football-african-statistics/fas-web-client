@@ -7,13 +7,22 @@ import { fetchMediaAssets } from "../api/mediaApi";
 import VideoModal from "./VideoModal";
 import { useMediaStatus } from "../hooks/useMediaStatus";
 
+/** 125 → "2:05"; 3725 → "1:02:05". */
+const formatDuration = (secs) => {
+  const s = Math.round(secs);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+};
+
 /**
  * Galería pública de media de una entidad (jugador, club, …). Lista los assets
  * del backend (ownerType + ownerId) y muestra imágenes con su URL firmada y los
  * videos como tarjetas (la reproducción protegida HLS se gestiona aparte con
  * mediaAssetPlaybackTicket). Solo muestra assets aprobados por defecto.
  */
-const MediaGallery = ({ ownerType, ownerId, title, statusFilter = "APPROVED" }) => {
+const MediaGallery = ({ ownerType, ownerId, title, statusFilter = "APPROVED", hideWhenEmpty = false }) => {
   const { t } = useTranslation();
   const [assets, setAssets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -70,6 +79,9 @@ const MediaGallery = ({ ownerType, ownerId, title, statusFilter = "APPROVED" }) 
   const videos = assets.filter((a) => a.kind === "VIDEO");
   const images = assets.filter((a) => a.kind === "IMAGE");
 
+  // En fichas con muchas tarjetas, sin media no se muestra nada (ni "cargando").
+  if (hideWhenEmpty && (!ownerId || assets.length === 0)) return null;
+
   return (
     <Card>
       <CardHead
@@ -124,7 +136,12 @@ const MediaGallery = ({ ownerType, ownerId, title, statusFilter = "APPROVED" }) 
                             </span>
                           </div>
                         )}
-                        <span style={{ fontSize: 12, fontWeight: 700 }}>{label}</span>
+                        <span style={{ fontSize: 12, fontWeight: 700 }}>
+                          {label}
+                          {v.durationSeconds > 0 && (
+                            <span style={{ color: "var(--text3)", fontWeight: 600 }}> · {formatDuration(v.durationSeconds)}</span>
+                          )}
+                        </span>
                         {v.transcodeStatus && !isReady && (
                           <Badge variant="gold">{t("player.media.processing", "Processing")}</Badge>
                         )}
@@ -173,6 +190,8 @@ MediaGallery.propTypes = {
   ownerId: PropTypes.string,
   title: PropTypes.string,
   statusFilter: PropTypes.string,
+  /** No pinta la tarjeta si la entidad no tiene media (o aún no hay ownerId). */
+  hideWhenEmpty: PropTypes.bool,
 };
 
 export default MediaGallery;
