@@ -97,9 +97,15 @@ const STATUS_FILTERS = [
 const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
   const { t } = useTranslation();
   const [statusFilter, setStatusFilter] = useState(null);
-  const { data: documents, isLoading, error } = useDocuments(statusFilter);
+  const [page, setPage] = useState(1);
+  const { data: documents, isLoading, error } = useDocuments(statusFilter, page);
   const deleteMutation = useDeleteDocument();
   const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const handleFilter = (value) => {
+    setStatusFilter(value);
+    setPage(1);
+  };
 
   if (isLoading) {
     return (
@@ -123,11 +129,12 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
     );
   }
 
-  const rows = documents ?? [];
+  const rows = documents?.items ?? [];
+  const meta = documents?.meta;
 
   return (
     <Card style={{ overflowX: "auto" }}>
-      <CardHead title={t("ingest.documents", "Documents")} right={<Badge variant="dim">{rows.length}</Badge>} />
+      <CardHead title={t("ingest.documents", "Documents")} right={<Badge variant="dim">{meta?.total ?? rows.length}</Badge>} />
       <CardBody>
         {/* Status filter tabs */}
         <div className="flex gap-1 mb-4 flex-wrap">
@@ -145,7 +152,7 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                   ? { background: "var(--blue, #3b82f6)" }
                   : { color: "var(--text2)", border: "1px solid var(--border)" }
               }
-              onClick={() => setStatusFilter(f.value)}
+              onClick={() => handleFilter(f.value)}
             >
               {f.label}
             </button>
@@ -235,6 +242,33 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
               })}
             </tbody>
           </table>
+        )}
+
+        {/* Pagination */}
+        {meta && meta.totalPages > 1 && (
+          <div className="flex items-center justify-between mt-4 gap-2 flex-wrap">
+            <button
+              type="button"
+              className="dash-btn dash-btn-o text-xs"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              ‹ {t("common.previous", "Previous")}
+            </button>
+            <span className="text-xs" style={{ color: "var(--text3)" }}>
+              {t("ingest.page", "Page")} {meta.page} / {meta.totalPages}
+              {" · "}
+              {meta.total} {t("ingest.documents", "documents").toLowerCase()}
+            </span>
+            <button
+              type="button"
+              className="dash-btn dash-btn-o text-xs"
+              disabled={!meta.hasNextPage}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              {t("common.next", "Next")} ›
+            </button>
+          </div>
         )}
       </CardBody>
 

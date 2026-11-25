@@ -16,15 +16,18 @@ const UPLOAD_DOCUMENT = `mutation IngestionUpload($ingestionUploadInput: Ingesti
   }
 }`;
 
-const GET_DOCUMENTS = `query IngestionDocuments($status: DocumentStatus) {
-  ingestionDocuments(status: $status) {
-    id status avStatus avSignature documentType originalFilename ocrRawText extractedData errorMessage reviewedBy reviewNotes createdAt updatedAt
+const DOCUMENT_FIELDS = `id status avStatus avSignature documentType originalFilename originalUrl ocrRawText extractedData errorMessage reviewedBy reviewNotes createdAt updatedAt`;
+
+const GET_DOCUMENTS = `query IngestionDocuments($status: DocumentStatus, $page: Int, $limit: Int) {
+  ingestionDocuments(status: $status, page: $page, limit: $limit) {
+    items { ${DOCUMENT_FIELDS} }
+    meta { total page limit totalPages hasNextPage hasPreviousPage }
   }
 }`;
 
 const GET_DOCUMENT = `query IngestionDocument($id: ID!) {
   ingestionDocument(id: $id) {
-    id status avStatus avSignature documentType originalFilename ocrRawText extractedData errorMessage reviewedBy reviewNotes createdAt updatedAt
+    ${DOCUMENT_FIELDS}
   }
 }`;
 
@@ -145,8 +148,8 @@ export async function uploadDocument(files, documentType) {
 /* ─── Queries / Mutations estándar ───────────────────────────────────────── */
 
 /** Lista todos los documentos de ingesta (opcionalmente filtrados por status). */
-export async function fetchDocuments(status) {
-  const variables = status ? { status } : {};
+export async function fetchDocuments(status, page = 1, limit = 25) {
+  const variables = { page, limit, ...(status ? { status } : {}) };
   const data = await graphqlRequest(GET_DOCUMENTS, variables, { auth: true });
   return data.ingestionDocuments;
 }

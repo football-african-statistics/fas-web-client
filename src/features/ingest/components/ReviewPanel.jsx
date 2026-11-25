@@ -1694,6 +1694,7 @@ const ReviewPanel = ({ document, onComplete }) => {
   }, [document.extractedData, document.documentType]);
 
   const [formData, setFormData] = useState(extracted);
+  const [showRawText, setShowRawText] = useState(false);
   const [jsonText, setJsonText] = useState(() => JSON.stringify(extracted, null, 2));
   const [notes, setNotes] = useState("");
   const [resolved, setResolved] = useState({}); // { [refKey]: resolution|null }
@@ -2050,6 +2051,46 @@ const ReviewPanel = ({ document, onComplete }) => {
         right={<Badge variant="gold">{document.documentType}</Badge>}
       />
       <CardBody>
+        {/* Original document + raw OCR text (debugging / verification) */}
+        <div className="mb-4 pb-4 border-b flex flex-wrap items-center gap-3" style={{ borderColor: "var(--border)" }}>
+          {document.originalUrl ? (
+            <a
+              href={document.originalUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="dash-btn dash-btn-o text-xs"
+            >
+              {t("ingest.viewOriginal", "View original document")}
+            </a>
+          ) : (
+            <span className="text-xs" style={{ color: "var(--text3)" }}>
+              {t("ingest.originalUnavailable", "Original document unavailable")}
+            </span>
+          )}
+          {document.ocrRawText && (
+            <button
+              type="button"
+              className="dash-btn dash-btn-o text-xs"
+              onClick={() => setShowRawText((v) => !v)}
+            >
+              {showRawText
+                ? t("ingest.hideOcrText", "Hide OCR text")
+                : t("ingest.showOcrText", "Show OCR text")}
+            </button>
+          )}
+          <span className="text-xs" style={{ color: "var(--text3)" }}>
+            {document.originalFilename}
+          </span>
+        </div>
+        {showRawText && document.ocrRawText && (
+          <pre
+            className="mb-4 p-3 rounded text-xs overflow-auto whitespace-pre-wrap"
+            style={{ background: "var(--card2)", color: "var(--text2)", maxHeight: 260 }}
+          >
+            {document.ocrRawText}
+          </pre>
+        )}
+
         {/* Type-specific review */}
         {renderTypeReview()}
 
@@ -2244,6 +2285,8 @@ ReviewPanel.propTypes = {
   document: PropTypes.shape({
     id: PropTypes.string.isRequired,
     documentType: PropTypes.string.isRequired,
+    originalFilename: PropTypes.string,
+    originalUrl: PropTypes.string,
     extractedData: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
     ocrRawText: PropTypes.string,
   }).isRequired,
