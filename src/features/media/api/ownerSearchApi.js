@@ -180,11 +180,13 @@ export const OWNER_STRATEGIES = {
     ],
     list: async (values, _term, signal) => {
       if (!values.matchId) return [];
-      const q = `query Events($matchId: ID!) {
-        matchEvents(matchId: $matchId, limit: 100) { items { id minute eventType playerId } }
+      // `matchEvents(matchId:)` responde BAD_REQUEST en dev (nov. 2026): se
+      // piden todos y se filtra por partido aquí.
+      const q = `query Events {
+        matchEvents(page: 1, limit: 1000) { items { id matchId minute eventType playerId } }
       }`;
-      const d = await graphqlRequest(q, { matchId: values.matchId }, { signal });
-      return (d?.matchEvents?.items ?? []).map((e) => ({
+      const d = await graphqlRequest(q, {}, { signal });
+      return (d?.matchEvents?.items ?? []).filter((e) => e.matchId === values.matchId).map((e) => ({
         id: e.id, label: `${e.minute ?? "?"}' · ${e.eventType ?? "event"}`,
       }));
     },

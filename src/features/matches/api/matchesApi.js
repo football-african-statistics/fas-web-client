@@ -172,8 +172,28 @@ export async function deleteFixture(id) {
 /* ─────────────── Partidos ─────────────── */
 
 const MATCHES_QUERY = `
-  query Matches($page: Int, $limit: Int) {
-    matches(page: $page, limit: $limit) {
+  query Matches(
+    $page: Int
+    $limit: Int
+    $teamId: ID
+    $competitionId: ID
+    $stageId: ID
+    $fixtureId: ID
+    $status: String
+    $dateFrom: DateTime
+    $dateTo: DateTime
+  ) {
+    matches(
+      page: $page
+      limit: $limit
+      teamId: $teamId
+      competitionId: $competitionId
+      stageId: $stageId
+      fixtureId: $fixtureId
+      status: $status
+      dateFrom: $dateFrom
+      dateTo: $dateTo
+    ) {
       items { ${MATCH_FIELDS} }
       meta { ${META_FIELDS} }
     }
@@ -205,9 +225,19 @@ const MATCH_DELETE = `
 `;
 
 /** Lista paginada de partidos. Devuelve { items, meta }. */
-export async function fetchMatches({ page = 1, limit = 20, signal } = {}) {
-  const data = await graphqlRequest(MATCHES_QUERY, { page, limit }, { signal });
+export async function fetchMatches({ page = 1, limit = 20, signal, ...filters } = {}) {
+  const data = await graphqlRequest(MATCHES_QUERY, { page, limit, ...definedOnly(filters, MATCH_FILTERS) }, { signal });
   return data.matches;
+}
+
+/** Filtros que acepta `matches` en el servidor (todos opcionales). */
+export const MATCH_FILTERS = ["teamId", "competitionId", "stageId", "fixtureId", "status", "dateFrom", "dateTo"];
+
+/** Copia solo las claves permitidas con valor (sin undefined/null/""). */
+function definedOnly(obj, allowed) {
+  const out = {};
+  for (const k of allowed) if (obj[k] !== undefined && obj[k] !== null && obj[k] !== "") out[k] = obj[k];
+  return out;
 }
 
 /** Un partido por id (null si no existe). */
@@ -245,8 +275,8 @@ export async function deleteMatch(id) {
 /* ─────────────── Eventos de partido ─────────────── */
 
 const MATCH_EVENTS_QUERY = `
-  query MatchEvents($page: Int, $limit: Int) {
-    matchEvents(page: $page, limit: $limit) {
+  query MatchEvents($page: Int, $limit: Int, $matchId: ID) {
+    matchEvents(page: $page, limit: $limit, matchId: $matchId) {
       items { ${MATCH_EVENT_FIELDS} }
       meta { ${META_FIELDS} }
     }
@@ -275,8 +305,12 @@ const MATCH_EVENT_CREATE = `
  * Lista paginada de eventos (goles, tarjetas, cambios). `matchEvents` no admite
  * filtro por partido: filtrar en cliente por `matchId`.
  */
-export async function fetchMatchEvents({ page = 1, limit = 20, signal } = {}) {
-  const data = await graphqlRequest(MATCH_EVENTS_QUERY, { page, limit }, { signal });
+/**
+ * Eventos de partido. `matchId` filtra en el servidor, pero en dev (nov. 2026)
+ * responde BAD_REQUEST: no usarlo en vistas públicas hasta que el backend lo arregle.
+ */
+export async function fetchMatchEvents({ page = 1, limit = 20, matchId, signal } = {}) {
+  const data = await graphqlRequest(MATCH_EVENTS_QUERY, { page, limit, ...definedOnly({ matchId }, ["matchId"]) }, { signal });
   return data.matchEvents;
 }
 

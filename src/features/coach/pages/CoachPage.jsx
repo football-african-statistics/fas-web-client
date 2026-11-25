@@ -31,11 +31,12 @@ const CoachPage = () => {
   const apiScores = useAttributeScores({ page: 1, limit: 300 });
   const apiAttrs = useTacticalAttributes({ page: 1, limit: 300 });
   const apiHistories = useCoachHistories({ page: 1, limit: 500 });
-  const apiMatches = useMatches({ page: 1, limit: 1000 });
   const [params] = useSearchParams();
   const coachItems = apiCoaches.data?.items ?? [];
   const coach = coachItems.find((c) => c.id === params.get("coach")) ?? coachItems[0];
   const usingApi = Boolean(coach);
+  // Partidos terminados de su equipo, filtrados en el servidor.
+  const apiMatches = useMatches({ page: 1, limit: 200, teamId: coach?.currentTeamId, status: "FINISHED", enabled: Boolean(coach?.currentTeamId) });
   const teamName = usingApi
     ? (apiTeams.data?.items ?? []).find((tm) => tm.id === coach.currentTeamId)?.name
     : null;

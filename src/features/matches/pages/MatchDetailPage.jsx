@@ -75,6 +75,8 @@ const ApiMatchDetail = ({ id }) => {
   const match = useMatch(id);
   const ctx = useMatchContext();
   const player = usePlayerLookup();
+  // Sin `matchId`: en la API de dev `matchEvents(matchId:)` responde BAD_REQUEST
+  // (nov. 2026); se descargan todos y `scorerEvents` filtra por partido.
   const events = useMatchEvents({ page: 1, limit: 1000 });
   const lineups = useMatchLineups(id);
   const teamStats = useTeamMatchStatistics(id);

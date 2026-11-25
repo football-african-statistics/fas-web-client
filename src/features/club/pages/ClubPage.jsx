@@ -207,7 +207,7 @@ const mostFrequent = (values) => {
 
 /** Fase de liga/grupos en la que juega el equipo, deducida de sus partidos (Match → Fixture → Stage). */
 const useTeamStage = (teamId) => {
-  const matches = useMatches({ page: 1, limit: 1000 });
+  const matches = useMatches({ page: 1, limit: 200, teamId, enabled: Boolean(teamId) });
   const fixturesList = useFixtures({ page: 1, limit: 500 });
   const stages = useStages({ page: 1, limit: 200 });
   const competitions = useCompetitions({ page: 1, limit: 200 });
