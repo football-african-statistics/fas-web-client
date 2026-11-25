@@ -89,7 +89,7 @@ const ProfilePhotoCropper = ({ imageUrl, imageKey, onApply, onCancel }) => {
         role="dialog"
         aria-modal="true"
         aria-label={t("ingest.cropProfilePhoto", "Crop profile photo")}
-        className="w-full max-w-4xl rounded-lg p-5"
+        className="w-full max-w-6xl rounded-lg p-5"
         style={{ background: "var(--card1, #1e1e2e)", border: "1px solid var(--border)" }}
       >
         <div className="flex items-center justify-between mb-3">
@@ -103,7 +103,7 @@ const ProfilePhotoCropper = ({ imageUrl, imageKey, onApply, onCancel }) => {
 
         <div
           className="relative w-full rounded overflow-hidden"
-          style={{ height: "min(70vh, 620px)", background: "#000" }}
+          style={{ height: "min(82vh, 820px)", background: "#000" }}
         >
           {source ? (
             <Cropper
