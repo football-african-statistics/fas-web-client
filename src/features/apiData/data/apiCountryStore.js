@@ -35,6 +35,15 @@ const loadSupport = () => {
   return supportPromise;
 };
 
+/** Países (ISO) con competiciones nacionales en la API, o null si no se pudo saber. */
+let codesPromise = null;
+const apiCountryCodes = () => {
+  codesPromise ??= fetchApiCountryCodes()
+    .then((codes) => new Set(codes))
+    .catch(() => { codesPromise = null; return null; });
+  return codesPromise;
+};
+
 /**
  * Carga (una vez) los datos de la API de un país. Nunca lanza: si la API falla
  * o está apagada, devuelve null y las páginas siguen con lo estático.
@@ -47,8 +56,11 @@ export const loadApiCountry = (iso) => {
   if (pending.has(up)) return pending.get(up);
   const p = (async () => {
     try {
+      // Solo los países con competiciones en la API (una petición para todos).
+      const codes = await apiCountryCodes();
+      if (codes && !codes.has(up)) { empty.add(up); return null; }
       const competitions = await fetchCountryCompetitions(up);
-      const leagues = competitions.filter((c) => c.competitionType === "LEAGUE" || c.competitionType === "HYBRID");
+      const leagues = competitions.filter((c) => ["LEAGUE", "HYBRID", "CUP"].includes(c.competitionType));
       if (!leagues.length) { empty.add(up); return null; }
       const { stages, seasons, coaches, stadiums, events } = await loadSupport();
       const matchesByCompetition = Object.fromEntries(await Promise.all(leagues.map(async (c) => [c.id, await fetchCompetitionMatches(c.id)])));
@@ -77,14 +89,14 @@ export const loadApiCountry = (iso) => {
  * Busca una entidad de la API (por su id) en todos los países que tienen
  * competiciones: { iso, ref } o null. Para redirigir las rutas antiguas
  * (`/club?team=`, `/player/:id`, `/league/:id`, `/match/:id`) a las nuevas.
- * @param {"team"|"player"|"competition"|"match"} kind
+ * @param {"team"|"player"|"competition"|"match"|"coach"} kind
  */
 export const findApiEntity = async (kind, id) => {
   if (!apiDataOn() || !id) return null;
   const hit = (data) => (data?.ids[kind]?.[id] !== undefined ? { iso: data.iso, ref: data.ids[kind][id] } : null);
   for (const data of loadedApiCountries()) if (hit(data)) return hit(data);
-  let codes;
-  try { codes = await fetchApiCountryCodes(); } catch { return null; }
+  const codes = await apiCountryCodes();
+  if (!codes) return null;
   for (const iso of codes) {
     const found = hit(await loadApiCountry(iso));
     if (found) return found;
@@ -92,5 +104,13 @@ export const findApiEntity = async (kind, id) => {
   return null;
 };
 
+/** Carga todos los países con competiciones en la API: [datos convertidos]. Nunca lanza. */
+export const loadAllApiCountries = async () => {
+  if (!apiDataOn()) return [];
+  const codes = await apiCountryCodes();
+  if (!codes) return [];
+  return (await Promise.all([...codes].map((iso) => loadApiCountry(iso)))).filter(Boolean);
+};
+
 /** Solo para tests: vacía el almacén. */
-export const resetApiStore = () => { resetApiRegistry(); pending.clear(); empty.clear(); supportPromise = null; };
+export const resetApiStore = () => { resetApiRegistry(); pending.clear(); empty.clear(); supportPromise = null; codesPromise = null; };

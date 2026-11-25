@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Routes, Route } from "react-router-dom";
-import { render, screen, within, userEvent } from "../../test/test-utils";
+import { render, screen, within, userEvent, chName } from "../../test/test-utils";
 import CountryClubPage from "../country/pages/CountryClubPage";
 import CountryMatchPage from "../country/pages/CountryMatchPage";
+import ClubCoachPage from "../coaching/pages/ClubCoachPage";
 import { putApiCountry, resetApiRegistry } from "./data/apiRegistry";
 import { buildApiCountry } from "./data/convert";
 
@@ -29,6 +30,7 @@ const NIGERIA = () => buildApiCountry({
     h: [player("p1", "Yaw", "Mensah", "GOALKEEPER", 1, 2000000), player("p2", "Ola", "Sowe", "FORWARD", 9, 5200000)],
     a: [player("p3", "Riyad", "Musa", "FORWARD", 10, 900000)],
   },
+  coaches: [{ id: "co", firstName: "Finidi", lastName: "George", nationality: "Nigeria", licenseType: "CAF A", currentTeamId: "h" }],
   events: [
     { matchId: "m1", eventType: "GOAL", minute: 12, playerId: "p2", teamId: "h" },
     { matchId: "m1", eventType: "GOAL", minute: 40, playerId: "p2", teamId: "h" },
@@ -40,6 +42,7 @@ const renderAt = (route) => render(
   <Routes>
     <Route path="/country/:slug/club/:club" element={<CountryClubPage />} />
     <Route path="/country/:slug/club/:club/match/:matchId" element={<CountryMatchPage />} />
+    <Route path="/coaches/:iso/:club" element={<ClubCoachPage />} />
   </Routes>,
   { route },
 );
@@ -77,5 +80,11 @@ describe("API club in the new design", () => {
     expect(screen.getAllByText(/Ola Sowe/).length).toBe(2);
     expect(screen.getAllByText(/Riyad Musa/).length).toBe(1);
     expect(screen.getByText(/9,000/)).toBeInTheDocument();
+  });
+
+  it("shows the API coach in the club coach page design", async () => {
+    renderAt("/coaches/ng/enyimba-fc");
+    expect(await screen.findByText(chName("Finidi George"))).toBeInTheDocument();
+    expect(screen.getAllByText("CAF A").length).toBeGreaterThan(0);
   });
 });

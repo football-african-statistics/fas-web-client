@@ -122,7 +122,7 @@ const AppRoutes = () => (
       <Route path="/player/:id" element={<ApiEntityRoute kind="player" param="id" fallback={<PlayerPage />} />} />
       <Route path="/coaches" element={<CoachesDirectoryPage />} />
       <Route path="/coaches/:iso/:club" element={<ClubCoachPage />} />
-      <Route path="/coach" element={<CoachPage />} />
+      <Route path="/coach" element={<ApiEntityRoute kind="coach" query="coach" noIdTo="/coaches" fallback={<CoachPage />} />} />
       <Route path="/coach-history/:id" element={<CoachHistoryDetailPage />} />
       <Route path="/coach-scores/:id" element={<AttributeScoreDetailPage />} />
       <Route path="/tactical-attributes/:id" element={<TacticalAttributeDetailPage />} />

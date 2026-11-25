@@ -354,57 +354,26 @@ ApiClubView.propTypes = { team: PropTypes.object.isRequired };
 
 /* ─────────────── Directorio de clubes ─────────────── */
 
-const ClubsDirectory = ({ teams }) => {
+/**
+ * Directorio de clubes (`/club`): los de cada país por liga, con el diseño del
+ * menú principal. Los clubes de la API están dentro de su país (sus ligas se
+ * combinan con las estáticas) y sus fichas son `/country/…`.
+ */
+const ClubsDirectory = () => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const players = usePlayers({ page: 1, limit: 1000 });
-  const federations = useFederations({ page: 1, limit: 300 });
-  const fedName = (id) => (federations.data?.items ?? []).find((f) => f.id === id)?.name;
-  const rosterOf = (id) => (players.data?.items ?? []).filter((p) => p.teamId === id);
-  const clubs = teams.filter((tm) => !tm.isNationalTeam).sort((a, b) => a.name.localeCompare(b.name));
-
   return (
     <div>
       <PageHero
         eyebrow={t("pages.club.directoryEyebrow", "Clubs")}
         title={`🏟 ${t("pages.club.directoryTitle", "Clubs Directory")}`}
-        subtitle={`${clubs.length} ${t("pages.club.directorySub", "clubs registered on FAS")}`}
+        subtitle={t("nav2.clubsSub", "All clubs, country by country")}
       />
       <div className="wrap">
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(240px,1fr))", gap: 12 }}>
-          {clubs.map((tm) => {
-            const roster = rosterOf(tm.id);
-            const value = roster.reduce((n, p) => n + (p.marketValue ?? 0), 0);
-            return (
-              <Card key={tm.id} style={{ cursor: "pointer" }} onClick={() => navigate(`/club?team=${tm.id}`)}>
-                <CardBody>
-                  <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                    <div style={{ width: 44, height: 44, borderRadius: 8, background: "var(--bg3)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, overflow: "hidden" }}>
-                      <EntityLogo src={tm.logoUrl} name={tm.name} size={44} />
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 800 }}>{tm.name}</div>
-                      <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{fedName(tm.federationId) ?? "—"}</div>
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
-                    <Badge variant="green">{roster.length} {t("pages.club.playersShort", "players")}</Badge>
-                    {value ? <Badge variant="gold">{formatValue(value)}</Badge> : null}
-                    {tm.teamGender && tm.teamGender !== "MASCULINE" ? <Badge variant="blue">{genderLabel(t, tm.teamGender)}</Badge> : null}
-                  </div>
-                </CardBody>
-              </Card>
-            );
-          })}
-        </div>
-        {clubs.length === 0 && <div className="dash-empty">{t("browse.noApiClubs", "No clubs on FAS yet: browse the clubs of each country below.")}</div>}
         <ClubsByCountry />
       </div>
     </div>
   );
 };
-
-ClubsDirectory.propTypes = { teams: PropTypes.array.isRequired };
 
 /* ─────────────── Demo (sin equipos en la API) ─────────────── */
 
@@ -471,7 +440,7 @@ const ClubPage = () => {
   if (team) return <ApiClubView team={team} />;
   // Ficha de demostración solo si se pide un club concreto y la API no tiene equipos.
   if (wanted && teams.length === 0) return <MockClubView />;
-  return <ClubsDirectory teams={teams} />;
+  return <ClubsDirectory />;
 };
 
 export default ClubPage;

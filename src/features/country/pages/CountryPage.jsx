@@ -174,7 +174,7 @@ const CountryPage = () => {
   // Tira de cifras: plantillas reales (squadsSummary) y divisiones de
   // countryLeagues antes que los contadores agregados del mapa.
   const stripPlayers = summary.players || country?.players || null;
-  const stripDivisions = leagueData?.leagues?.length || country?.divisions || null;
+  const stripDivisions = leagueData?.leagues?.filter((l) => !l.cup).length || country?.divisions || null;
   // Zona de la CAF del país ("UNAF (North Africa)" → "UNAF"), de nationalTeams.json.
   const zoneAcronym = String(nt?.subConfederation ?? "").match(/^[A-Z]{3,}/)?.[0] ?? null;
   const firstMatchYear =Number(String(nt?.firstMatch ?? "").match(/\b(18|19|20)\d\d\b/)?.[0]) || null;

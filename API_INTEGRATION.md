@@ -23,8 +23,13 @@
 > - `components/ApiEntityRoute.jsx`: `/club?team=`, `/player/:id`, `/league/:id`, `/match/:id` y
 >   `/national-squad/:id` redirigen a la página nueva (o a `/national-teams/:iso`, `/international/afcon`…);
 >   si no se encuentra, queda la página antigua.
-> - Solo las competiciones `LEAGUE`/`HYBRID`: las copas nacionales (p. ej. Nigeria FA Cup) aún no tienen página
->   en `/country/…`. Una liga que exista en ambas fuentes aparece dos veces (la de Wikipedia y la de la API).
+> - Ligas (`LEAGUE`/`HYBRID`) y, detrás, copas (`CUP`, con `cup: true` y etiqueta "Copa"). Una liga que exista en
+>   ambas fuentes aparece dos veces (la de Wikipedia y la de la API).
+> - Entrenadores de la API (`coaches[clubSlug]`, forma de clubCoaches.json) en `/coaches/:iso/:club`; `/coach?coach=`
+>   redirige allí. Fotos (`imageUrl`) en `playerPhotoUrl`.
+> - Listados con datos combinados y el mismo diseño: `/player` (FasPlayersDirectory), `/club` (ClubsByCountry),
+>   `/matches` (`matches/data/allCompetitionMatches.js`), `/stats` (LeagueLeaders) y `/compare` (useValuedPlayers).
+> - Antes de cargar un país se pide una vez la lista de países con competiciones en la API (no 54 consultas).
 > - Interruptor: `VITE_API_DATA=off` → solo estáticos (y las rutas antiguas sin redirigir).
 >
 > **Desarrollo local:** sin `.env.local` el cliente llama a `localhost:3000` y todo cae a la demo. Desde el

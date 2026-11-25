@@ -65,7 +65,7 @@ const TEAM_PLAYERS = `
 
 const SUPPORT_DATA = `
   query ApiSupportData {
-    coaches(page: 1, limit: 500) { items { id firstName lastName nationality licenseType currentTeamId } }
+    coaches(page: 1, limit: 500) { items { id firstName lastName dateOfBirth nationality languages licenseType contractUntil currentTeamId } }
     stadiums(page: 1, limit: 500) { items { id name capacity city { name } } }
     matchEvents(page: 1, limit: 1000) {
       items { id matchId eventType minute addedTime playerId secondaryPlayerId teamId }

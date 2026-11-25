@@ -27,6 +27,7 @@ export const pathForApiEntity = (kind, { iso, ref }, id) => {
     case "player": return `${base}/club/${clubSlug(ref.club)}/player/${clubSlug(ref.name)}`;
     case "competition": return `${base}/league/${ref}`;
     case "match": return `${base}/club/${clubSlug(ref.club)}/match/${apiMatchId(id)}`;
+    case "coach": return `/coaches/${String(iso).toLowerCase()}/${clubSlug(ref.club)}`;
     default: return null;
   }
 };

@@ -88,7 +88,7 @@ describe("standings, lineups, stats and squads", () => {
 });
 
 describe("buildApiCountry", () => {
-  it("adds only league competitions, with their teams, squads and ids for the old routes", () => {
+  it("adds the leagues and then the cups, with their teams, squads, coaches and ids for the old routes", () => {
     const data = buildApiCountry({
       iso: "ng",
       competitions: [
@@ -103,7 +103,7 @@ describe("buildApiCountry", () => {
       coaches: [{ id: "co", firstName: "Finidi", lastName: "George", currentTeamId: "h" }],
     });
     expect(data.iso).toBe("NG");
-    expect(data.leagues).toHaveLength(1);
+    expect(data.leagues.map((l) => [l.id, Boolean(l.cup)])).toEqual([["api-c1", false], ["api-c2", true]]);
     expect(data.leagues[0]).toMatchObject({ id: "api-c1", name: "NPFL", season: "2026", api: { competitionId: "c1", stageId: "st1" } });
     expect(data.leagues[0].teams.map(([n]) => n)).toEqual(["Enyimba FC", "Kano Lions FC"]);
     expect(data.squads["Enyimba FC"]).toMatchObject({ coach: "Finidi George", squad: [["1", "GK", "NGA", "Yaw Mensah"]] });
@@ -111,6 +111,8 @@ describe("buildApiCountry", () => {
     expect(data.ids.player.p1).toEqual({ club: "Enyimba FC", name: "Yaw Mensah", pos: "GK" });
     expect(data.ids.competition.c1).toBe("api-c1");
     expect(data.ids.match.m1).toEqual({ club: "Enyimba FC", matchId: "api-m1" });
+    expect(data.coaches["enyimba-fc"]).toMatchObject({ name: "Finidi George", coached: [["Enyimba FC", null, null]] });
+    expect(data.ids.coach.co).toEqual({ club: "Enyimba FC" });
     expect(data.players["enyimba-fc"]["yaw-mensah"].apiId).toBe("p1");
   });
 

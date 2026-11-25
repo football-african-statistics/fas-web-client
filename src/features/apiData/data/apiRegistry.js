@@ -63,6 +63,21 @@ export const apiLeagueById = (leagueId) => {
   return null;
 };
 
+/**
+ * Partido de la API por su id de página (`api-…`) en cualquier competición
+ * (liga o copa): { match, league } o null.
+ */
+export const apiMatchById = (matchId) => {
+  if (!apiDataOn() || !String(matchId ?? "").startsWith("api-")) return null;
+  for (const data of loaded.values()) {
+    for (const league of data.leagues) {
+      const match = data.matches[league.id]?.matches.find((m) => m.id === matchId);
+      if (match) return { match, league };
+    }
+  }
+  return null;
+};
+
 /** Clasificación y partidos de una liga de la API por su id (`api-…`): { standings, matches } o null. */
 export const apiLeagueData = (leagueId) => {
   if (!apiDataOn() || !leagueId) return null;

@@ -12,7 +12,8 @@ describe("ClubPage", () => {
   it("shows the clubs directory with the clubs of each country", () => {
     render(<ClubPage />, { route: "/club" });
     expect(screen.getByText(/Clubs by country/)).toBeInTheDocument();
-    expect(screen.getByText(/No clubs on FAS yet/)).toBeInTheDocument();
+    // Sin listado aparte de la API: los clubes de la API están dentro de su país.
+    expect(screen.queryByText(/No clubs on FAS yet/)).not.toBeInTheDocument();
   });
 
   it("lists a country's clubs by league, linked to each club", async () => {

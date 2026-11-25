@@ -25,7 +25,8 @@ export const playerSlug = (name) => clubSlug(name);
 const POS = { GOALKEEPER: "GK", DEFENDER: "DF", MIDFIELDER: "MF", FORWARD: "FW" };
 const FOOT = { RIGHT: "right", LEFT: "left", AMBIDEXTROUS: "both" };
 const STATUS = { FINISHED: "FT", SCHEDULED: "NS", POSTPONED: "PST", LIVE: "LIVE", CANCELLED: "CANC" };
-const LEAGUE_TYPES = new Set(["LEAGUE", "HYBRID"]);
+const LEAGUE_TYPES = new Set(["LEAGUE", "HYBRID", "CUP"]);
+const isCup = (c) => c.competitionType === "CUP";
 
 export const fullNameOf = (p) => [p?.firstName, p?.lastName].filter(Boolean).join(" ").trim();
 
@@ -192,11 +193,12 @@ export const buildApiCountry = ({ iso, competitions, stages, seasons, matchesByC
   const stadiumById = new Map(stadiums.map((s) => [s.id, s]));
   const stadiumOf = (id) => (id ? stadiumById.get(id) ?? null : null);
 
-  const out = { iso: up, leagues: [], standings: {}, matches: {}, squads: {}, players: {}, ids: { team: {}, player: {}, competition: {}, match: {} } };
+  const out = { iso: up, leagues: [], standings: {}, matches: {}, squads: {}, players: {}, coaches: {}, ids: { team: {}, player: {}, competition: {}, match: {}, coach: {} } };
 
   const leagueComps = competitions
     .filter((c) => LEAGUE_TYPES.has(c.competitionType))
-    .sort((a, b) => (a.divisionLevel ?? 9) - (b.divisionLevel ?? 9));
+    // Ligas por división y, detrás, las copas (un club se abre por su liga).
+    .sort((a, b) => Number(isCup(a)) - Number(isCup(b)) || (a.divisionLevel ?? 9) - (b.divisionLevel ?? 9));
 
   for (const comp of leagueComps) {
     const leagueId = apiLeagueId(comp.id);
@@ -217,6 +219,7 @@ export const buildApiCountry = ({ iso, competitions, stages, seasons, matchesByC
       season,
       ...(comp.gender === "FEMININE" ? { gender: "women" } : {}),
       logo: comp.logoUrl ?? null,
+      ...(isCup(comp) ? { cup: true } : {}),
       teams: [...teams.values()].map((tm) => [tm.name, null]),
       api: { competitionId: comp.id, stageId: stage?.id ?? null },
     });
@@ -237,6 +240,20 @@ export const buildApiCountry = ({ iso, competitions, stages, seasons, matchesByC
       const coach = coaches.find((c) => c.currentTeamId === tm.id);
       out.squads[tm.name] = { coach: coach ? fullNameOf(coach) : null, squad: players.map(toSquadRow), api: { teamId: tm.id, logoUrl: tm.logoUrl ?? null } };
       const slug = clubSlug(tm.name);
+      if (coach) {
+        // Ficha de entrenador con la forma de clubCoaches.json (coached: [[club, desde, hasta]]).
+        out.coaches[slug] = {
+          name: fullNameOf(coach),
+          apiId: coach.id,
+          ...(coach.dateOfBirth ? { born: coach.dateOfBirth } : {}),
+          ...(coach.nationality ? { nationality: coach.nationality } : {}),
+          ...(coach.licenseType ? { license: coach.licenseType } : {}),
+          ...(coach.contractUntil ? { contractUntil: coach.contractUntil } : {}),
+          coached: [[tm.name, null, null]],
+          played: [],
+        };
+        out.ids.coach[coach.id] = { club: tm.name };
+      }
       out.players[slug] = {};
       for (const p of players) {
         const name = fullNameOf(p);

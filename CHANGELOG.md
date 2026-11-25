@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-11-25 — Listados con el mismo diseño y datos combinados
+
+### Cambiado
+
+- **`/player`:** siempre el directorio en mosaico de FAS (plantillas, convocados en el extranjero y, dentro, los
+  jugadores de la API con su valor real). Antes, si la API tenía jugadores, solo se veía su tabla.
+- **`/club`:** clubes por país y liga; los de la API, dentro de su país (sin tarjetas aparte).
+- **`/matches`:** una tarjeta por competición (ligas de ESPN + ligas y copas de la API) con las filas de las páginas
+  de liga, pestañas Resultados / Próximos partidos y enlace al resumen. Traducido.
+- **`/stats`:** goleadores, asistentes y minutos con el bloque de las páginas de liga; selector con todas las ligas
+  por país (estáticas y de la API).
+- **`/compare`:** cualquier jugador de FAS (buscador), con el mosaico de las plantillas y sus estadísticas de
+  temporada; el mejor valor en verde. Traducido.
+- **Árbitro de la API (`/referees/:id`):** cabecera `PersonHeader`, como los árbitros FIFA y los jugadores.
+- Tabla de árbitros y bloque de "Suscríbete para ver los datos de contacto" traducidos.
+
+### Añadido
+
+- **Copas nacionales de la API** en la página del país (etiqueta "Copa"), con sus partidos y resúmenes.
+- **Entrenadores de la API** en `/coaches/:iso/:club`; `/coach?coach=` redirige allí y `/coach` a `/coaches`.
+- **Fotos de los jugadores de la API** (`imageUrl`) en la plantilla y la ficha.
+- Solo se piden a la API los países que tienen competiciones (una consulta previa), no los 54.
+
 ## 2026-11-25 — Datos de la API con el mismo diseño en toda la web
 
 ### Añadido

@@ -37,15 +37,11 @@ describe("ClubPage (API)", () => {
     mockGraphqlByOperation(graphqlRequest, API);
   });
 
-  it("lists real clubs (no national teams) with squad size and value", async () => {
+  it("keeps the directory in the main-menu design (no separate API club cards)", async () => {
     render(<ClubPage />, { route: "/club" });
     expect(await screen.findByText("Clubs Directory", { exact: false })).toBeInTheDocument();
-    expect(await screen.findByText("Enyimba FC")).toBeInTheDocument();
-    expect(screen.getByText("Kano Lions FC")).toBeInTheDocument();
-    // La selección (Nigeria) no aparece entre los clubes de la API (la cuadrícula de países sí la nombra).
-    expect(screen.queryByText("Nigeria", { selector: "div" })).not.toBeInTheDocument();
-    expect(await screen.findByText("2 players")).toBeInTheDocument();
-    expect(screen.getByText("€2M")).toBeInTheDocument();
+    expect(screen.getByText(/Clubs by country/)).toBeInTheDocument();
+    expect(screen.queryByText("2 players")).not.toBeInTheDocument();
   });
 
   it("shows the real club profile: competition, standing, form, coach and squad", async () => {

@@ -3,6 +3,7 @@ import { COUNTRY_LEAGUES, clubSlug, findClub } from "../../country/data/countryL
 import { AFRICA_COUNTRIES } from "../../map/data/africaCountries";
 import { rngOf, formationOf } from "../../country/data/clubMatches";
 import { buildPerf } from "../../../lib/profilePerf";
+import { getApiCountry } from "../../apiData/data/apiRegistry.js";
 
 /*
  * Ficha de un entrenador de club de liga nacional: datos reales de Wikipedia /
@@ -17,7 +18,8 @@ const EUROPE = /Portugal|France|Spain|Belgium|Germany|Italy|Netherlands|Serbia|C
 /** Entrenador de un club (por slug de club) o null. */
 export const coachOf = (iso, clubParam) => {
   const club = findClub(iso, clubParam);
-  const rec = club ? COACHES[String(iso).toUpperCase()]?.[clubSlug(club.name)] : null;
+  // Estático (Wikipedia) o, si no, el entrenador de la API del club.
+  const rec = club ? COACHES[String(iso).toUpperCase()]?.[clubSlug(club.name)] ?? getApiCountry(iso)?.coaches?.[clubSlug(club.name)] : null;
   return rec ? { ...rec, club } : null;
 };
 
@@ -25,7 +27,7 @@ export const coachOf = (iso, clubParam) => {
 export const coachPath = (iso, clubName) => `/coaches/${String(iso).toLowerCase()}/${clubSlug(clubName)}`;
 
 /** ¿Tiene ficha de entrenador este club? */
-export const hasCoach = (iso, clubName) => Boolean(COACHES[String(iso).toUpperCase()]?.[clubSlug(clubName)]);
+export const hasCoach = (iso, clubName) => Boolean(COACHES[String(iso).toUpperCase()]?.[clubSlug(clubName)] ?? getApiCountry(iso)?.coaches?.[clubSlug(clubName)]);
 
 const cities = (iso) => [...new Set((COUNTRY_LEAGUES[iso]?.leagues ?? []).flatMap((l) => l.teams.map(([, c]) => c)).filter(Boolean))];
 
@@ -52,7 +54,9 @@ export const coachProfile = (iso, rec, now = new Date("2026-10-04")) => {
   if (!p.nationality) set("nationality", country);
   if (!p.birthPlace && p.nationality === country) { const cs = cities(iso); if (cs.length) set("birthPlace", pick(cs)); }
   if (!p.position) set("position", pick(POSITIONS));
-  set("licence", EUROPE.test(p.nationality) ? "UEFA Pro" : pick(["CAF Pro", "CAF Pro", "CAF A", "CAF A", "CAF B"]));
+  // Licencia: la de la API si la tiene (se consume igualmente el aleatorio).
+  const licence = EUROPE.test(p.nationality) ? "UEFA Pro" : pick(["CAF Pro", "CAF Pro", "CAF A", "CAF A", "CAF B"]);
+  if (p.license) p.licence = p.license; else set("licence", licence);
   set("formation", formationOf(rec.club?.name ?? rec.name)); // el sistema del club (también en sus alineaciones)
 
   // Llegada al club actual: último tramo abierto de su trayectoria real, si lo hay.
@@ -92,7 +96,7 @@ export const coachProfile = (iso, rec, now = new Date("2026-10-04")) => {
  */
 export const coachPerformance = (iso, clubName, league, summaries) => {
   const group = league.teams.map(([club]) => {
-    const rec = COACHES[String(iso).toUpperCase()]?.[clubSlug(club)];
+    const rec = COACHES[String(iso).toUpperCase()]?.[clubSlug(club)] ?? getApiCountry(iso)?.coaches?.[clubSlug(club)];
     const prof = rec ? coachProfile(iso, { ...rec, club: { name: club, league } }) : null;
     return { club, s: summaries[club] ?? null, prof };
   }).filter((x) => x.s?.played);

@@ -72,7 +72,7 @@ const CountryLeaguePage = () => {
           league.season ? t("pages.country.seasonLabel", { season: league.season, defaultValue: "Season {{season}}" }) : null,
           t("pages.country.clubsCount", { count: league.teams.length, defaultValue: "{{count}} clubs" }),
         ].filter(Boolean).join(" · ")}
-        badges={<Badge variant={league.tier === 1 ? "green" : "blue"}>{t("pages.country.tierLabel", { tier: league.tier, defaultValue: "Division {{tier}}" })}</Badge>}
+        badges={<Badge variant={league.cup ? "gold" : league.tier === 1 ? "green" : "blue"}>{league.cup ? t("pages.country.cupLabel", "Cup") : t("pages.country.tierLabel", { tier: league.tier, defaultValue: "Division {{tier}}" })}</Badge>}
       />
       <div className="wrap">
         <div className="league-layout">

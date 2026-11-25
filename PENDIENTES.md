@@ -22,12 +22,15 @@ en [API_INTEGRATION.md](API_INTEGRATION.md).
 Hecho: las ligas, clubes, jugadores y partidos de la API se combinan con los estáticos en `/country/…` y las
 rutas antiguas redirigen allí (`VITE_API_DATA=off` para mostrar solo estáticos). Queda:
 
-- [ ] Copas nacionales de la API (Nigeria FA Cup): sin página en `/country/…`.
-- [ ] Directorios con diseño antiguo: `/club` (sin `?team`), `/player`, `/coach`, `/matches`, `/stats`, `/compare`
-      y la ficha de árbitro de la API (`/referees/:id`).
-- [ ] Una liga que está en las dos fuentes aparece dos veces (NPFL de Wikipedia y NPFL de la API). ¿Se fusionan
-      cuando la API tenga datos reales?
-- [ ] Foto de los jugadores de la API (`imageUrl`) en la plantilla y la ficha.
+- [x] Copas nacionales de la API (Nigeria FA Cup) en `/country/…` (etiqueta "Copa").
+- [x] `/club`, `/player`, `/matches`, `/stats` y `/compare` con el diseño del menú principal y los datos combinados;
+      `/coach` → `/coaches`; ficha de árbitro de la API con `PersonHeader`; textos de contacto y tabla de árbitros
+      traducidos.
+- [x] Foto de los jugadores de la API (`imageUrl`) en la plantilla y la ficha.
+- [ ] **Decisión pendiente:** una liga que está en las dos fuentes aparece dos veces (NPFL de Wikipedia y NPFL de la
+      API). ¿Se fusionan cuando la API tenga datos reales?
+- [ ] Páginas antiguas que quedan solo como respaldo (entidad no encontrada o `VITE_API_DATA=off`): `ClubPage`
+      (`/club?team=`), `PlayerPage`, `LeaguePage`, `MatchDetailPage`, `CoachPage`, `NationalSquadPage`.
 
 ## 1c. Pedir al backend
 

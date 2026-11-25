@@ -38,7 +38,7 @@ const resolveApiPath = async (kind, id) => {
  * demás. Si no se encuentra (p. ej. una selección o un equipo sin liga) o
  * `VITE_API_DATA=off`, muestra la página antigua (`fallback`).
  */
-const ApiEntityRoute = ({ kind, param, query, fallback }) => {
+const ApiEntityRoute = ({ kind, param, query, fallback, noIdTo }) => {
   const params = useParams();
   const [search] = useSearchParams();
   const id = param ? params[param] : search.get(query);
@@ -49,13 +49,16 @@ const ApiEntityRoute = ({ kind, param, query, fallback }) => {
     enabled,
     staleTime: Infinity,
   });
+  if (!id && noIdTo) return <Navigate to={noIdTo} replace />;
   if (!enabled) return fallback;
   if (found.isLoading) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
   return found.data ? <Navigate to={found.data} replace /> : fallback;
 };
 
 ApiEntityRoute.propTypes = {
-  kind: PropTypes.oneOf(["team", "player", "competition", "match"]).isRequired,
+  kind: PropTypes.oneOf(["team", "player", "competition", "match", "coach"]).isRequired,
+  /** Sin id en la ruta: redirige aquí (p. ej. `/coach` → `/coaches`). */
+  noIdTo: PropTypes.string,
   /** Parámetro de la ruta con el id (`id`, `competitionId`…). */
   param: PropTypes.string,
   /** O parámetro de la query (`team`). */

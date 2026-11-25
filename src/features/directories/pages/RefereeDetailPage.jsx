@@ -7,6 +7,8 @@ import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import StatBox from "../../../components/atoms/StatBox";
 import InfoList from "../../../components/molecules/InfoList";
+import PersonHeader from "../../../components/molecules/PersonHeader";
+import { Silhouette } from "../../country/components/PlayerTile";
 import ContactButton from "../../messaging/components/ContactButton";
 import FavoriteStar from "../../favorites/components/FavoriteStar";
 import { selectReferees, selectCountries } from "../../../app/slices/dataSlice";
@@ -31,33 +33,6 @@ const DEMO_CERTIFICATIONS = [
   { k: "CAF fitness test", v: "Passed", variant: "green" },
   { k: "VAR certification", v: "In progress", variant: "gold" },
 ];
-
-const Hero = ({ name, title, meta, badges, actions, rating }) => {
-  const { t } = useTranslation();
-  return (
-    <div className="coach-hero">
-      <div className="co-inner">
-        <div className="co-avatar">🟨</div>
-        <div>
-          <div className="co-title">{title}</div>
-          <div className="co-name">{name}</div>
-          <div style={{ fontSize: 13, color: "var(--text2)", marginTop: 6 }}>{meta}</div>
-          <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>{badges}</div>
-          <div style={{ display: "flex", gap: 6, marginTop: 10 }}>{actions}</div>
-        </div>
-        <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", textTransform: "uppercase", letterSpacing: ".5px" }}>{t("pages.referee.avgRating", "Avg. rating")}</div>
-          <div style={{ fontFamily: "var(--head)", fontSize: 56, fontWeight: 900, color: "var(--green)", lineHeight: 1 }}>{rating}</div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-Hero.propTypes = {
-  name: PropTypes.node, title: PropTypes.node, meta: PropTypes.node,
-  badges: PropTypes.node, actions: PropTypes.node, rating: PropTypes.node,
-};
 
 const CertificationsCard = () => {
   const { t } = useTranslation();
@@ -112,23 +87,36 @@ const ApiRefereeView = ({ referee }) => {
 
   return (
     <div>
-      <Hero
+      {/* Misma cabecera que las fichas de árbitro FIFA y de jugador (PersonHeader). */}
+      <PersonHeader
+        photo={<Silhouette shirt="#1b1b1b" />}
         name={name}
-        title={[t("pages.referee.title", "Referee"), federation?.name].filter(Boolean).join(" · ")}
-        meta={[referee.nationality, referee.city].filter(Boolean).join(" · ") || "—"}
+        star={<FavoriteStar kind="referee" refId={referee.id} to={`/referees/${referee.id}`} label={name} sub={federation?.name} />}
+        lines={[
+          [t("pages.referee.title", "Referee"), federation?.name].filter(Boolean).join(" · "),
+          [referee.nationality, referee.city].filter(Boolean).join(" · ") || "—",
+        ]}
         badges={<>
           {referee.isFifaBadge && <Badge variant="gold">FIFA</Badge>}
           {referee.badgeType && <Badge variant="blue">{referee.badgeType}</Badge>}
           <Badge variant={referee.isActive ? "green" : "dim"}>{referee.isActive ? t("pages.referee.active", "Active") : t("pages.referee.inactive", "Inactive")}</Badge>
         </>}
-        actions={<>
-          <FavoriteStar kind="referee" refId={referee.id} to={`/referees/${referee.id}`} label={name} />
-          <ContactButton toEmail={refereeEmailFor(name)} toName={name} subject={`Referee enquiry: ${name}`} variant="o" />
+        stats={[
+          { label: t("pages.referee.sMatches", "Matches"), value: matches.length, color: "var(--green)" },
+          { label: t("pages.referee.sEvaluations", "Evaluations"), value: summary?.evaluationsCount ?? evals.length, color: "var(--gold)" },
+          { label: t("pages.referee.kDivision", "Division"), value: referee.refereeDivision != null ? `D${referee.refereeDivision}` : "—" },
+          { label: t("pages.referee.kAge", "Age"), value: age ?? "—" },
+        ]}
+        aside={<>
+          <div className="ch-lbl">{t("pages.referee.avgRating", "Avg. rating")}</div>
+          <div style={{ fontFamily: "var(--head)", fontSize: 56, fontWeight: 900, color: "var(--green)", lineHeight: 1 }}>{fmt1(summary?.avgOverall)}</div>
         </>}
-        rating={fmt1(summary?.avgOverall)}
       />
 
       <div className="wrap">
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
+          <ContactButton toEmail={refereeEmailFor(name)} toName={name} subject={`Referee enquiry: ${name}`} variant="o" />
+        </div>
         <div className="grid-2">
           <div>
             <Card style={{ marginBottom: 14 }}>
@@ -220,18 +208,25 @@ const MockRefereeView = ({ referee }) => {
   const country = countries.find((c) => c.id === referee.countryId)?.name;
   return (
     <div>
-      <Hero
+      <PersonHeader
+        photo={<Silhouette shirt="#1b1b1b" />}
         name={referee.name}
-        title={[t("pages.referee.title", "Referee"), referee.org].filter(Boolean).join(" · ")}
-        meta={referee.nationality}
+        star={<FavoriteStar kind="referee" refId={referee.id} to={`/referees/${referee.id}`} label={referee.name} />}
+        lines={[[t("pages.referee.title", "Referee"), referee.org].filter(Boolean).join(" · "), referee.nationality || "—"]}
         badges={<><Badge variant="gold">FIFA</Badge><Badge variant="blue">{referee.org}</Badge><Badge variant="green">{t("pages.referee.active", "Active")}</Badge></>}
-        actions={<>
-          <FavoriteStar kind="referee" refId={referee.id} to={`/referees/${referee.id}`} label={referee.name} />
-          <ContactButton toEmail={refereeEmailFor(referee.name)} toName={referee.name} subject={`Referee enquiry: ${referee.name}`} variant="o" />
+        stats={[
+          { label: t("pages.referee.sMatches", "Matches"), value: referee.games ?? DEMO_MATCHES.length, color: "var(--green)" },
+          { label: t("pages.referee.kNationality", "Nationality"), value: referee.nationality || "—" },
+        ]}
+        aside={<>
+          <div className="ch-lbl">{t("pages.referee.avgRating", "Avg. rating")}</div>
+          <div style={{ fontFamily: "var(--head)", fontSize: 56, fontWeight: 900, color: "var(--green)", lineHeight: 1 }}>8.6</div>
         </>}
-        rating="8.6"
       />
       <div className="wrap">
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
+          <ContactButton toEmail={refereeEmailFor(referee.name)} toName={referee.name} subject={`Referee enquiry: ${referee.name}`} variant="o" />
+        </div>
         <div className="grid-2">
           <div>
             <Card style={{ marginBottom: 14 }}>

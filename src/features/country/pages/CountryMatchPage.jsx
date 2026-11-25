@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { apiMatchById } from "../../apiData/data/apiRegistry";
 import { useMatchLineups, useTeamMatchStatistics } from "../../matches/hooks/useMatches";
 import { toLineups, toStats } from "../../apiData/data/convert";
 import { useApiCountry } from "../../apiData/hooks/useApiCountry";
@@ -134,7 +135,10 @@ const CountryMatchPage = () => {
   const { matches, season, isLoading } = useClubMatches(iso, club);
   const squads = useCountrySquads(club ? iso : null).data;
 
-  const raw = matches.find((m) => m.id === matchId);
+  // Partido de la API de otra competición del club (p. ej. la copa): se busca en todas.
+  const apiFound = apiCountry.data ? apiMatchById(matchId) : null;
+  const raw = matches.find((m) => m.id === matchId) ?? apiFound?.match;
+  const matchLeague = apiFound?.league ?? club?.league;
   // Partido de la API: alineaciones y estadísticas reales (si las tiene).
   const apiLineups = useMatchLineups(raw?.apiId);
   const apiStats = useTeamMatchStatistics(raw?.apiId);
@@ -163,8 +167,8 @@ const CountryMatchPage = () => {
       <div className="club-hero">
         <div className="wrap" style={{ paddingTop: 20, paddingBottom: 20 }}>
           <div style={{ textAlign: "center", fontSize: "var(--fs-sm)", color: "var(--text3)", marginBottom: 14 }}>
-            <Link to={`/country/${slug}/league/${club.league.id}`} style={{ color: "var(--green)", fontWeight: 700 }}>{club.league.name}</Link>
-            {season && <> · {t("pages.country.seasonLabel", { season, defaultValue: "Season {{season}}" })}</>}
+            <Link to={`/country/${slug}/league/${matchLeague.id}`} style={{ color: "var(--green)", fontWeight: 700 }}>{matchLeague.name}</Link>
+            {(apiFound ? matchLeague.season : season) && <> · {t("pages.country.seasonLabel", { season: apiFound ? matchLeague.season : season, defaultValue: "Season {{season}}" })}</>}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 16, maxWidth: 720, margin: "0 auto" }}>
             <TeamHead side={m.home} iso={iso} countrySlug={slug} />

@@ -6,6 +6,8 @@ import { COUNTRY_LEAGUES, clubSlug } from "../../country/data/countryLeagues";
 import { useCountryFilter } from "../../country/hooks/useCountryFilter";
 import { useCountrySquads } from "../../country/hooks/useCountrySquads";
 import ClubCrest from "../../country/components/ClubCrest";
+import { useApiCountry } from "../../apiData/hooks/useApiCountry";
+import { apiLeaguesOf } from "../../apiData/data/apiRegistry";
 import { CountryPicker, CountryGrid, PendingCountry, Flag } from "../../country/components/CountryBrowse";
 
 const clubCounts = Object.fromEntries(AFRICA_COUNTRY_LIST.map((c) => [
@@ -24,7 +26,9 @@ const ClubsByCountry = () => {
   const [iso, setIso] = useCountryFilter();
   const country = iso ? AFRICA_COUNTRIES[iso] : null;
   const squads = useCountrySquads(iso).data;
-  const leagues = (iso ? COUNTRY_LEAGUES[iso]?.leagues ?? [] : []).filter((l) => l.teams.length);
+  // Ligas estáticas del país y, detrás, las de la API (sin las copas, que repiten clubes).
+  useApiCountry(iso);
+  const leagues = (iso ? [...(COUNTRY_LEAGUES[iso]?.leagues ?? []), ...apiLeaguesOf(iso).filter((l) => !l.cup)] : []).filter((l) => l.teams.length);
 
   return (
     <Card style={{ marginTop: 18 }}>
