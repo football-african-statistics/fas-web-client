@@ -1,9 +1,17 @@
 # Integración con la API GraphQL de FAS
 
-> Estado a **3 de octubre de 2026**. El cliente web usa las **193 operaciones** que expone la API
-> (`https://api.fas-dev.site/graphql`, antes `fas-dev.site`) y sus **200 documentos GraphQL** validan contra el schema real
-> (`pnpm validate:graphql`). El 3/10 se integraron las 35 operaciones nuevas del backend y se revisaron todas
-> las páginas públicas para que muestren los datos reales (ver CHANGELOG).
+> Estado a **25 de noviembre de 2026**. La API (`https://api.fas-dev.site/graphql`, antes `fas-dev.site`) expone
+> **210 operaciones** (83 consultas + 127 mutations, sin suscripciones) y su documentación
+> (`https://api.fas-dev.site/docs/`) coincide con el schema. El cliente usa **207**: faltan `mediaAsset` y
+> `continent` (por id; ninguna página los necesita) y `mediaAssetPlaybackTicket` (el reproductor usa
+> `mediaAssetHlsPackage`). **216 de 217 documentos** validan (`pnpm validate:graphql`); el que falla es
+> `refreshToken`, que el backend aún no ha publicado.
+>
+> **Ojo — dos capas de páginas públicas:** las del menú principal (país, club de liga, selección, jugador de
+> liga, traspasos, valor de mercado, extranjero) usan **solo datos estáticos** (Wikipedia/ESPN, `data/`); las
+> fichas de la API (`/club?team=`, `/player/:id`, `/league/:id`, `/match/:id`, `/national-squad/:id`, `/coach`,
+> `/referees/:id`) son otras rutas. Cuando el backend cargue datos reales, no aparecerán en el menú principal
+> hasta conectar ambas capas (ver §7).
 >
 > **Desarrollo local:** sin `.env.local` el cliente llama a `localhost:3000` y todo cae a la demo. Desde el
 > 24/11/2026 la API de dev está en `https://api.fas-dev.site/graphql` (ver README).
@@ -318,16 +326,31 @@ introspección del endpoint (`pnpm validate:graphql`).
   `permissions(role:)` y fallaba; ahora usa `rolePermissions(roleCode)`.
 - Operaciones **en la API pero no documentadas**: `playerSeasonStats`, `playerMatchStatistics`,
   `playerMatchStatisticUpsert` (ya integradas). **Documentada pero no disponible**: `matchLineupSetMinutes`.
-- **Sin filtros por padre** en `stages`, `fixtures`, `matchEvents`…: se piden páginas amplias (hasta 200–1000)
-  y se filtra en cliente.
+- **Filtros por padre** (desde nov. 2026): `matches(teamId, competitionId, stageId, fixtureId, status,
+  dateFrom, dateTo)`, `stages(competitionId)`, `fixtures(stageId)`, `matchEvents(matchId)`,
+  `coachHistories(coachId)`, `players(teamId, nationality, position)`, `teams(federationId, isNationalTeam)`,
+  `referees(federationId, nationality)`. El cliente usa los de `matches` (club, entrenador, historial del
+  jugador); el resto sigue con páginas amplias y filtro en cliente. **`matchEvents(matchId:)` responde
+  `BAD_REQUEST`** con cualquier límite: no usarlo hasta que el backend lo arregle.
+- **Relaciones anidadas sin usar:** `Match.homeTeam/awayTeam`, `Standing.team`,
+  `TopScorer/TopAssist/TopMinutesPlayer.player/team`, `TeamForm.team/opponent`, `BracketTie.*Team` y
+  `RefereeMatchHistory.*Team`. Podrían sustituir a `useTeamLookup` / `usePlayerLookup` (listas de 1000).
+- **`continentMap`** devuelve cada país **dos veces** y los mismos contadores de relleno (100 clubes / 200
+  jugadores / 5 divisiones) en los 54: `useAfricaCountries` los ignora (`hasRealCounters`).
+- Los **errores** incluyen el `stacktrace` del servidor en `extensions`.
+- Los **partidos del seed no traen `stadiumId`**: la ficha de club usa el estadio más repetido como local
+  cuando lo haya; mientras tanto, el de ejemplo.
+- `fifaRanking` de las selecciones del seed no es real (NG 28 / GH 61 / CM 42 frente a 26 / 65 / 43): la
+  cabecera de país usa primero el de Wikipedia.
 - `nationalTeamSquad` devuelve `BAD_REQUEST` si el equipo no tiene `isNationalTeam = true`.
 - `users` devuelve `{ items, total, page, limit }` (sin `meta`, a diferencia del resto de listados) y no
   incluye el estado de la cuenta: el admin ofrece suspender y reactivar siempre.
 - `teamForm.form` va del partido más reciente al más antiguo.
 - `myProfileUpdate`, `passwordChange` y `mfaDisable` reciben el **accessToken** dentro del `input` (además del
   idToken como Bearer).
-- 3/10/2026: `teams` falla entero si se pide `slug` (16 equipos del seed lo tienen a null y es `String!`): el
-  cliente ya no lo pide. `countries` falla siempre en el servidor (`dataloader_1.default is not a constructor`).
+- 3/10/2026: `teams` fallaba entero si se pedía `slug` y `countries` fallaba en el servidor. **Desde nov. 2026
+  ambos funcionan** (los 11 equipos tienen slug; `countries` devuelve los 54 países). El cliente aún no pide
+  `slug`.
 - `dateOfBirth` / `contractUntil` son `DateOnly` (`"YYYY-MM-DD"`) desde el 3/10/2026 y se vuelven a pedir. En
   los inputs siguen siendo `String`.
 - Datos de dev (3/10): los equipos del seed apuntan a federaciones que no existen (`…f00000000001`), por eso la
@@ -346,8 +369,14 @@ introspección del endpoint (`pnpm validate:graphql`).
 
 Páginas públicas que ya son API-first con contenido de demostración solo como respaldo: jugador, directorio de
 jugadores, clubes (directorio + ficha), entrenador, valor de mercado, selección, ligas y copas, estadísticas,
-árbitros y portada (cifras y competiciones). `CountryPage` y los países destacados de la portada siguen en demo
-porque `countries` falla en el servidor.
+árbitros y portada (cifras y competiciones). `CountryPage` y el mapa toman de la API nombre, slug y bandera de
+los 54 países (`continentMap`), pero sus contadores no (son relleno); la cabecera del país usa el palmarés real
+de la selección (`nationalTeams.json`: CAN, Mundiales, ranking FIFA, primer partido) y sus academias.
+
+Desde el 25/11/2026 las fichas de la API reutilizan además: `MediaGallery` (fotos y vídeos aprobados de la
+entidad; oculta si no hay) en club, jugador, entrenador, árbitro, partido y liga; `RelatedNews` (noticias de la
+redacción con `relatedEntityType/Id`) en club, jugador, partido y liga; y la ☆ de favoritos en club, jugador y
+entrenador.
 
 Todo lo que sigue siendo de demostración depende de algo que la API no ofrece todavía, y **se sigue mostrando
 con datos de ejemplo** hasta que el backend lo tenga: primero datos públicos reales (Wikipedia, Wikidata, ESPN) y,
@@ -364,8 +393,9 @@ peticiones está en [`reports/FAS-peticiones-backend-2026-09-28.pdf`](reports/FA
 | Competiciones internacionales (`/international`, `/international/:code`) | Ediciones, grupos, partidos y árbitros de AFCON, CHAN, WAFCON, clasificaciones y CAF CL/CC. Mientras tanto: ESPN (`src/features/competitions/data/international.json`, `pnpm data:international`); si la API tiene la edición con sus fases, se muestran en el Resumen |
 | Ámbito FIFA / CAF de los árbitros | Designaciones arbitrales. Mientras tanto: árbitro de cada partido en ESPN cruzado con la lista FIFA (`cafAppointments.json`) |
 | Directorio de jugadores (`/player`) sin jugadores en la API | Mientras la API devuelva 0 jugadores, se muestran los de FAS (plantillas de liga y convocados en el extranjero) |
-| Club: estadio, fundación, presidente, web, equipaciones | Campos en `TeamType` (los partidos tampoco traen `stadiumId`) |
-| `CountryPage` y países destacados de la portada | `countries` falla en el servidor (`dataloader_1.default is not a constructor`) |
+| Club: fundación, presidente, web, equipaciones (estadio y aforo, si sus partidos traen `stadiumId`) | Campos en `TeamType`; los partidos del seed no traen `stadiumId` |
+| Contadores de clubes / jugadores / divisiones por país (mapa) | `continentMap` devuelve relleno (100/200/5 en todos): se usan los locales |
+| Páginas del menú principal (país, club de liga, selección, jugador de liga) | Conectarlas con las fichas de la API (mismo club o jugador por slug/nombre). Hoy son solo estáticas |
 | Clubes de cada país con entrenador y plantilla (`CountryClubPage`, `/country/:slug/club/:club`) | Clubes, jugadores y entrenadores por país. Mientras tanto: `src/features/country/data/squads/<iso>.json`, generado con `pnpm data:squads` (Wikipedia) |
 | Ligas y equipos de cada país (`CountryPage`: divisiones; `CountryLeaguePage`, `/country/:slug/league/:league`: equipos por liga) | Competiciones por país con equipos vinculados. Mientras tanto: `src/features/country/data/countryLeagues.js` (54 países, fuente Wikipedia) |
 | Mensajes, ofertas, favoritos, notificaciones | Mensajería; GraphQL Subscriptions (tiempo real) |
@@ -377,7 +407,6 @@ peticiones está en [`reports/FAS-peticiones-backend-2026-09-28.pdf`](reports/FA
 | Escudos de los clubes de las ligas nacionales | Logo de cada equipo. Mientras tanto: 391 escudos de Wikipedia en `public/crests/` + metadatos/atribución en `src/features/country/data/clubCrests.json` (`pnpm data:crests`; la mayoría son logos no libres usados con atribución) |
 | Agentes (directorio y dashboards) | Entidad agente. Sin fuente pública reutilizable: enlace al registro oficial de FIFA |
 | Fichajes, analítica, historial de partidos y facturación de los dashboards de club, entrenador y jugador | Transferencias, facturas y partidos por equipo/jugador |
-| Recálculo de estadísticas | Mutation de recálculo |
 | Búsqueda de países, árbitros, agentes y noticias | `search` solo indexa jugadores, equipos y entrenadores |
 | Estado de la cuenta (activa/suspendida) y del MFA | `users` y el perfil no devuelven esos campos |
 | Secciones "Leagues" y "Clubs" del admin | Siguen en Redux porque los dashboards de club y entrenador aún las leen; duplican a Competiciones y Equipos |
@@ -387,10 +416,10 @@ peticiones está en [`reports/FAS-peticiones-backend-2026-09-28.pdf`](reports/FA
 ## 8. Tests y validación
 
 ```bash
-pnpm test                 # 139 archivos · 504 tests (unit)
+pnpm test                 # 172 archivos · 753 tests (unit), 25/11/2026
 pnpm lint
 pnpm build
-pnpm validate:graphql     # 200/200 documentos válidos contra el schema real
+pnpm validate:graphql     # 216/217 documentos válidos (falta refreshToken en la API)
 ```
 
 - Tests de API: mockean `graphqlRequest` y comprueban variables, `auth` y la forma `{ input: { id, … } }`.
@@ -398,8 +427,9 @@ pnpm validate:graphql     # 200/200 documentos válidos contra el schema real
   fallback mock y el camino con datos de la API.
 - Configuración de Vitest: `asyncUtilTimeout` 3 s (`vitest.setup.js`) y `testTimeout` 15 s en el proyecto `unit`
   (`vite.config.js`); con la suite en paralelo algunos tests superaban los límites por defecto.
-- Estado de los datos en dev (3/10/2026): 1 temporada, 3 competiciones (NPFL, AFCON 2026, Copa FA de Nigeria),
-  66 partidos terminados, 379 eventos, 93 jugadores, 24 equipos (4 selecciones), 8 árbitros, 1 entrenador.
+- Estado de los datos en dev (25/11/2026): 1 temporada, 3 competiciones (NPFL, AFCON 2026, Copa FA de Nigeria),
+  66 partidos, 375 eventos, 88 jugadores, 11 equipos (3 selecciones), 79 árbitros, 0 entrenadores, 30 estadios
+  con coordenadas, 54 países, 54 federaciones, 0 noticias, 0 equipos destacados.
 - Verificación visual: con `pnpm dev` y `.env.local` apuntando a dev, las páginas de §2 muestran solo datos reales.
 
 ---

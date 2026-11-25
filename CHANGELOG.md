@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-11-25 — Auditoría de la API y reutilización en las fichas
+
+### Cambiado
+
+- **Cabecera de país** con datos reales (antes los mismos valores de Camerún en los 54 países: "5× CAN",
+  "8 Mundiales", "Ranking #47", "FIFA desde 1962", "28 academias"):
+  - Insignias: títulos o participaciones en la CAN, participaciones en Mundiales, ranking FIFA (Wikipedia; la API
+    solo si falta) y nº de academias.
+  - Zona de la CAF (UNAF, WAFU, COSAFA, CECAFA, UNIFFAC) en lugar de "África Central" para todos.
+  - Tira de cifras: jugadores de las plantillas, divisiones de `countryLeagues`, año del primer partido
+    internacional (sustituye a "Miembro FIFA desde") y academias reales.
+- **Mapa:** se ignoran los contadores de `continentMap`, que la API devuelve con el mismo relleno en todos los países.
+- **Partidos filtrados en el servidor** (`matches(teamId, status…)`) en la ficha de club, de entrenador y en el
+  historial del jugador.
+
+### Añadido
+
+- **Fotos y vídeos** (`MediaGallery`, con duración) en las fichas de club, entrenador, árbitro, partido y liga.
+  Si la entidad no tiene media, no se muestra nada.
+- **Noticias relacionadas** (`RelatedNews`) en club, jugador, partido y liga: noticias de la redacción vinculadas a
+  la entidad.
+- **Favoritos ☆** en las fichas de club, jugador y entrenador de la API.
+- **Estadio y aforo reales** en la ficha de club cuando sus partidos traen estadio.
+
+### Corregido
+
+- Buscador de eventos del gestor de media: `matchEvents(matchId:)` falla en la API, ahora filtra en el cliente.
+- Tests del menú lateral del admin adaptados a los grupos desplegables.
+
 ## 2026-10-20 — Competiciones femeninas de clubes
 
 ### Añadido

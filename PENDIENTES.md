@@ -1,21 +1,36 @@
 # Pendientes del proyecto
 
-Estado a **7 de octubre de 2026**. El detalle de lo hecho está en [CHANGELOG.md](CHANGELOG.md).
+Estado a **25 de noviembre de 2026**. El detalle de lo hecho está en [CHANGELOG.md](CHANGELOG.md) y el de la API
+en [API_INTEGRATION.md](API_INTEGRATION.md).
 
 ## Estado actual
 
-- **Rama:** `feature/api-full-integration`.
-  - El commit `2ac8904` está en `origin`, pero **no en `master`**: el PR #8 se fusionó solo hasta `14b7d7d`.
-  - El trabajo del 7/10 (ver CHANGELOG) **no está en ningún commit**.
-- **Calidad:** 698 tests unitarios en verde (`pnpm test`), lint sin errores y los 200 documentos GraphQL válidos
-  contra `https://api.fas-dev.site/graphql`.
+- **Rama:** `feature/api-full-integration`, al día con `origin/release/development` y `master`. Los commits del
+  24–25/11 están **solo en local** (sin push ni PR).
+- **Calidad:** 753 tests unitarios en verde (`pnpm test`), lint sin errores, build correcto y 216/217 documentos
+  GraphQL válidos (falta `refreshToken` en la API).
+- **API:** la documentación coincide con el schema (210 operaciones); el cliente usa 207.
 - **Datos:** reales donde hay fuente (API FAS, Wikipedia / Wikidata, ESPN, lista FIFA). Lo demás son datos generados
   deterministas y sin etiqueta en la interfaz (ver la sección "Datos generados" de cada entrada del CHANGELOG).
 
 ## 1. Guardar el trabajo
 
-- [ ] Commit del trabajo del 7/10.
-- [ ] PR de `feature/api-full-integration` a `master` (incluye `2ac8904`).
+- [ ] Push y PR de `feature/api-full-integration` (probablemente a `release/development`).
+
+## 1b. Conectar las dos capas de páginas (propuesta, pendiente de decisión)
+
+Las páginas del menú principal (país, club de liga, selección, jugador de liga) son solo estáticas; las fichas de
+la API son otras rutas (`/club?team=`, `/player/:id`, `/league/:id`, `/match/:id`). Hay que decidir cómo unirlas
+antes de que el backend cargue datos reales.
+
+## 1c. Pedir al backend
+
+- [ ] Publicar `refreshToken` / `RefreshTokenInput` (las sesiones caducan antes de tiempo).
+- [ ] `matchEvents(matchId:)` responde `BAD_REQUEST` siempre.
+- [ ] `continentMap` devuelve cada país dos veces y contadores de relleno (100/200/5).
+- [ ] Los errores incluyen el `stacktrace` del servidor.
+- [ ] Suscripciones `mediaStatusUpdate` / `ingestionDocumentProgress`: no están en el schema (¿endpoint WebSocket?).
+- [ ] Partidos sin `stadiumId` y `fifaRanking` del seed no reales.
 
 ## 2. Decisiones de producto abiertas
 
