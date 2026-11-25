@@ -50,6 +50,7 @@ import NationalSquadPage from "../features/nationalSquad/pages/NationalSquadPage
 import FasTvPage from "../features/fastv/pages/FasTvPage";
 import MatchesPage from "../features/matches/pages/MatchesPage";
 import MatchDetailPage from "../features/matches/pages/MatchDetailPage";
+import ApiEntityRoute from "../features/apiData/components/ApiEntityRoute";
 import MatchEventDetailPage from "../features/matches/pages/MatchEventDetailPage";
 import CoachHistoryDetailPage from "../features/coaching/pages/CoachHistoryDetailPage";
 import AttributeScoreDetailPage from "../features/coaching/pages/AttributeScoreDetailPage";
@@ -114,10 +115,11 @@ const AppRoutes = () => (
       <Route path="/country/:slug/club/:club" element={<CountryClubPage />} />
       <Route path="/leagues" element={<LeaguesDirectoryPage />} />
       <Route path="/league" element={<Navigate to="/leagues" replace />} />
-      <Route path="/league/:competitionId" element={<LeaguePage />} />
-      <Route path="/club" element={<ClubPage />} />
+      {/* Rutas antiguas de la API: redirigen a /country/… (mismo diseño) si la entidad está en una liga de la API. */}
+      <Route path="/league/:competitionId" element={<ApiEntityRoute kind="competition" param="competitionId" fallback={<LeaguePage />} />} />
+      <Route path="/club" element={<ApiEntityRoute kind="team" query="team" fallback={<ClubPage />} />} />
       <Route path="/player" element={<PlayersListPage />} />
-      <Route path="/player/:id" element={<PlayerPage />} />
+      <Route path="/player/:id" element={<ApiEntityRoute kind="player" param="id" fallback={<PlayerPage />} />} />
       <Route path="/coaches" element={<CoachesDirectoryPage />} />
       <Route path="/coaches/:iso/:club" element={<ClubCoachPage />} />
       <Route path="/coach" element={<CoachPage />} />
@@ -157,12 +159,12 @@ const AppRoutes = () => (
       <Route path="/national-teams/:iso" element={<NationalTeamPage />} />
       <Route path="/national-teams/:iso/player/:slug" element={<NationalPlayerPage />} />
       <Route path="/national-squad" element={<Navigate to="/national-teams" replace />} />
-      <Route path="/national-squad/:teamId" element={<NationalSquadPage />} />
+      <Route path="/national-squad/:teamId" element={<ApiEntityRoute kind="team" param="teamId" fallback={<NationalSquadPage />} />} />
       <Route path="/fas-tv" element={<FasTvPage />} />
 
       {/* Match center + directorios públicos + herramientas */}
       <Route path="/matches" element={<MatchesPage />} />
-      <Route path="/match/:id" element={<MatchDetailPage />} />
+      <Route path="/match/:id" element={<ApiEntityRoute kind="match" param="id" fallback={<MatchDetailPage />} />} />
       <Route path="/match-event/:id" element={<MatchEventDetailPage />} />
       <Route path="/referees" element={<RefereesDirectoryPage />} />
       <Route path="/referees/:id" element={<RefereeDetailPage />} />

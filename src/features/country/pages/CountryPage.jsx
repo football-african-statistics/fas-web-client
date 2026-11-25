@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import { useApiCountry } from "../../apiData/hooks/useApiCountry";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
@@ -8,7 +9,6 @@ import { useAfricaCountries } from "../../map/hooks/useAfricaCountries";
 import { flagUrl } from "../../map/data/countryCentroids";
 import { useCoaches } from "../../coaching/hooks/useCoaching";
 import { useTeams } from "../../teams/hooks/useTeams";
-import { useCompetitions } from "../../competitions/hooks/useCompetitions";
 import { fullName, yearOf, isWomenGender } from "../../../lib/entityFormat";
 import { leaguesFor } from "../data/countryLeagues";
 import { LeagueDivisionCards } from "../components/CountryLeagues";
@@ -82,17 +82,12 @@ const CountryPage = () => {
   const country = slug ? bySlug[slug] : null;
   const iso = country ? country.iso ?? Object.keys(byIso).find((k) => byIso[k].slug === slug) : undefined;
 
-  // Competiciones nacionales reales del país (divisiones). Sin ellas se
-  // mantienen las tarjetas de demostración.
-  const apiCompetitions = useCompetitions({ page: 1, limit: 50, international: false, countryCode: iso });
-  const countryComps = iso ? [...(apiCompetitions.data?.items ?? [])].sort((a, b) => a.divisionLevel - b.divisionLevel) : [];
-  const usingApiDivisions = countryComps.length > 0;
-  const mensComps = countryComps.filter((c) => !isWomenGender(c.gender));
-  const womensComps = countryComps.filter((c) => isWomenGender(c.gender));
 
   // Ligas y equipos reales del país (data/countryLeagues.js) mientras la API no
   // tenga sus competiciones. Sin país seleccionado, la demo es Camerún.
   const leaguesIso = iso ?? (slug ? null : "CM");
+  // Ligas, clubes y plantillas de la API del país (se combinan con las estáticas).
+  useApiCountry(leaguesIso);
   const leagueData = leaguesFor(leaguesIso);
   const menLeagues = (leagueData?.leagues ?? []).filter((l) => !isWomenLeague(l));
   const womenLeagues = (leagueData?.leagues ?? []).filter(isWomenLeague);
@@ -234,9 +229,8 @@ const CountryPage = () => {
       <div className="wrap">
         {/* Men's leagues */}
         <SectionTop title={t("pages.country.mensTitle")} subtitle={t("pages.country.mensSub")} />
-        {usingApiDivisions ? (
-          <DivisionCards competitions={mensComps} emptyLabel={t("pages.country.notTracked")} t={t} iso={leaguesIso} />
-        ) : leagueData ? (
+        {/* Ligas estáticas (Wikipedia) y, detrás, las de la API del país (useApiCountry). */}
+        {leagueData ? (
           <LeagueDivisionCards leagues={menLeagues} countrySlug={leaguesSlug} />
         ) : (
         <div className="div-cards" style={{ marginTop: 0 }}>
@@ -271,9 +265,7 @@ const CountryPage = () => {
         <div style={{ marginTop: 24 }}>
           <SectionTop title={t("pages.country.womensTitle")} subtitle={t("pages.country.womensSub", { federation: federationOf(leaguesIso) ?? byIso[leaguesIso]?.name ?? "" })} />
         </div>
-        {usingApiDivisions ? (
-          <DivisionCards competitions={womensComps} emptyLabel={t("pages.country.notTracked")} t={t} iso={leaguesIso} />
-        ) : !isCameroonDemo ? (
+        {!isCameroonDemo ? (
           womenLeagues.length ? <LeagueDivisionCards leagues={womenLeagues} countrySlug={leaguesSlug} /> : <DivisionCards competitions={[]} emptyLabel={t("pages.country.womensPending", "Women's league data pending")} t={t} />
         ) : (
         <div className="div-cards" style={{ marginTop: 0 }}>

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { leaguesFor, isWomenLeague } from "../data/countryLeagues";
+import { loadApiCountry } from "../../apiData/data/apiCountryStore";
 
 /*
  * Plantillas y entrenadores reales de los clubes de cada país (Wikipedia,
@@ -13,12 +14,14 @@ const LOADERS = import.meta.glob("../data/squads/*.json", { import: "default" })
 
 export const loadCountrySquads = async (iso) => {
   const load = LOADERS[`../data/squads/${String(iso).toLowerCase()}.json`];
-  const men = load ? await load() : {};
-  // Liga femenina: plantillas de sus clubes (internacionales reales + generadas).
-  const women = leaguesFor(iso)?.leagues.find(isWomenLeague);
-  if (!women) return men;
+  // Plantillas de los clubes de la API del país (vacío si está apagada o falla).
+  const [men, api] = await Promise.all([load ? load() : {}, loadApiCountry(iso)]);
+  const apiSquads = api?.squads ?? {};
+  // Liga femenina estática: plantillas de sus clubes (internacionales reales + generadas).
+  const women = leaguesFor(iso)?.leagues.find((l) => isWomenLeague(l) && !l.api);
+  if (!women) return { ...men, ...apiSquads };
   const [{ default: nt }, { womenSquadsFor }] = await Promise.all([import("../../nationalTeams/data/nationalSquads.json"), import("../../women/data/womenSquads")]);
-  return { ...men, ...womenSquadsFor(iso, women, nt) };
+  return { ...men, ...womenSquadsFor(iso, women, nt), ...apiSquads };
 };
 
 /** Plantillas y entrenadores de los clubes de un país (ISO alpha-2). */

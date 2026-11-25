@@ -5,6 +5,8 @@ import CountryPage from "./CountryPage";
 import CountryLeaguePage from "./CountryLeaguePage";
 import { COUNTRY_LEAGUES } from "../data/countryLeagues";
 import { AFRICA_COUNTRY_LIST } from "../../map/data/africaCountries";
+import { putApiCountry, resetApiRegistry } from "../../apiData/data/apiRegistry";
+import { buildApiCountry } from "../../apiData/data/convert";
 
 // CountryPage resolves the slug through `continentMap` (GraphQL). Force that
 // request to fail so the component exercises its local 54-country fallback and
@@ -18,6 +20,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  resetApiRegistry();
   vi.clearAllMocks();
 });
 
@@ -64,31 +68,21 @@ describe("CountryPage", () => {
     expect(screen.getByText("EG")).toBeInTheDocument();
   });
 
-  it("shows the country's real competitions as divisions (men / women) linking to the league page", async () => {
-    // Solo responde `competitions` filtrado por el ISO del país; el resto falla → fallback.
-    fetch.mockImplementation((_, init) => {
-      const { query, variables } = JSON.parse(init.body);
-      if (query.includes("query Competitions") && variables.countryCode === "MA") {
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: () => Promise.resolve({ data: { competitions: { items: [
-            { id: "c2", name: "Botola Pro 2", divisionLevel: 2, competitionType: "LEAGUE", gender: "MASCULINE", isActive: true },
-            { id: "c1", name: "Botola Pro", divisionLevel: 1, competitionType: "LEAGUE", gender: "MASCULINE", isActive: true },
-            { id: "c3", name: "Championnat Féminin", divisionLevel: 1, competitionType: "LEAGUE", gender: "FEMININE", isActive: true },
-          ], meta: { total: 3 } } } }),
-        });
-      }
-      return Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) });
-    });
+  it("adds the API leagues after the static ones, linking to their /country league page", async () => {
+    // Datos de la API ya cargados en el registro (lo que hace useApiCountry).
+    vi.stubEnv("VITE_API_DATA", "on");
+    putApiCountry("MA", buildApiCountry({
+      iso: "MA",
+      competitions: [{ id: "c9", name: "API Test League", competitionType: "LEAGUE", divisionLevel: 1, gender: "MASCULINE", seasonId: "s1" }],
+      stages: [], seasons: [{ id: "s1", name: "Season 2026" }],
+      matchesByCompetition: { c9: [{ id: "m1", status: "FINISHED", kickOff: "2026-02-01T13:00:00Z", homeScore: 1, awayScore: 0, homeTeam: { id: "t1", name: "API FC" }, awayTeam: { id: "t2", name: "Test United" } }] },
+      standingsByStage: {}, playersByTeam: {},
+    }));
     renderAt("/country/morocco");
-    // La liga femenina solo existe en la API: al verla, las divisiones ya son las de la API.
-    expect(await screen.findByText("Championnat Féminin")).toBeInTheDocument();
-    expect(screen.getByText("Botola Pro")).toBeInTheDocument();
-    expect(screen.getByText("Botola Pro 2")).toBeInTheDocument();
-    expect(screen.queryByText("MTN Elite One")).not.toBeInTheDocument();
-    // Con divisiones de la API no se muestra el listado local de equipos.
-    expect(screen.queryByText(/Teams by league/)).not.toBeInTheDocument();
+    const tile = await screen.findByText("API Test League");
+    // La liga estática de Marruecos sigue (nada real desaparece).
+    expect(screen.getAllByText(/Botola/).length).toBeGreaterThan(0);
+    expect(tile.closest("a")).toHaveAttribute("href", "/country/morocco/league/api-c9");
   });
 
   it("shows the country's real leagues and their teams while the API has none", async () => {

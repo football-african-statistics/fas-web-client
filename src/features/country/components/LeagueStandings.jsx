@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import { clubSlug } from "../data/countryLeagues";
 import { useCountryStandings, standingsIndexOf } from "../hooks/useCountryStandings";
+import { isApiLeague, standingsForLeague } from "../../apiData/data/apiRegistry";
 import ClubCrest from "./ClubCrest";
 
 const COLS = ["pld", "w", "d", "l", "gf", "ga", "gd"];
@@ -141,9 +142,13 @@ StandingsTable.propTypes = {
 const LeagueStandings = ({ iso, leagueId, countrySlug }) => {
   const { t } = useTranslation();
   const index = standingsIndexOf(iso);
-  const { data, isLoading } = useCountryStandings(index?.league === leagueId ? iso : null);
+  const isStatic = !isApiLeague(leagueId) && index?.league === leagueId;
+  const staticQ = useCountryStandings(isStatic ? iso : null);
   const [season, setSeason] = useState(null);
-  if (!index || index.league !== leagueId) return null;
+  // Liga de la API: su clasificación ya está cargada (useApiCountry).
+  const data = isStatic ? staticQ.data : standingsForLeague(leagueId, null);
+  const isLoading = isStatic && staticQ.isLoading;
+  if (!isStatic && !data) return null;
   const current = data?.seasons.find((s) => s.season === season) ?? data?.seasons[0];
 
   return (

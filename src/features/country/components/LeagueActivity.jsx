@@ -5,6 +5,7 @@ import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import { useLeagueMatches, resultsOf, fixturesOf } from "../hooks/useLeagueMatches";
 import { MatchRow } from "./LeagueLists";
 import { clubSlug } from "../data/countryLeagues";
+import { matchesForLeague } from "../../apiData/data/apiRegistry";
 
 /** Temporada a la que corresponden los datos de la tarjeta. */
 const SeasonLine = ({ season }) => {
@@ -32,7 +33,7 @@ Pending.propTypes = { children: PropTypes.node };
 /** Partidos de la liga (ESPN) que corresponden a esta liga, o null. */
 const useMatchesOf = (iso, leagueId) => {
   const matches = useLeagueMatches(iso).data;
-  return matches && matches.league === leagueId ? matches : null;
+  return matchesForLeague(leagueId, matches);
 };
 
 /** Próximos partidos de la liga (ESPN). Sin fuente → "pendiente". */

@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import { useApiCountry } from "../../apiData/hooks/useApiCountry";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import PlayerHeader from "../components/PlayerHeader";
@@ -65,6 +66,7 @@ const LeaguePlayerPage = () => {
   const { bySlug } = useAfricaCountries();
   const country = bySlug[slug] ?? null;
   const iso = country?.iso ?? null;
+  const apiCountry = useApiCountry(iso);
   const club = iso ? findClub(iso, clubParam) : null;
   const squads = useCountrySquads(club ? iso : null);
   const real = useLeaguePlayers(club ? iso : null).data;
@@ -77,6 +79,7 @@ const LeaguePlayerPage = () => {
 
   const row = club ? (squads.data?.[club.name]?.squad ?? []).map(toPlayer).find((p) => playerSlug(p.name) === playerParam) : null;
   usePageCrumb(row?.name);
+  if (!club && apiCountry.isLoading) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
   if (!club || (!squads.isLoading && !row)) return <div className="wrap"><div className="dash-empty">{t("player.notFound", "Player not found.")}</div></div>;
   if (!row) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
 

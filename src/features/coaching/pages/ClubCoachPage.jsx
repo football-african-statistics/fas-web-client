@@ -1,4 +1,6 @@
 import PropTypes from "prop-types";
+import { standingsForLeague } from "../../apiData/data/apiRegistry";
+import { useApiCountry } from "../../apiData/hooks/useApiCountry";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { formatDayMonthYear } from "../../../lib/dateTime";
@@ -66,6 +68,7 @@ const ClubCoachPage = () => {
   const { iso: isoParam, club: clubParam } = useParams();
   const { t } = useTranslation();
   const iso = String(isoParam ?? "").toUpperCase();
+  const apiCountry = useApiCountry(iso || null);
   const country = AFRICA_COUNTRIES[iso] ?? null;
   const rec = coachOf(iso, clubParam);
   const club = rec?.club ?? null;
@@ -75,14 +78,16 @@ const ClubCoachPage = () => {
   const squads = useCountrySquads(club ? iso : null);
   const [params] = useSearchParams();
   const tab = TABS.includes(params.get("tab")) ? params.get("tab") : TABS[0];
+  if (!rec && apiCountry.isLoading) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
   if (!rec || !country) return <div className="wrap"><div className="dash-empty">{t("coach.notFound", "Coach not found.")}</div></div>;
 
   const base = coachProfile(iso, rec);
   // Con alineaciones reales (ESPN), el sistema que más usa su equipo.
   const main = mainFormationOf(club.name, matches);
   const p = main.real ? { ...base, formation: main.formation, mock: base.mock.filter((k) => k !== "formation") } : base;
-  const row = standings?.league === club.league.id
-    ? standings.seasons[0].tables.flatMap((tb) => tb.rows).find((r) => r.club === club.name)
+  const leagueStandings = standingsForLeague(club.league, standings);
+  const row = leagueStandings
+    ? leagueStandings.seasons[0].tables.flatMap((tb) => tb.rows).find((r) => r.club === club.name)
     : null;
   const clubPath = `/country/${country.slug}/club/${clubSlug(club.name)}`;
   // Resultados de la temporada de cada club de la liga (los mismos que sus fichas) para el perfil.

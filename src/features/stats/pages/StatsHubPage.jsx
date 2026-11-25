@@ -12,7 +12,6 @@ import {
   useTopMinutesPlayers,
   useTopAssists,
 } from "../../competitions/hooks/useCompetitions";
-import { useTeamLookup, usePlayerLookup } from "../../competitions/hooks/useEntityLookup";
 import { fullName } from "../../../lib/entityFormat";
 
 /* Contenido de demostración mientras no haya fases de liga cargadas en la API. */
@@ -72,8 +71,6 @@ const StatsHubPage = () => {
   const { t } = useTranslation();
   const stages = useStages({ page: 1, limit: 200 });
   const competitions = useCompetitions({ page: 1, limit: 200 });
-  const team = useTeamLookup();
-  const player = usePlayerLookup();
   const [stageId, setStageId] = useState("");
 
   const competitionName = (id) => competitions.data?.items?.find((c) => c.id === id)?.name ?? "—";
@@ -87,8 +84,8 @@ const StatsHubPage = () => {
   const toRow = (value) => (x) => ({
     r: x.position,
     playerId: x.playerId,
-    name: fullName(player(x.playerId)) || "—",
-    team: team(x.teamId)?.name ?? "—",
+    name: fullName(x.player) || "—",
+    team: x.team?.name ?? "—",
     v: value(x),
   });
   const scorerRows = usingApi ? (scorers.data ?? []).map(toRow((x) => x.goals)) : TOP_SCORERS;

@@ -17,7 +17,6 @@ import {
   useRefereeEvaluationSummary,
 } from "../../officials/hooks/useOfficials";
 import { useFederations } from "../../governance/hooks/useGovernance";
-import { useTeamLookup } from "../../competitions/hooks/useEntityLookup";
 import { fullName, ageFromDob } from "../../../lib/entityFormat";
 import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
 import { splitDateTime } from "../../../lib/dateTime";
@@ -93,7 +92,6 @@ const ApiRefereeView = ({ referee }) => {
   const evaluations = useRefereeEvaluations(referee.id);
   const summary = useRefereeEvaluationSummary(referee.id).data;
   const federations = useFederations({ page: 1, limit: 300 });
-  const team = useTeamLookup();
 
   const name = fullName(referee);
   const federation = (federations.data?.items ?? []).find((f) => f.id === referee.federationId);
@@ -185,7 +183,7 @@ const ApiRefereeView = ({ referee }) => {
                   >
                     <div>
                       <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{date || "—"} · {m.status}</div>
-                      <div style={{ fontSize: 12, fontWeight: 600, marginTop: 2 }}>{team(m.homeTeamId)?.name ?? "—"} vs {team(m.awayTeamId)?.name ?? "—"}</div>
+                      <div style={{ fontSize: 12, fontWeight: 600, marginTop: 2 }}>{m.homeTeam?.name ?? "—"} vs {m.awayTeam?.name ?? "—"}</div>
                     </div>
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                       <Badge variant="gold">{m.role}</Badge>

@@ -1,5 +1,6 @@
 import IDENTITY from "./clubIdentity.json";
 import { clubSlug, isWomenClub } from "./countryLeagues";
+import { getApiCountry } from "../../apiData/data/apiRegistry";
 
 /*
  * Identidad de los clubes de las ligas nacionales (`pnpm data:club-identity`):
@@ -71,6 +72,9 @@ const POS_LEVEL = { GK: 0.7, DF: 0.9, MF: 1, FW: 1.2 };
  * determinista por club y nombre, según el nivel de la liga y la posición.
  */
 export const playerValue = (iso, club, player) => {
+  // Jugador de la API con valor de mercado: el real.
+  const real = getApiCountry(iso)?.players?.[clubSlug(club)]?.[clubSlug(player.name)]?.marketValue;
+  if (real) return real;
   const u = unit(`${club}|${player.name}`, "player-value");
   const level = (LEAGUE_LEVEL[String(iso).toUpperCase()] ?? 0.4) * (POS_LEVEL[player.pos] ?? 0.9) * (player.role === "captain" ? 1.25 : 1);
   // El mercado del fútbol femenino africano es mucho menor (miles de euros, no millones).

@@ -1,4 +1,5 @@
 import { useParams } from "react-router-dom";
+import { useApiCountry } from "../../apiData/hooks/useApiCountry";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
@@ -15,9 +16,11 @@ const CountryClubResultsPage = () => {
   const { bySlug } = useAfricaCountries();
   const country = bySlug[slug] ?? null;
   const iso = country?.iso ?? null;
+  const apiCountry = useApiCountry(iso);
   const club = iso ? findClub(iso, clubParam) : null;
   const { matches, season, isLoading } = useClubMatches(iso, club);
   const base = club ? `/country/${slug}/club/${clubSlug(club.name)}` : `/country/${slug}`;
+  if (!club && apiCountry.isLoading) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
   if (!club) return <div className="wrap"><div className="dash-empty">{t("pages.countryClub.notFound", "Club not found.")}</div></div>;
 
   const won = matches.filter((m) => (m.home.club === club.name ? m.home.score > m.away.score : m.away.score > m.home.score)).length;

@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-11-25 — Datos de la API con el mismo diseño en toda la web
+
+### Añadido
+
+- **Ligas, clubes, jugadores y partidos de la API en las páginas del menú principal** (`/country/…`), combinados
+  con los de Wikipedia/ESPN y con los mismos componentes (`src/features/apiData/`):
+  - País: la liga de la API aparece junto a las estáticas (antes las sustituía).
+  - Liga: equipos, clasificación, goleadores, asistentes, próximos partidos y resultados.
+  - Club: cabecera con sus partidos, plantilla con los valores de mercado reales, entrenador, resultados.
+  - Jugador: nacimiento, altura, peso, pie y valor de la API.
+  - Partido: goles con asistencias, tarjetas, público, alineaciones (sistema deducido de los titulares) y
+    estadísticas reales; lo que la API no tiene (pases, paradas…) sigue generado.
+- **Rutas antiguas → páginas nuevas:** `/club?team=`, `/player/:id`, `/league/:id`, `/match/:id` y
+  `/national-squad/:id` redirigen a `/country/…`, `/national-teams/:iso` o la página de la competición
+  internacional (AFCON…). Si la entidad no se encuentra, queda la página antigua.
+- **Interruptor `VITE_API_DATA=off`:** solo datos estáticos (para enseñar la web mientras la API de dev tenga
+  datos de prueba).
+
+### Cambiado
+
+- Clasificación, goleadores, asistentes, minutos, cuadro de copa e historial de árbitros piden el equipo y el
+  jugador en la misma consulta: `LeaguePage`, `StatsHubPage`, `CompetitionStages` y las páginas de árbitro ya no
+  descargan las listas completas de equipos (300) y jugadores (500).
+- La miga de pan se actualiza cuando llegan los datos de la API (nombre de la liga en lugar de su id).
+
 ## 2026-11-25 — Auditoría de la API y reutilización en las fichas
 
 ### Cambiado

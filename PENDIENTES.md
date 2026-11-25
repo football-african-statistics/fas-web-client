@@ -17,16 +17,22 @@ en [API_INTEGRATION.md](API_INTEGRATION.md).
 
 - [ ] Push y PR de `feature/api-full-integration` (probablemente a `release/development`).
 
-## 1b. Conectar las dos capas de páginas (propuesta, pendiente de decisión)
+## 1b. Datos de la API con el mismo diseño (hecho el 25/11; queda)
 
-Las páginas del menú principal (país, club de liga, selección, jugador de liga) son solo estáticas; las fichas de
-la API son otras rutas (`/club?team=`, `/player/:id`, `/league/:id`, `/match/:id`). Hay que decidir cómo unirlas
-antes de que el backend cargue datos reales.
+Hecho: las ligas, clubes, jugadores y partidos de la API se combinan con los estáticos en `/country/…` y las
+rutas antiguas redirigen allí (`VITE_API_DATA=off` para mostrar solo estáticos). Queda:
+
+- [ ] Copas nacionales de la API (Nigeria FA Cup): sin página en `/country/…`.
+- [ ] Directorios con diseño antiguo: `/club` (sin `?team`), `/player`, `/coach`, `/matches`, `/stats`, `/compare`
+      y la ficha de árbitro de la API (`/referees/:id`).
+- [ ] Una liga que está en las dos fuentes aparece dos veces (NPFL de Wikipedia y NPFL de la API). ¿Se fusionan
+      cuando la API tenga datos reales?
+- [ ] Foto de los jugadores de la API (`imageUrl`) en la plantilla y la ficha.
 
 ## 1c. Pedir al backend
 
 - [ ] Publicar `refreshToken` / `RefreshTokenInput` (las sesiones caducan antes de tiempo).
-- [ ] `matchEvents(matchId:)` responde `BAD_REQUEST` siempre.
+- [ ] `matchEvents(matchId:)`, `stages(competitionId:)` y `fixtures(stageId:)` responden `BAD_REQUEST` siempre.
 - [ ] `continentMap` devuelve cada país dos veces y contadores de relleno (100/200/5).
 - [ ] Los errores incluyen el `stacktrace` del servidor.
 - [ ] Suscripciones `mediaStatusUpdate` / `ingestionDocumentProgress`: no están en el schema (¿endpoint WebSocket?).

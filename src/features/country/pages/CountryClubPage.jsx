@@ -1,4 +1,6 @@
 import IntlParticipation from "../../competitions/components/IntlParticipation";
+import { matchesForLeague, standingsForLeague } from "../../apiData/data/apiRegistry";
+import { useApiCountry } from "../../apiData/hooks/useApiCountry";
 import { participationOf, clubKey } from "../../competitions/data/international";
 import PropTypes from "prop-types";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -120,7 +122,8 @@ ClubResultsCard.propTypes = { iso: PropTypes.string.isRequired, club: PropTypes.
 const ClubFixturesCard = ({ iso, club, countrySlug }) => {
   const { t } = useTranslation();
   const espn = useLeagueMatches(iso).data;
-  const fixtures = espn?.league === club.league.id ? fixturesOf(espn).filter((m) => m.home.club === club.name || m.away.club === club.name) : [];
+  const leagueMatches = matchesForLeague(club.league, espn);
+  const fixtures = leagueMatches ? fixturesOf(leagueMatches).filter((m) => m.home.club === club.name || m.away.club === club.name) : [];
   return (
     <Card style={{ marginBottom: 14 }}>
       <CardHead title={`📅 ${t("leagueActivity.upcoming", "Upcoming matches")}`} right={fixtures.length ? <Badge variant="green">{fixtures.length}</Badge> : null} />
@@ -182,6 +185,7 @@ const CountryClubPage = () => {
   const { bySlug } = useAfricaCountries();
   const country = bySlug[slug] ?? null;
   const iso = country?.iso ?? null;
+  const apiCountry = useApiCountry(iso);
   const club = iso ? findClub(iso, clubParam) : null;
   const squads = useCountrySquads(club ? iso : null);
   const info = club ? squads.data?.[club.name] ?? null : null;
@@ -196,6 +200,7 @@ const CountryClubPage = () => {
   const realPlayers = useLeaguePlayers(club ? iso : null).data;
 
 
+  if (!club && apiCountry.isLoading) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
   if (!club) {
     return (
       <div className="wrap">
@@ -212,8 +217,9 @@ const CountryClubPage = () => {
   // Contacto y cuerpo técnico generados (no hay fuente pública); nombres del país sin coincidir con nadie real.
   const contact = clubContact(iso, club.name);
   const staff = clubStaff(club.name, refereeNamePool(iso));
-  const standingRow = standings?.league === club.league.id
-    ? standings.seasons[0].tables.map((table) => ({ table, row: table.rows.find((r) => r.club === club.name) })).find((x) => x.row) ?? null
+  const leagueStandings = standingsForLeague(club.league, standings);
+  const standingRow = leagueStandings
+    ? leagueStandings.seasons[0].tables.map((table) => ({ table, row: table.rows.find((r) => r.club === club.name) })).find((x) => x.row) ?? null
     : null;
 
   return (

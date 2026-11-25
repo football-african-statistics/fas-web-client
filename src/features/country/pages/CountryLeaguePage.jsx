@@ -1,4 +1,5 @@
 import { useParams, useSearchParams } from "react-router-dom";
+import { useApiCountry } from "../../apiData/hooks/useApiCountry";
 import { useTranslation } from "react-i18next";
 import { leagueLogoUrl } from "../data/leagueLogos";
 import EntityLogo from "../../../components/atoms/EntityLogo";
@@ -13,6 +14,7 @@ import LeagueStandings from "../components/LeagueStandings";
 import { LeagueFixtures, LeagueResults } from "../components/LeagueActivity";
 import LeagueLeaders from "../components/LeagueLeaders";
 import { standingsIndexOf } from "../hooks/useCountryStandings";
+import { isApiLeague, standingsForLeague } from "../../apiData/data/apiRegistry";
 
 /**
  * Vista de una liga nacional (`/country/:slug/league/:league`). Pestañas
@@ -28,6 +30,7 @@ const CountryLeaguePage = () => {
   const { t } = useTranslation();
   const { bySlug } = useAfricaCountries();
   const country = bySlug[slug] ?? null;
+  const apiCountry = useApiCountry(country?.iso);
   const data = leaguesFor(country?.iso);
   const league = data?.leagues.find((l) => l.id === leagueId && l.teams.length > 0) ?? null;
   const squads = useCountrySquads(league ? country.iso : null).data;
@@ -39,9 +42,12 @@ const CountryLeaguePage = () => {
     ["results", `🕑 ${t("leagueActivity.recent", "Recent activity")}`],
   ];
   const tab = tabs.some(([id]) => id === params.get("tab")) ? params.get("tab") : tabs[0][0];
-  const hasStandings = league ? standingsIndexOf(country.iso)?.league === league.id : false;
+  const hasStandings = league
+    ? (isApiLeague(league) ? Boolean(standingsForLeague(league, null)) : standingsIndexOf(country.iso)?.league === league.id)
+    : false;
 
 
+  if (!league && apiCountry.isLoading) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
   if (!league) {
     return (
       <div className="wrap">

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { matchesForLeague } from "../../apiData/data/apiRegistry";
+import { useApiCountry } from "../../apiData/hooks/useApiCountry";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
@@ -32,18 +34,19 @@ const CountryLeagueSectionPage = () => {
   const { bySlug } = useAfricaCountries();
   const country = bySlug[slug] ?? null;
   const iso = country?.iso ?? null;
+  const apiCountry = useApiCountry(iso);
   const league = leaguesFor(iso)?.leagues.find((l) => l.id === leagueId) ?? null;
   const standings = useCountryStandings(league ? iso : null);
   const matches = useLeagueMatches(league ? iso : null);
   const [team, setTeam] = useState("");
   const stats = useLeagueStats(iso, league);
 
+  if (!league && apiCountry.isLoading) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
   if (!league || !SECTIONS.includes(section)) {
     return <div className="wrap"><div className="dash-empty">{t("pages.country.leagueNotFound", "League not found.")}</div></div>;
   }
 
-  const ok = (d) => (d && d.league === league.id ? d : null);
-  const m = ok(matches.data);
+  const m = matchesForLeague(league, matches.data);
   const isLeaders = LEADERS.includes(section);
   const leaders = isLeaders ? leadersOf({ kind: section, stats: stats.players, standings: standings.data, espn: matches.data, leagueId: league.id, season: stats.season }) : null;
   const all = section === "results" ? resultsOf(m) : section === "fixtures" ? fixturesOf(m) : [];

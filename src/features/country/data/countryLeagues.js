@@ -16,6 +16,7 @@
  */
 
 import WOMEN_RAW from "../../women/data/womenLeagues.json" with { type: "json" };
+import { apiLeaguesOf, apiStoreVersion } from "../../apiData/data/apiRegistry.js";
 
 const wiki = (title) => `https://en.wikipedia.org/wiki/${title}`;
 
@@ -783,8 +784,15 @@ export const leaguesFor = (iso) => {
     const women = buildWomenLeague(up);
     leaguesCache.set(up, !men && !women ? null : { source: men?.source ?? null, leagues: [...(men?.leagues ?? []), ...(women ? [women] : [])] });
   }
-  return leaguesCache.get(up);
+  const base = leaguesCache.get(up);
+  // Ligas de la API del país (ya cargadas con useApiCountry), detrás de las estáticas.
+  const api = apiLeaguesOf(up);
+  if (!api.length) return base;
+  const key = `${up}:${apiStoreVersion()}`;
+  if (!mergedCache.has(key)) mergedCache.set(key, { source: base?.source ?? null, leagues: [...(base?.leagues ?? []), ...api] });
+  return mergedCache.get(key);
 };
+const mergedCache = new Map();
 
 /** Nombre de una liga para mostrar: el real o, si no se conoce, el genérico traducido. */
 export const leagueLabel = (league, t) => (league?.nameKey ? t(league.nameKey, league.name) : league?.name);
