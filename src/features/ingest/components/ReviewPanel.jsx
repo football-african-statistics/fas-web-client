@@ -698,8 +698,8 @@ const PlayerCvReview = ({ data, onChange, imageUrls, onCropProfile, croppedProfi
                 <img
                   src={croppedProfile.dataUrl}
                   alt="Cropped profile photo preview"
-                  className="rounded-full"
-                  style={{ width: 180, height: 180, objectFit: "cover", border: "2px solid var(--green)" }}
+                  className="rounded"
+                  style={{ maxWidth: 220, maxHeight: 300, width: "auto", height: "auto", objectFit: "contain", border: "2px solid var(--green)" }}
                 />
                 <span className="text-xs" style={{ color: "var(--green)" }}>
                   Cropped profile photo preview

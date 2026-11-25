@@ -17,15 +17,21 @@ export function loadImage(src) {
   });
 }
 
-/** Dibuja el área recortada en un cuadrado de `size×size` y devuelve un data URL JPEG. */
-export async function getCroppedDataUrl(imageSrc, pixelCrop, size = 512) {
+/**
+ * Dibuja el área recortada respetando su proporción y devuelve un data URL JPEG.
+ * Las fotos de los CV suelen ser retratos alargados: forzar un cuadrado recortaba
+ * solo la cabeza, así que el lienzo usa la misma relación ancho/alto que el área
+ * seleccionada. El ancho final se fija en `width` y el alto se calcula.
+ */
+export async function getCroppedDataUrl(imageSrc, pixelCrop, width = 768) {
   if (!pixelCrop?.width || !pixelCrop?.height) {
     throw new Error("Área de recorte inválida");
   }
   const image = await loadImage(imageSrc);
   const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
+  const scale = width / pixelCrop.width;
+  canvas.width = width;
+  canvas.height = Math.round(pixelCrop.height * scale);
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
@@ -37,8 +43,8 @@ export async function getCroppedDataUrl(imageSrc, pixelCrop, size = 512) {
     pixelCrop.height,
     0,
     0,
-    size,
-    size,
+    canvas.width,
+    canvas.height,
   );
   return canvas.toDataURL("image/jpeg", 0.85);
 }

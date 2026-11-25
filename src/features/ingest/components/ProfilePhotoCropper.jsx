@@ -10,11 +10,19 @@ import { getCroppedDataUrl } from "../utils/profilePhotoCrop";
  * imagen elegida (para que el backend sepa qué página se usó) y `dataUrl` es el
  * JPEG ya recortado que el backend subirá a `players/<id>/avatar`.
  */
+/** Proporciones disponibles. La de retrato (3:4) es la de una foto de jugador. */
+const ASPECTS = [
+  { key: "portrait", label: "Retrato 3:4", value: 3 / 4 },
+  { key: "square", label: "Cuadrado 1:1", value: 1 },
+  { key: "landscape", label: "Horizontal 4:3", value: 4 / 3 },
+];
+
 const ProfilePhotoCropper = ({ imageUrl, imageKey, onApply, onCancel }) => {
   const { t } = useTranslation();
   const [source, setSource] = useState(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1.4);
+  const [aspect, setAspect] = useState(ASPECTS[0]);
   const [pixels, setPixels] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -110,9 +118,9 @@ const ProfilePhotoCropper = ({ imageUrl, imageKey, onApply, onCancel }) => {
               image={source}
               crop={crop}
               zoom={zoom}
-              aspect={1}
-              cropShape="round"
-              showGrid={false}
+              aspect={aspect.value}
+              cropShape="rect"
+              showGrid={true}
               onCropChange={setCrop}
               onZoomChange={setZoom}
               onCropComplete={onCropComplete}
@@ -122,6 +130,24 @@ const ProfilePhotoCropper = ({ imageUrl, imageKey, onApply, onCancel }) => {
               {t("ingest.cropLoading", "Loading image…")}
             </div>
           )}
+        </div>
+
+        {/* La foto del CV suele ser un retrato alargado: permite elegir la
+            proporción en vez de forzar un cuadrado que solo captura la cabeza. */}
+        <div className="flex flex-wrap items-center gap-2 mt-3">
+          <span className="text-xs mr-1" style={{ color: "var(--text3)" }}>
+            {t("ingest.aspect", "Formato")}
+          </span>
+          {ASPECTS.map((a) => (
+            <button
+              key={a.key}
+              type="button"
+              className={`dash-btn text-xs ${aspect.key === a.key ? "dash-btn-g" : "dash-btn-o"}`}
+              onClick={() => setAspect(a)}
+            >
+              {a.label}
+            </button>
+          ))}
         </div>
 
         <div className="flex items-center gap-3 mt-3">
