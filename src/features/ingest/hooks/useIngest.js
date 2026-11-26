@@ -28,10 +28,11 @@ const PROGRESS_POLL_MS = 3000;
  * Lista los documentos de ingesta. Revalida cada 30 s.
  * @param {string} [status] — filtro opcional por DocumentStatus enum.
  */
-export function useDocuments(status, page = 1, limit = 25) {
+export function useDocuments(filters = {}, page = 1, limit = 25) {
+  const { status, documentType, search } = filters;
   return useQuery({
-    queryKey: [...DOCUMENTS_KEY, status ?? "all", page, limit],
-    queryFn: () => fetchDocuments(status, page, limit),
+    queryKey: [...DOCUMENTS_KEY, status ?? "all", documentType ?? "all", search ?? "", page, limit],
+    queryFn: () => fetchDocuments(filters, page, limit),
     staleTime: 30_000,
     /* Respaldo del WebSocket: mientras haya documentos en curso, refrescar la
        lista para que el badge de AV/estado no se quede congelado. */

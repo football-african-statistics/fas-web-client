@@ -88,22 +88,50 @@ ConfirmDialog.propTypes = {
  */
 const STATUS_FILTERS = [
   { value: null, label: "All" },
-  { value: "REVIEW", label: "Pending Review" },
+  { value: "UPLOADED", label: "Uploaded" },
   { value: "PROCESSING", label: "Processing" },
+  { value: "EXTRACTED", label: "Extracted" },
+  { value: "REVIEW", label: "Pending Review" },
   { value: "APPROVED", label: "Approved" },
   { value: "REJECTED", label: "Rejected" },
 ];
 
+const DOCUMENT_TYPES = [
+  "COACH_PROFILE", "MATCH_SHEET", "PLAYER_CV", "REFEREE_APPOINTMENT",
+  "REFEREE_EVALUATION", "REFEREE_LIST", "REFEREE_PROFILE", "SQUAD_LIST", "TRANSFER_DOC",
+];
+
+/** Corta un nombre largo para que no desborde la tabla; el título muestra el completo. */
+const truncate = (value, max = 42) => {
+  const s = String(value ?? "");
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+};
+
 const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
   const { t } = useTranslation();
   const [statusFilter, setStatusFilter] = useState(null);
+  const [typeFilter, setTypeFilter] = useState("");
+  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const { data: documents, isLoading, error } = useDocuments(statusFilter, page);
+  const { data: documents, isLoading, error } = useDocuments(
+    { status: statusFilter, documentType: typeFilter || undefined, search },
+    page,
+  );
   const deleteMutation = useDeleteDocument();
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const handleFilter = (value) => {
     setStatusFilter(value);
+    setPage(1);
+  };
+
+  const handleType = (value) => {
+    setTypeFilter(value);
+    setPage(1);
+  };
+
+  const handleSearch = (value) => {
+    setSearch(value);
     setPage(1);
   };
 
@@ -137,7 +165,7 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
       <CardHead title={t("ingest.documents", "Documents")} right={<Badge variant="dim">{meta?.total ?? rows.length}</Badge>} />
       <CardBody>
         {/* Status filter tabs */}
-        <div className="flex gap-1 mb-4 flex-wrap">
+        <div className="flex gap-1 mb-3 flex-wrap">
           {STATUS_FILTERS.map((f) => (
             <button
               key={f.value ?? "all"}
@@ -157,6 +185,40 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
               {f.label}
             </button>
           ))}
+        </div>
+
+        {/* Type + filename filters */}
+        <div className="flex gap-2 mb-4 flex-wrap items-center">
+          <select
+            className="dash-input text-xs"
+            style={{ width: "auto" }}
+            value={typeFilter}
+            onChange={(e) => handleType(e.target.value)}
+            aria-label={t("ingest.filterType", "Filter by document type")}
+          >
+            <option value="">{t("ingest.allTypes", "All types")}</option>
+            {DOCUMENT_TYPES.map((type) => (
+              <option key={type} value={type}>{type}</option>
+            ))}
+          </select>
+          <input
+            className="dash-input text-xs"
+            style={{ width: 240 }}
+            type="text"
+            value={search}
+            onChange={(e) => handleSearch(e.target.value)}
+            placeholder={t("ingest.searchFilename", "Search filename…")}
+            aria-label={t("ingest.searchFilename", "Search filename…")}
+          />
+          {(typeFilter || search) && (
+            <button
+              type="button"
+              className="dash-btn dash-btn-o text-xs"
+              onClick={() => { setTypeFilter(""); setSearch(""); setPage(1); }}
+            >
+              {t("common.clear", "Clear")}
+            </button>
+          )}
         </div>
 
         {rows.length === 0 ? (
@@ -188,8 +250,14 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                     style={{ borderColor: "var(--border)" }}
                     onClick={() => onSelect?.(doc)}
                   >
-                    <td className="py-2 text-xs font-mono" style={{ color: "var(--text3)" }}>{doc.id}</td>
-                    <td className="py-2 text-sm">{doc.originalFilename}</td>
+                    <td className="py-2 text-xs font-mono" style={{ color: "var(--text3)" }}>
+                      <span title={doc.id}>{truncate(doc.id, 12)}</span>
+                    </td>
+                    <td className="py-2 text-sm">
+                      <span title={doc.originalFilename} className="block max-w-[260px] truncate">
+                        {truncate(doc.originalFilename, 42)}
+                      </span>
+                    </td>
                     <td className="py-2 text-center">
                       <Badge variant="blue">{doc.documentType}</Badge>
                     </td>
