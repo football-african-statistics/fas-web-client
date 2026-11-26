@@ -230,6 +230,7 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                 <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>ID</th>
                 <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>Filename</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Type</th>
+                <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>Entity</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Status</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Antivirus</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Quality</th>
@@ -260,6 +261,25 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                     </td>
                     <td className="py-2 text-center">
                       <Badge variant="blue">{doc.documentType}</Badge>
+                    </td>
+                    <td className="py-2 text-xs" style={{ color: "var(--text2)" }}>
+                      {doc.targetEntityLabel ? (
+                        doc.targetEntityId ? (
+                          <a
+                            href={`/${doc.documentType === "MATCH_SHEET" ? "matches" : "players"}/${doc.targetEntityId}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="underline"
+                            style={{ color: "var(--blue, #3b82f6)" }}
+                            title={doc.targetEntityId}
+                          >
+                            {truncate(doc.targetEntityLabel, 32)}
+                          </a>
+                        ) : (
+                          <span title={doc.targetEntityLabel}>{truncate(doc.targetEntityLabel, 32)}</span>
+                        )
+                      ) : (
+                        <span style={{ color: "var(--text3)" }}>—</span>
+                      )}
                     </td>
                     <td className="py-2 text-center">
                       <Badge variant={STATUS_VARIANT[doc.status] || "dim"}>{doc.status}</Badge>

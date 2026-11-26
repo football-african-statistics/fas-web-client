@@ -16,7 +16,7 @@ const UPLOAD_DOCUMENT = `mutation IngestionUpload($ingestionUploadInput: Ingesti
   }
 }`;
 
-const DOCUMENT_FIELDS = `id status avStatus avSignature documentType originalFilename originalUrl ocrRawText extractedData errorMessage reviewedBy reviewNotes createdAt updatedAt`;
+const DOCUMENT_FIELDS = `id status avStatus avSignature documentType originalFilename originalUrl ocrRawText extractedData errorMessage reviewedBy reviewNotes targetEntityId targetEntityLabel createdAt updatedAt`;
 
 const GET_DOCUMENTS = `query IngestionDocuments($status: DocumentStatus, $documentType: DocumentType, $search: String, $page: Int, $limit: Int) {
   ingestionDocuments(status: $status, documentType: $documentType, search: $search, page: $page, limit: $limit) {
@@ -37,6 +37,10 @@ const PROCESS_DOCUMENT = `mutation IngestionProcess($ingestionProcessInput: Inge
 
 const REVIEW_DOCUMENT = `mutation IngestionReview($input: ReviewDocumentInput!) {
   ingestionReview(input: $input)
+}`;
+
+const RECLASSIFY_DOCUMENT = `mutation IngestionReclassify($input: ReclassifyDocumentInput!) {
+  ingestionReclassify(input: $input)
 }`;
 
 const DELETE_DOCUMENT = `mutation DeleteIngestionDocument($id: ID!) {
@@ -194,6 +198,16 @@ export async function reviewDocument({ documentId, decision, notes, correctedDat
 
   const data = await graphqlRequest(REVIEW_DOCUMENT, { input }, { auth: true });
   return data.ingestionReview; // boolean
+}
+
+/** Cambia el tipo de un documento en REVIEW y relanza el LLM con el nuevo prompt. */
+export async function reclassifyDocument(documentId, documentType) {
+  const data = await graphqlRequest(
+    RECLASSIFY_DOCUMENT,
+    { input: { documentId, documentType } },
+    { auth: true },
+  );
+  return data.ingestionReclassify; // boolean
 }
 
 /** Elimina un documento de ingesta y sus archivos asociados. */

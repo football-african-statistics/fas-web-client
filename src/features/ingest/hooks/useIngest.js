@@ -8,6 +8,7 @@ import {
   fetchDocument,
   processDocument,
   reviewDocument,
+  reclassifyDocument,
   deleteDocument,
 } from "../api/ingestApi";
 
@@ -100,6 +101,18 @@ export function useReviewDocument() {
   return useMutation({
     mutationFn: (input) => reviewDocument(input),
     onSuccess: () => qc.invalidateQueries({ queryKey: DOCUMENTS_KEY }),
+  });
+}
+
+/** Mutation para cambiar el tipo en REVIEW y re-extraer con el nuevo prompt. */
+export function useReclassifyDocument() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ documentId, documentType }) => reclassifyDocument(documentId, documentType),
+    onSuccess: (_ok, vars) => {
+      qc.invalidateQueries({ queryKey: DOCUMENTS_KEY });
+      qc.invalidateQueries({ queryKey: ["ingest", "document", vars.documentId] });
+    },
   });
 }
 
