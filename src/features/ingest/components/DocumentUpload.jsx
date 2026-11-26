@@ -16,7 +16,7 @@ const DOCUMENT_TYPES = [
   { value: "TRANSFER_DOC", label: "Transfer Document" },
 ];
 
-const ACCEPTED_FILES = "image/*,.pdf,.xlsx,.xls";
+const ACCEPTED_FILES = "image/*,.pdf,.xlsx,.xls,.txt,.text,.csv,.md,.doc,.docx";
 const MAX_FILES = 10;
 const MAX_TOTAL_SIZE = 10 * 1024 * 1024; // 10 MB
 
@@ -169,7 +169,7 @@ const DocumentUpload = ({ onDocumentCreated }) => {
           <p style={{ color: "var(--text3)", fontSize: 13 }}>
             {t("ingest.dropHint", "Drag & drop files here, or click to browse")}
             <br />
-            <span className="text-xs">JPG, PNG, PDF, XLSX, XLS — max {MAX_FILES} files, {MAX_TOTAL_SIZE / 1024 / 1024}MB total</span>
+            <span className="text-xs">JPG, PNG, PDF, XLSX, XLS, TXT, MD, CSV, DOC, DOCX — max {MAX_FILES} files, {MAX_TOTAL_SIZE / 1024 / 1024}MB total</span>
           </p>
           <p className="text-xs mt-1" style={{ color: "var(--text3)" }}>
             {t("ingest.multiHint", "You can upload multiple pages/images of the same document")}
