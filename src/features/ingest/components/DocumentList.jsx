@@ -13,7 +13,7 @@ const STATUS_VARIANT = {
   REVIEW: "gold",
   APPROVED: "green",
   REJECTED: "red",
-  POOR_QUALITY: "gold",
+  POOR_QUALITY: "red",
   FAILED: "red",
 };
 
@@ -94,6 +94,7 @@ const STATUS_FILTERS = [
   { value: "REVIEW", label: "Pending Review" },
   { value: "APPROVED", label: "Approved" },
   { value: "REJECTED", label: "Rejected" },
+  { value: "POOR_QUALITY", label: "Poor Quality" },
 ];
 
 const DOCUMENT_TYPES = [
@@ -243,12 +244,20 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                 const isActive = doc.id === selectedId;
                 const isProcessing = ["PROCESSING", "EXTRACTED", "LLM_PROCESSING", "UPLOADED"].includes(doc.status);
                 const isReviewable = doc.status === "REVIEW";
+                const isPoor = doc.status === "POOR_QUALITY";
 
                 return (
                   <tr
                     key={doc.id}
-                    className={`border-t cursor-pointer transition-colors ${isActive ? "bg-blue-500/10" : "hover:bg-white/5"}`}
-                    style={{ borderColor: "var(--border)" }}
+                    className={`border-t cursor-pointer transition-colors ${
+                      isActive
+                        ? "bg-blue-500/10"
+                        : isPoor
+                          ? "bg-red-500/5 hover:bg-red-500/10"
+                          : "hover:bg-white/5"
+                    }`}
+                    style={{ borderColor: isPoor ? "rgba(230,57,70,.35)" : "var(--border)" }}
+                    title={isPoor ? (doc.errorMessage || t("ingest.poorQualityHint", "Low quality — little or unreadable text")) : undefined}
                     onClick={() => onSelect?.(doc)}
                   >
                     <td className="py-2 text-xs font-mono" style={{ color: "var(--text3)" }}>
@@ -291,7 +300,7 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                     </td>
                     <td className="py-2 text-center">
                       {doc.status === "POOR_QUALITY" ? (
-                        <Badge variant="gold">Poor</Badge>
+                        <Badge variant="red">Poor</Badge>
                       ) : doc.status === "APPROVED" ? (
                         <span className="text-xs" style={{ color: "var(--green)" }}>✓ OK</span>
                       ) : doc.status === "REVIEW" || doc.status === "EXTRACTED" ? (
@@ -311,6 +320,19 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                         <button type="button" className="dash-btn dash-btn-g text-xs" onClick={(e) => { e.stopPropagation(); onSelect?.(doc); }}>
                           Review
                         </button>
+                      )}
+                      {doc.originalUrl && (
+                        <a
+                          href={doc.originalUrl}
+                          download={doc.originalFilename || "document"}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="dash-btn dash-btn-o text-xs"
+                          onClick={(e) => e.stopPropagation()}
+                          title={t("ingest.downloadOriginal", "Download original document")}
+                        >
+                          ↓ {t("ingest.download", "Download")}
+                        </a>
                       )}
                       <button
                         type="button"
