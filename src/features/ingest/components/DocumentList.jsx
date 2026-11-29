@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
-import { useDocuments, useDeleteDocument } from "../hooks/useIngest";
+import { useDocument, useDocuments, useDeleteDocument } from "../hooks/useIngest";
 
 const STATUS_VARIANT = {
   UPLOADED: "dim",
@@ -286,6 +286,9 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
   const deleteMutation = useDeleteDocument();
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [filesTarget, setFilesTarget] = useState(null);
+  /* Consulta fresca al abrir el modal: las presigned URLs de la lista pueden
+     haber caducado (staleTime de 30 s, sin refetch en documentos terminales). */
+  const { data: freshDoc } = useDocument(filesTarget?.id ?? null);
 
   const handleFilter = (value) => {
     setStatusFilter(value);
@@ -562,7 +565,11 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
       </CardBody>
 
       {/* Visor de todos los archivos del documento */}
-      <FilesModal open={!!filesTarget} doc={filesTarget} onClose={() => setFilesTarget(null)} />
+      <FilesModal
+        open={!!filesTarget}
+        doc={(freshDoc?.id === filesTarget?.id ? freshDoc : filesTarget) || null}
+        onClose={() => setFilesTarget(null)}
+      />
 
       {/* Delete confirmation popup */}
       <ConfirmDialog
