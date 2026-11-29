@@ -16,7 +16,7 @@ const UPLOAD_DOCUMENT = `mutation IngestionUpload($ingestionUploadInput: Ingesti
   }
 }`;
 
-const DOCUMENT_FIELDS = `id status avStatus avSignature documentType originalFilename originalUrl ocrRawText extractedData errorMessage reviewedBy reviewNotes targetEntityId targetEntityLabel createdAt updatedAt`;
+const DOCUMENT_FIELDS = `id status avStatus avSignature documentType originalFilename originalUrl additionalFileUrls ocrRawText extractedData errorMessage reviewedBy reviewNotes targetEntityId targetEntityLabel createdAt updatedAt`;
 
 const GET_DOCUMENTS = `query IngestionDocuments($status: DocumentStatus, $documentType: DocumentType, $search: String, $page: Int, $limit: Int) {
   ingestionDocuments(status: $status, documentType: $documentType, search: $search, page: $page, limit: $limit) {

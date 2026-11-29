@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
@@ -83,6 +83,171 @@ ConfirmDialog.propTypes = {
 };
 
 /**
+ * Modal para ver TODOS los archivos de un documento (páginas de un mismo envío).
+ * La página 1 es el original; las demás vienen en `additionalFileUrls`.
+ */
+const FilesModal = ({ open, doc, onClose }) => {
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    if (open) setActive(0);
+  }, [open, doc?.id]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open || !doc) return null;
+
+  const baseName = doc.originalFilename || "document";
+  const isImage = /\.(jpe?g|png|gif|webp)$/i.test(baseName);
+  const isPdf = /\.pdf$/i.test(baseName);
+  const files = [
+    { url: doc.originalUrl, label: `1 · ${baseName}` },
+    ...(doc.additionalFileUrls || []).map((url, i) => ({
+      url,
+      label: `${i + 2} · ${baseName} (p${i + 2})`,
+    })),
+  ].filter((f) => !!f.url);
+  const current = files[active] || files[0];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
+      style={{ background: "rgba(0,0,0,.7)" }}
+      onClick={onClose}
+    >
+      <div
+        className="rounded-lg w-full max-w-4xl mx-4 shadow-xl flex flex-col"
+        style={{
+          background: "var(--card1, #1e1e2e)",
+          border: "1px solid var(--border)",
+          maxHeight: "88vh",
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className="flex items-center justify-between px-5 py-3 border-b"
+          style={{ borderColor: "var(--border)" }}
+        >
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold truncate" style={{ color: "var(--text1)" }}>
+              {baseName}
+            </h3>
+            <p className="text-xs" style={{ color: "var(--text3)" }}>
+              {files.length} {files.length === 1 ? "file" : "files"}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="dash-btn dash-btn-o text-sm"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="flex flex-1 min-h-0">
+          {/* Tira de miniaturas */}
+          <div
+            className="w-28 sm:w-36 overflow-y-auto p-2 flex flex-col gap-2 border-r shrink-0"
+            style={{ borderColor: "var(--border)" }}
+          >
+            {files.map((file, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setActive(i)}
+                className="rounded p-1 text-left transition-colors"
+                style={{
+                  background: i === active ? "var(--card2, rgba(255,255,255,.08))" : "transparent",
+                  border: `1px solid ${i === active ? "var(--blue, #3b82f6)" : "var(--border)"}`,
+                }}
+                title={file.label}
+              >
+                {isImage ? (
+                  <img
+                    src={file.url}
+                    alt={`Page ${i + 1}`}
+                    className="w-full h-20 object-cover rounded"
+                  />
+                ) : (
+                  <div className="w-full h-20 flex items-center justify-center text-3xl">
+                    {isPdf ? "📄" : "📎"}
+                  </div>
+                )}
+                <span className="block text-xs mt-1 truncate" style={{ color: "var(--text2)" }}>
+                  {i + 1}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* Visor del archivo seleccionado */}
+          <div className="flex-1 min-w-0 flex flex-col p-4">
+            <div className="flex-1 min-h-0 flex items-center justify-center overflow-auto">
+              {isImage ? (
+                <img
+                  src={current.url}
+                  alt={current.label}
+                  className="max-h-[58vh] max-w-full object-contain"
+                />
+              ) : isPdf ? (
+                <iframe
+                  src={current.url}
+                  title={current.label}
+                  className="w-full h-[58vh] rounded"
+                />
+              ) : (
+                <a
+                  href={current.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                  style={{ color: "var(--blue, #3b82f6)" }}
+                >
+                  {current.label}
+                </a>
+              )}
+            </div>
+            <div
+              className="flex items-center justify-between gap-2 pt-3 mt-3 border-t"
+              style={{ borderColor: "var(--border)" }}
+            >
+              <span className="text-xs truncate" style={{ color: "var(--text2)" }} title={current.label}>
+                {current.label}
+              </span>
+              <div className="flex gap-2 shrink-0">
+                <a
+                  href={current.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="dash-btn dash-btn-o text-xs"
+                >
+                  ↗ Open
+                </a>
+                <a href={current.url} download={current.label} className="dash-btn dash-btn-g text-xs">
+                  ↓ Download
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+FilesModal.propTypes = {
+  open: PropTypes.bool.isRequired,
+  doc: PropTypes.object,
+  onClose: PropTypes.func.isRequired,
+};
+
+/**
  * Tabla de documentos de ingesta. Muestra filename, tipo, status, fecha.
  * Click en un documento dispara onSelect para abrir tracker o review.
  */
@@ -120,6 +285,7 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
   );
   const deleteMutation = useDeleteDocument();
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [filesTarget, setFilesTarget] = useState(null);
 
   const handleFilter = (value) => {
     setStatusFilter(value);
@@ -322,17 +488,30 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                         </button>
                       )}
                       {doc.originalUrl && (
-                        <a
-                          href={doc.originalUrl}
-                          download={doc.originalFilename || "document"}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="dash-btn dash-btn-o text-xs"
-                          onClick={(e) => e.stopPropagation()}
-                          title={t("ingest.downloadOriginal", "Download original document")}
-                        >
-                          ↓ {t("ingest.download", "Download")}
-                        </a>
+                        <>
+                          <button
+                            type="button"
+                            className="dash-btn dash-btn-o text-xs"
+                            onClick={(e) => { e.stopPropagation(); setFilesTarget(doc); }}
+                            title={t("ingest.viewFiles", "View all files")}
+                          >
+                            👁 {t("ingest.files", "Files")}
+                            {(doc.additionalFileUrls?.length || 0) > 0
+                              ? ` (${doc.additionalFileUrls.length + 1})`
+                              : ""}
+                          </button>
+                          <a
+                            href={doc.originalUrl}
+                            download={doc.originalFilename || "document"}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="dash-btn dash-btn-o text-xs"
+                            onClick={(e) => e.stopPropagation()}
+                            title={t("ingest.downloadOriginal", "Download original document")}
+                          >
+                            ↓ {t("ingest.download", "Download")}
+                          </a>
+                        </>
                       )}
                       <button
                         type="button"
@@ -381,6 +560,9 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
           </div>
         )}
       </CardBody>
+
+      {/* Visor de todos los archivos del documento */}
+      <FilesModal open={!!filesTarget} doc={filesTarget} onClose={() => setFilesTarget(null)} />
 
       {/* Delete confirmation popup */}
       <ConfirmDialog
