@@ -86,7 +86,7 @@ ConfirmDialog.propTypes = {
  * Modal para ver TODOS los archivos de un documento (páginas de un mismo envío).
  * La página 1 es el original; las demás vienen en `additionalFileUrls`.
  */
-const FilesModal = ({ open, doc, onClose }) => {
+const FilesModal = ({ open, doc, onClose, onReview, onDelete }) => {
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -113,19 +113,20 @@ const FilesModal = ({ open, doc, onClose }) => {
     })),
   ].filter((f) => !!f.url);
   const current = files[active] || files[0];
+  const canReview = ["REVIEW", "EXTRACTED"].includes(doc.status);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 overflow-hidden"
       style={{ background: "rgba(0,0,0,.7)" }}
       onClick={onClose}
     >
       <div
-        className="rounded-lg w-full max-w-4xl mx-4 shadow-xl flex flex-col"
+        className="rounded-lg w-full max-w-4xl shadow-xl flex flex-col min-h-0"
         style={{
           background: "var(--card1, #1e1e2e)",
           border: "1px solid var(--border)",
-          maxHeight: "88vh",
+          maxHeight: "calc(100vh - 1.5rem)",
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -141,14 +142,33 @@ const FilesModal = ({ open, doc, onClose }) => {
               {files.length} {files.length === 1 ? "file" : "files"}
             </p>
           </div>
-          <button
-            type="button"
-            className="dash-btn dash-btn-o text-sm"
-            onClick={onClose}
-            aria-label="Close"
-          >
-            ✕
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {canReview && (
+              <button
+                type="button"
+                className="dash-btn dash-btn-g text-xs"
+                onClick={() => { onClose?.(); onReview?.(doc); }}
+              >
+                Review
+              </button>
+            )}
+            <button
+              type="button"
+              className="dash-btn text-xs"
+              style={{ background: "var(--red)", color: "#fff" }}
+              onClick={() => { onClose?.(); onDelete?.(doc); }}
+            >
+              Delete
+            </button>
+            <button
+              type="button"
+              className="dash-btn dash-btn-o text-sm"
+              onClick={onClose}
+              aria-label="Close"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-1 min-h-0">
@@ -194,13 +214,13 @@ const FilesModal = ({ open, doc, onClose }) => {
                 <img
                   src={current.url}
                   alt={current.label}
-                  className="max-h-[58vh] max-w-full object-contain"
+                  className="max-h-[52vh] max-w-full object-contain"
                 />
               ) : isPdf ? (
                 <iframe
                   src={current.url}
                   title={current.label}
-                  className="w-full h-[58vh] rounded"
+                  className="w-full h-[52vh] rounded"
                 />
               ) : (
                 <a
@@ -218,7 +238,7 @@ const FilesModal = ({ open, doc, onClose }) => {
               className="flex items-center justify-between gap-2 pt-3 mt-3 border-t"
               style={{ borderColor: "var(--border)" }}
             >
-              <span className="text-xs truncate" style={{ color: "var(--text2)" }} title={current.label}>
+              <span className="text-xs truncate max-w-[45%]" style={{ color: "var(--text2)" }} title={current.label}>
                 {current.label}
               </span>
               <div className="flex gap-2 shrink-0">
@@ -245,6 +265,8 @@ FilesModal.propTypes = {
   open: PropTypes.bool.isRequired,
   doc: PropTypes.object,
   onClose: PropTypes.func.isRequired,
+  onReview: PropTypes.func,
+  onDelete: PropTypes.func,
 };
 
 /**
@@ -433,8 +455,8 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                       <span title={doc.id}>{truncate(doc.id, 12)}</span>
                     </td>
                     <td className="py-2 text-sm">
-                      <span title={doc.originalFilename} className="block max-w-[260px] truncate">
-                        {truncate(doc.originalFilename, 42)}
+                      <span title={doc.originalFilename} className="block max-w-[180px] truncate">
+                        {truncate(doc.originalFilename, 28)}
                       </span>
                     </td>
                     <td className="py-2 text-center">
@@ -569,6 +591,8 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
         open={!!filesTarget}
         doc={(freshDoc?.id === filesTarget?.id ? freshDoc : filesTarget) || null}
         onClose={() => setFilesTarget(null)}
+        onReview={(d) => onSelect?.(d)}
+        onDelete={(d) => { deleteMutation.reset(); setDeleteTarget(d); }}
       />
 
       {/* Delete confirmation popup */}
