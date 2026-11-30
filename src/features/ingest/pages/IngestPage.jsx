@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import DocumentUpload from "../components/DocumentUpload";
@@ -23,6 +23,7 @@ const IngestPage = () => {
   /* Guardamos solo id + status; el documento completo (con imageUrls frescas)
      lo trae useDocument con staleTime:0. */
   const [selected, setSelected] = useState(null); // { id, status } | null
+  const panelRef = useRef(null);
 
   /* Consulta fresca del doc seleccionado — presigned URLs siempre vigentes. */
   const { data: freshDoc } = useDocument(selected?.id ?? null);
@@ -73,6 +74,13 @@ const IngestPage = () => {
   const showTracker = selected && PROCESSING_STATES.includes(effectiveStatus);
   const showReview = effectiveStatus === "REVIEW" && freshDoc;
 
+  /* Al abrir un documento, bajamos al panel contextual (tabla primero). */
+  useEffect(() => {
+    if (selected?.id && (showTracker || showReview)) {
+      panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [selected?.id, showTracker, showReview]);
+
   return (
     <div className="flex flex-col gap-5">
       <h1 className="text-xl font-bold" style={{ color: "var(--text1)" }}>
@@ -82,12 +90,14 @@ const IngestPage = () => {
       {/* Upload */}
       <DocumentUpload onDocumentCreated={handleDocumentCreated} />
 
-      {/* Panel contextual */}
-      {showTracker && <ProgressTracker documentId={selected.id} onStatusChange={handleStatusChange} />}
-      {showReview && <ReviewPanel key={freshDoc.id} document={freshDoc} onComplete={handleReviewComplete} />}
-
-      {/* Lista de documentos */}
+      {/* Lista de documentos (primero, para que no quede desplazada) */}
       <DocumentList onSelect={handleSelect} selectedId={selected?.id} onDeleted={handleDeleted} />
+
+      {/* Panel contextual */}
+      <div ref={panelRef}>
+        {showTracker && <ProgressTracker documentId={selected.id} onStatusChange={handleStatusChange} />}
+        {showReview && <ReviewPanel key={freshDoc.id} document={freshDoc} onComplete={handleReviewComplete} />}
+      </div>
     </div>
   );
 };

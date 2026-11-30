@@ -2063,12 +2063,20 @@ const ReviewPanel = ({ document, onComplete }) => {
   };
 
   return (
-    <Card>
+    <Card
+      style={{
+        maxHeight: "70vh",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+      }}
+    >
       <CardHead
         title={t("ingest.review", "Review Document")}
         right={<Badge variant="gold">{document.documentType}</Badge>}
+        style={{ flexShrink: 0 }}
       />
-      <CardBody>
+      <CardBody style={{ overflowY: "auto", minHeight: 0, flex: 1 }}>
         {/* Type override: re-run the LLM with the prompt of the chosen type */}
         <div
           className="mb-4 pb-4 border-b flex flex-wrap items-center gap-2"
