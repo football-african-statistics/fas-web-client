@@ -353,9 +353,20 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
   const meta = documents?.meta;
 
   return (
-    <Card style={{ overflowX: "auto" }}>
-      <CardHead title={t("ingest.documents", "Documents")} right={<Badge variant="dim">{meta?.total ?? rows.length}</Badge>} />
-      <CardBody>
+    <Card
+      style={{
+        maxHeight: "55vh",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+      }}
+    >
+      <CardHead
+        title={t("ingest.documents", "Documents")}
+        right={<Badge variant="dim">{meta?.total ?? rows.length}</Badge>}
+        style={{ flexShrink: 0 }}
+      />
+      <CardBody style={{ overflowY: "auto", overflowX: "auto", minHeight: 0, flex: 1 }}>
         {/* Status filter tabs */}
         <div className="flex gap-1 mb-3 flex-wrap">
           {STATUS_FILTERS.map((f) => (
