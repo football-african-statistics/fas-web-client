@@ -40,7 +40,11 @@ const REFRESH_MUTATION = `
 
 async function executeRefreshToken() {
   const refreshToken = getRefreshToken();
-  const email = getIdTokenClaims()?.email;
+  const claims = getIdTokenClaims();
+  const email = claims?.email;
+  // Cognito calcula el SECRET_HASH con el Username real (`sub`), que en este
+  // pool es un UUID y no coincide con el email del claim.
+  const username = claims?.['cognito:username'] ?? claims?.sub;
 
   if (!refreshToken || !email) {
     clearTokens();
@@ -56,7 +60,7 @@ async function executeRefreshToken() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         query: REFRESH_MUTATION,
-        variables: { input: { email, refreshToken } },
+        variables: { input: { email, refreshToken, ...(username ? { username } : {}) } },
       }),
     });
 

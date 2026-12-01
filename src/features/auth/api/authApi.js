@@ -123,12 +123,15 @@ export async function signIn(input) {
 
 /**
  * Renueva los tokens de sesión usando el refreshToken almacenado y el email.
- * @param {{ refreshToken?: string, email?: string }} [params]
+ * @param {{ refreshToken?: string, email?: string, username?: string }} [params]
  */
 export async function refreshSession(params = {}) {
   const currentTokens = getTokens();
   const refreshToken = params.refreshToken || currentTokens?.refreshToken;
-  const email = params.email || getIdTokenClaims()?.email;
+  const claims = getIdTokenClaims();
+  const email = params.email || claims?.email;
+  // Cognito exige el SECRET_HASH con el Username real (`sub`), no con el email.
+  const username = params.username || claims?.['cognito:username'] || claims?.sub;
 
   if (!refreshToken || !email) {
     throw new Error("No hay refreshToken o email disponible para renovar la sesión");
@@ -136,7 +139,7 @@ export async function refreshSession(params = {}) {
 
   const data = await graphqlRequest(
     REFRESH_TOKEN,
-    { input: { refreshToken, email } },
+    { input: { refreshToken, email, ...(username ? { username } : {}) } },
     { auth: false, skipRefresh: true }
   );
 
