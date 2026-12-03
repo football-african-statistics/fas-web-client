@@ -1688,7 +1688,7 @@ const ReviewPanel = ({ document, onComplete }) => {
 
   const DOCUMENT_TYPE_OPTIONS = [
     "COACH_PROFILE", "MATCH_SHEET", "PLAYER_CV", "REFEREE_APPOINTMENT",
-    "REFEREE_EVALUATION", "REFEREE_LIST", "REFEREE_PROFILE", "SQUAD_LIST", "TRANSFER_DOC",
+    "REFEREE_EVALUATION", "REFEREE_LIST", "REFEREE_PROFILE", "SQUAD_LIST", "TRANSFER_DOC", "UNCLASSIFIED",
   ];
   const [selectedType, setSelectedType] = useState(document.documentType);
 

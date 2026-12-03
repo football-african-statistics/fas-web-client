@@ -286,7 +286,7 @@ const STATUS_FILTERS = [
 
 const DOCUMENT_TYPES = [
   "COACH_PROFILE", "MATCH_SHEET", "PLAYER_CV", "REFEREE_APPOINTMENT",
-  "REFEREE_EVALUATION", "REFEREE_LIST", "REFEREE_PROFILE", "SQUAD_LIST", "TRANSFER_DOC",
+  "REFEREE_EVALUATION", "REFEREE_LIST", "REFEREE_PROFILE", "SQUAD_LIST", "TRANSFER_DOC", "UNCLASSIFIED",
 ];
 
 /** Corta un nombre largo para que no desborde la tabla; el título muestra el completo. */
@@ -433,7 +433,7 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                 <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>ID</th>
                 <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>Filename</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Type</th>
-                <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>Entity</th>
+                {/* <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>Entity</th> */}
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Status</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Antivirus</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Quality</th>
@@ -473,7 +473,7 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                     <td className="py-2 text-center">
                       <Badge variant="blue">{doc.documentType}</Badge>
                     </td>
-                    <td className="py-2 text-xs" style={{ color: "var(--text2)" }}>
+                    {/* <td className="py-2 text-xs" style={{ color: "var(--text2)" }}>
                       {doc.targetEntityLabel ? (
                         doc.targetEntityId ? (
                           <a
@@ -491,7 +491,7 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                       ) : (
                         <span style={{ color: "var(--text3)" }}>—</span>
                       )}
-                    </td>
+                    </td> */}
                     <td className="py-2 text-center">
                       <Badge variant={STATUS_VARIANT[doc.status] || "dim"}>{doc.status}</Badge>
                     </td>
