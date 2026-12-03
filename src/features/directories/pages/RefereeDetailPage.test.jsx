@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Routes, Route } from "react-router-dom";
-import { render, screen } from "../../../test/test-utils";
+import { render, screen, chName } from "../../../test/test-utils";
 import { mockGraphqlByOperation, list } from "../../../test/graphqlMock";
 
 vi.mock("../../../lib/graphqlClient", async (orig) => ({
@@ -49,7 +49,7 @@ describe("RefereeDetailPage", () => {
 
   it("shows the real referee profile, match history and evaluations", async () => {
     renderAt("/referees/r1");
-    expect(await screen.findByText("Amina Bello")).toBeInTheDocument();
+    expect(await screen.findByText(chName("Amina Bello"))).toBeInTheDocument();
     expect((await screen.findAllByText("Nigeria Football Federation")).length).toBeGreaterThan(0);
     expect(await screen.findByText("Enyimba FC vs Kano Pillars")).toBeInTheDocument();
     expect(screen.getByText("Kano Pillars vs Enyimba FC")).toBeInTheDocument();
@@ -61,7 +61,7 @@ describe("RefereeDetailPage", () => {
 
   it("shows certifications without a demo label", async () => {
     renderAt("/referees/r1");
-    expect(await screen.findByText("Amina Bello")).toBeInTheDocument();
+    expect(await screen.findByText(chName("Amina Bello"))).toBeInTheDocument();
     const card = screen.getByText("Certifications").closest(".card");
     expect(card).not.toHaveTextContent("Demo data");
     expect(screen.getByText("Profile").closest(".card")).not.toHaveTextContent("Demo data");
@@ -70,7 +70,7 @@ describe("RefereeDetailPage", () => {
   it("falls back to the demo referee from the store", async () => {
     mockGraphqlByOperation(graphqlRequest, {});
     renderAt("/referees/st2");
-    expect(await screen.findByText("Bamlak Tessema")).toBeInTheDocument();
+    expect(await screen.findByText(chName("Bamlak Tessema"))).toBeInTheDocument();
     expect(screen.getByText("Match history")).toBeInTheDocument();
   });
 

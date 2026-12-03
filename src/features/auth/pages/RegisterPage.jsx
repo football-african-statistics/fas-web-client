@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import Breadcrumbs from "../../../components/molecules/Breadcrumbs";
 import { useTranslation } from "react-i18next";
 import { useRegister } from "../hooks/useRegister";
@@ -7,6 +7,7 @@ import RegisterForm from "../components/RegisterForm";
 import { userExistsByEmail } from "../api/authApi";
 import ConfirmSignUpForm from "../components/ConfirmSignUpForm";
 import LanguageSwitcher from "../../../components/atoms/LanguageSwitcher";
+import { registrationProfile } from "../config/roles";
 
 /**
  * Public sign-up in two steps:
@@ -17,6 +18,10 @@ import LanguageSwitcher from "../../../components/atoms/LanguageSwitcher";
  *      "account confirmed" note); on failure the error stays on screen.
  *
  * Mirrors LoginPage's split layout so both screens feel like one flow.
+ *
+ * Integrado con los planes: `/register?plan=SCOUTS` preselecciona el perfil, y al
+ * confirmar la cuenta el login continúa en el pago de ese plan
+ * (`/login?next=/checkout?plan=SCOUTS`).
  */
 const RegisterPage = () => {
   const { t } = useTranslation();
@@ -33,10 +38,17 @@ const RegisterPage = () => {
     error,
   } = useRegister();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const initial = registrationProfile(params.get("plan") ?? params.get("profile") ?? "")?.key ?? "";
+  const [chosen, setChosen] = useState(initial);
+  const submit = (values) => { setChosen(values.userType); return register(values); };
 
   useEffect(() => {
-    if (confirmed) navigate("/login", { state: { registered: true }, replace: true });
-  }, [confirmed, navigate]);
+    if (!confirmed) return;
+    const plan = registrationProfile(chosen)?.plan;
+    const next = plan ? `?next=${encodeURIComponent(`/checkout?plan=${plan}`)}` : "";
+    navigate(`/login${next}`, { state: { registered: true }, replace: true });
+  }, [confirmed, chosen, navigate]);
 
   return (
     <div className="fas" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, position: "relative" }}>
@@ -74,7 +86,8 @@ const RegisterPage = () => {
             <>
               <RegisterForm
                 checkEmailTaken={userExistsByEmail}
-                onSubmit={register}
+                onSubmit={submit}
+                defaultProfile={initial}
                 error={error}
                 loading={registering}
                 onChange={resetError}

@@ -5,7 +5,8 @@ import { ROLES } from "./roles";
 describe("mock auth directory", () => {
   it("provides one demo account per role", () => {
     const roles = MOCK_USERS.map((u) => u.role);
-    for (const role of Object.values(ROLES)) {
+    // MEMBER (suscriptor o usuario público de la API) no tiene panel ni cuenta demo.
+    for (const role of Object.values(ROLES).filter((r) => r !== ROLES.MEMBER)) {
       expect(roles).toContain(role);
     }
   });

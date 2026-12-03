@@ -18,6 +18,7 @@ import ClubProfileStats from "../../country/components/ClubProfileStats";
 import { useNationalSquad, useNationalSquads } from "../hooks/useNationalSquad";
 import IntlParticipation from "../../competitions/components/IntlParticipation";
 import { nationalPlayerPath } from "../../abroad/data/abroad";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { participationOf } from "../../competitions/data/international";
 
 const POSITIONS = ["GK", "DF", "MF", "FW"];
@@ -47,7 +48,7 @@ const NationalTeamPage = () => {
 
 
   if (!country) {
-    return <div className="wrap">{countryLink}<div className="dash-empty">{t("nationalTeams.notFound", "National team not found.")}</div></div>;
+    return <div className="wrap">{countryLink}<StatusMessage kind="notFound" title={t("nationalTeams.notFound", "National team not found.")} /></div>;
   }
 
   if (!team) {
@@ -148,7 +149,7 @@ const NationalTeamPage = () => {
             <CardHead title={t("nationalTeams.squad", "Current squad")} right={players.length ? <Badge variant="green">{players.length}</Badge> : null} />
             <CardBody>
               {squad.data?.note && <div style={{ fontSize: "var(--fs-sm)", color: "var(--text2)", marginBottom: 8 }}>{squad.data.note}</div>}
-              {squad.isLoading && <div className="dash-empty">Loading…</div>}
+              {squad.isLoading && <StatusMessage kind="loading" />}
               {!squad.isLoading && players.length === 0 && <div className="dash-empty">{t("nationalTeams.noSquad", "Squad pending: the source does not publish the current call-up.")}</div>}
               {groups.map((g) => (
                 <div key={g.pos ?? "other"} style={{ marginBottom: 14 }}>

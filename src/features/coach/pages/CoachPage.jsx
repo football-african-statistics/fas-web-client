@@ -1,5 +1,7 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import MediaGallery from "../../media/components/MediaGallery";
+import FavoriteStar from "../../favorites/components/FavoriteStar";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import StatBox from "../../../components/atoms/StatBox";
@@ -29,11 +31,12 @@ const CoachPage = () => {
   const apiScores = useAttributeScores({ page: 1, limit: 300 });
   const apiAttrs = useTacticalAttributes({ page: 1, limit: 300 });
   const apiHistories = useCoachHistories({ page: 1, limit: 500 });
-  const apiMatches = useMatches({ page: 1, limit: 1000 });
   const [params] = useSearchParams();
   const coachItems = apiCoaches.data?.items ?? [];
   const coach = coachItems.find((c) => c.id === params.get("coach")) ?? coachItems[0];
   const usingApi = Boolean(coach);
+  // Partidos terminados de su equipo, filtrados en el servidor.
+  const apiMatches = useMatches({ page: 1, limit: 200, teamId: coach?.currentTeamId, status: "FINISHED", enabled: Boolean(coach?.currentTeamId) });
   const teamName = usingApi
     ? (apiTeams.data?.items ?? []).find((tm) => tm.id === coach.currentTeamId)?.name
     : null;
@@ -118,7 +121,12 @@ const CoachPage = () => {
         <div className="co-avatar">🧑‍💼</div>
         <div>
           <div className="co-title">{usingApi ? [t("pages.coach.coachLabel", "Head coach"), teamName].filter(Boolean).join(" · ") : t("pages.coach.heroTitle")}</div>
-          <div className="co-name">{heroName}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div className="co-name">{heroName}</div>
+            {usingApi && coach?.id && (
+              <FavoriteStar kind="coach" refId={`/coach?coach=${coach.id}`} to={`/coach?coach=${coach.id}`} label={heroName} sub={teamName || undefined} />
+            )}
+          </div>
           <div style={{ fontSize: 13, color: "var(--text2)", marginTop: 6 }}>{heroMeta}</div>
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             {usingApi ? (
@@ -183,6 +191,11 @@ const CoachPage = () => {
           </CardBody>
         </Card>
       </div>
+      {coach?.id && (
+        <div style={{ marginTop: 14 }}>
+          <MediaGallery ownerType="COACH" ownerId={coach.id} hideWhenEmpty />
+        </div>
+      )}
     </div>
   </div>
   );

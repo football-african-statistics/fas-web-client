@@ -1,10 +1,12 @@
-import { useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import { clubSlug } from "../data/countryLeagues";
 import { useCountryStandings, standingsIndexOf } from "../hooks/useCountryStandings";
+import { isApiLeague, standingsForLeague } from "../../apiData/data/apiRegistry";
+import { useUrlParams } from "../../../lib/useUrlParams";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import ClubCrest from "./ClubCrest";
 
 const COLS = ["pld", "w", "d", "l", "gf", "ga", "gd"];
@@ -138,12 +140,20 @@ StandingsTable.propTypes = {
  * tablas de la temporada (fase regular, play-offs, grupos). Marcado como
  * "Datos de ejemplo" hasta que la API tenga la competición del país.
  */
+const SEASON_PARAM = { season: "" };
+
 const LeagueStandings = ({ iso, leagueId, countrySlug }) => {
   const { t } = useTranslation();
   const index = standingsIndexOf(iso);
-  const { data, isLoading } = useCountryStandings(index?.league === leagueId ? iso : null);
-  const [season, setSeason] = useState(null);
-  if (!index || index.league !== leagueId) return null;
+  const isStatic = !isApiLeague(leagueId) && index?.league === leagueId;
+  const staticQ = useCountryStandings(isStatic ? iso : null);
+  // Temporada elegida en la URL (`?season=2023-24`): la tabla histórica se conserva al volver o compartir.
+  const [{ season }, update] = useUrlParams(SEASON_PARAM);
+  const setSeason = (s) => update({ season: s === data?.seasons[0]?.season ? "" : s });
+  // Liga de la API: su clasificación ya está cargada (useApiCountry).
+  const data = isStatic ? staticQ.data : standingsForLeague(leagueId, null);
+  const isLoading = isStatic && staticQ.isLoading;
+  if (!isStatic && !data) return null;
   const current = data?.seasons.find((s) => s.season === season) ?? data?.seasons[0];
 
   return (
@@ -152,7 +162,7 @@ const LeagueStandings = ({ iso, leagueId, countrySlug }) => {
         title={`📊 ${t("standings.title", "Standings")}`}
       />
       <CardBody>
-        {isLoading || !current ? <div className="dash-empty">Loading…</div> : (
+        {isStatic && staticQ.isError ? <StatusMessage kind="error" onRetry={() => staticQ.refetch()} /> : isLoading || !current ? <StatusMessage kind="loading" /> : (
           <>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
               <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

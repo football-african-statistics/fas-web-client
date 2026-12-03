@@ -70,14 +70,6 @@ export const SEED = {
   agents: [
     { id: "ag1", name: "Fadoul Hassan", license: "FIFA-2024-00123", company: "Elite Africa Sports", contact: "fadoul@example.com", nationality: "Egypt", countryId: "eg", players: "M. Salah, M. Sherif" },
   ],
-  /**
-   * Artículos de noticias de la redacción (status: draft|published) — FAS-043.
-   * Sin artículos de ejemplo (los anteriores atribuían hechos falsos a personas
-   * reales): la portada muestra además noticias generadas con datos reales
-   * (news/data/generatedNews.js).
-   */
-  newsArticles: [],
-
   // ── Datos por usuario (scoped por email) — mensajería, ofertas, favoritos ──
   /** Hilos de conversación entre usuarios (mensajería / contacto). */
   threads: [
@@ -304,22 +296,6 @@ const dataSlice = createSlice({
     },
     removeAgent: (state, { payload: id }) => { state.agents = state.agents.filter((x) => x.id !== id); },
 
-    // ── Noticias ───────────────────────────────────────────────────────────
-    addNews: {
-      reducer: (state, { payload }) => { state.newsArticles.unshift(payload); },
-      prepare: ({ title, category, country, status, body }) => ({
-        payload: {
-          id: nanoid(6), title, category: category || "General", country: country || "",
-          status: status || "draft", body: body || "", createdAt: new Date().toISOString().slice(0, 10),
-        },
-      }),
-    },
-    updateNews: (state, { payload: { id, changes } }) => {
-      const i = state.newsArticles.findIndex((x) => x.id === id);
-      if (i >= 0) state.newsArticles[i] = { ...state.newsArticles[i], ...changes };
-    },
-    removeNews: (state, { payload: id }) => { state.newsArticles = state.newsArticles.filter((x) => x.id !== id); },
-
     // ── Mensajería ─────────────────────────────────────────────────────────
     startThread: {
       reducer: (state, { payload }) => { state.threads.unshift(payload); },
@@ -393,7 +369,6 @@ export const {
   addPlan, updatePlan, removePlan,
   addCallUp, updateCallUp, removeCallUp,
   addAgent, updateAgent, removeAgent,
-  addNews, updateNews, removeNews,
   startThread, sendMessage,
   addFavorite, removeFavorite,
   createOffer, setOfferStatus, removeOffer,
@@ -417,8 +392,6 @@ export const selectPendingMedia = (s) => s.data.mediaAssets.filter((m) => m.stat
 export const selectPlans = (s) => s.data.plans;
 export const selectCallUps = (s) => s.data.callUps;
 export const selectAgents = (s) => s.data.agents;
-export const selectNews = (s) => s.data.newsArticles;
-export const selectPublishedNews = (s) => s.data.newsArticles.filter((n) => n.status === "published");
 export const selectThreads = (s) => s.data.threads;
 export const threadsForUser = (s, email) => s.data.threads.filter((t) => t.participants.includes(email));
 export const selectFavorites = (s) => s.data.favorites;

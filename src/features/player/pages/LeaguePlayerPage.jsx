@@ -1,9 +1,11 @@
 import PropTypes from "prop-types";
+import { useApiCountry } from "../../apiData/hooks/useApiCountry";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import PlayerHeader from "../components/PlayerHeader";
 import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
 import FavoriteStar from "../../favorites/components/FavoriteStar";
+import CompareLink from "../../compare/components/CompareLink";
 import { identityOf, clubContact } from "../../country/data/clubProfile";
 import { agentOfPlayer, agentPath } from "../../directories/data/mockAgents";
 import { playerPhotoUrl, playerPhotoCredit } from "../data/playerPhotos";
@@ -19,6 +21,7 @@ import PlayerProfileCard from "../components/PlayerProfileCard";
 import { PlayerSeasonTab, PlayerMatchesTab, PlayerHighlightsTab, PlayerStatsTab, PlayerTransfersTab, PlayerMediaTab } from "../components/PlayerTabs";
 import { playerPerformance, playerTransfers } from "../data/playerSeason";
 import ClubCrest from "../../country/components/ClubCrest";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { playerProfile, playerSlug, seasonStats, useLeaguePlayers } from "../data/playerProfile";
 
 const POS_LABEL = { GK: "Goalkeeper", DF: "Defender", MF: "Midfielder", FW: "Forward" };
@@ -65,6 +68,7 @@ const LeaguePlayerPage = () => {
   const { bySlug } = useAfricaCountries();
   const country = bySlug[slug] ?? null;
   const iso = country?.iso ?? null;
+  const apiCountry = useApiCountry(iso);
   const club = iso ? findClub(iso, clubParam) : null;
   const squads = useCountrySquads(club ? iso : null);
   const real = useLeaguePlayers(club ? iso : null).data;
@@ -77,8 +81,11 @@ const LeaguePlayerPage = () => {
 
   const row = club ? (squads.data?.[club.name]?.squad ?? []).map(toPlayer).find((p) => playerSlug(p.name) === playerParam) : null;
   usePageCrumb(row?.name);
-  if (!club || (!squads.isLoading && !row)) return <div className="wrap"><div className="dash-empty">{t("player.notFound", "Player not found.")}</div></div>;
-  if (!row) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
+  if (!club && apiCountry.isLoading) return <div className="wrap"><StatusMessage kind="loading" /></div>;
+  // Si falla la carga de la plantilla es un error (con "Reintentar"), no "jugador no encontrado".
+  if (club && squads.isError) return <div className="wrap"><StatusMessage kind="error" onRetry={() => squads.refetch()} /></div>;
+  if (!club || (!squads.isLoading && !row)) return <div className="wrap"><StatusMessage kind="notFound" title={t("player.notFound", "Player not found.")} /></div>;
+  if (!row) return <div className="wrap"><StatusMessage kind="loading" /></div>;
 
   const p = playerProfile({ iso, club: club.name, player: row, real: real?.[clubSlug(club.name)]?.[playerSlug(row.name)], country: country.name });
   const st = seasonStats(row.name, club.name, matches, squads.data);
@@ -102,7 +109,7 @@ const LeaguePlayerPage = () => {
         credit={credit}
         shirt={shirt}
         posLabel={t(`player.pos.${p.pos}`, POS_LABEL[p.pos] ?? p.pos ?? "—")}
-        star={<FavoriteStar kind="player" refId={`${clubPath}/player/${playerSlug(row.name)}`} to={`${clubPath}/player/${playerSlug(row.name)}`} label={p.name} sub={club.name} club={club.name} iso={iso} />}
+        star={<><FavoriteStar kind="player" refId={`${clubPath}/player/${playerSlug(row.name)}`} to={`${clubPath}/player/${playerSlug(row.name)}`} label={p.name} sub={club.name} club={club.name} iso={iso} /><CompareLink player={`${iso}|${club.name}|${row.name}`} name={p.name} /></>}
       />
       <div className="wrap">
         <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>

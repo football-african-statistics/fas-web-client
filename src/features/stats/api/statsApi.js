@@ -4,7 +4,7 @@
  * Documentos GraphQL + funciones de request (sin React). Solo lectura.
  *
  * NOTE: `playerSeasonStats` no aparece en la documentación publicada
- * (fas-dev.site/docs) pero sí en el schema real (introspección).
+ * (api.fas-dev.site/docs) pero sí en el schema real (introspección).
  */
 import { graphqlRequest } from "../../../lib/graphqlClient";
 

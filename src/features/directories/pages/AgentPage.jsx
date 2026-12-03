@@ -15,6 +15,7 @@ import PlayerTile, { Silhouette } from "../../country/components/PlayerTile";
 import { Flag } from "../../country/components/CountryBrowse";
 import { playerPath } from "../../player/data/playerProfile";
 import { playerPhotoUrl, playerPhotoCredit } from "../../player/data/playerPhotos";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { findAgent, assignClients, agentDeals, agentsOf, agentPath, agentPerformance } from "../data/mockAgents";
 
 const TABS = ["overview", "clients", "deals", "colleagues"];
@@ -36,7 +37,7 @@ const AgentPage = () => {
   const country = AFRICA_COUNTRIES[iso] ?? null;
   const agent = country ? findAgent(iso, id) : null;
   const squads = useCountrySquads(agent ? iso : null);
-  if (!agent) return <div className="wrap"><div className="dash-empty">{t("agent.notFound", "Agent not found.")}</div></div>;
+  if (!agent) return <div className="wrap"><StatusMessage kind="notFound" title={t("agent.notFound", "Agent not found.")} /></div>;
 
   const players = Object.entries(squads.data ?? {}).flatMap(([club, v]) => (v.squad ?? []).map((row) => ({ ...toPlayer(row), club })));
   const byAgent = players.length ? assignClients(iso, players) : {};
@@ -94,7 +95,7 @@ const AgentPage = () => {
                   groupLabels={[t("referee.perf.groupAvg", "Average"), t("referee.perf.groupMax", "Max")]}
                   note={t("agent.perf.note", { count: perf.clubs, country: country.name, defaultValue: "Compared with the {{count}} agents of {{country}}" })}
                 />
-              ) : <div className="dash-empty">{squads.isLoading ? "Loading…" : "—"}</div>}
+              ) : <div className="dash-empty">{squads.isLoading ? t("status.loading", "Loading…") : "—"}</div>}
             </div>
             <div>
               <Card style={{ marginBottom: 14 }}>
@@ -134,7 +135,7 @@ const AgentPage = () => {
                     />
                   ))}
                 </div>
-              ) : <div className="dash-empty">{squads.isLoading ? "Loading…" : t("agent.noClients", "No players from the national league in the portfolio.")}</div>}
+              ) : <div className="dash-empty">{squads.isLoading ? t("status.loading", "Loading…") : t("agent.noClients", "No players from the national league in the portfolio.")}</div>}
             </CardBody>
           </Card>
         )}

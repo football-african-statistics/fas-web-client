@@ -12,9 +12,9 @@ describe("TopNav", () => {
   it("shows the 4 sections and the direct buttons in the main bar", () => {
     render(<TopNav />);
     const top = [...document.querySelectorAll(".nav-items > .nav-item > .nav-link")].map((a) => a.textContent.trim());
-    expect(top).toEqual(["Competitions", "Teams", "Players", "Data", "Transfers", "Market value", "News", "FAS TV"]);
+    expect(top).toEqual(["Competitions", "Teams", "Players", "Data", "Transfers", "Market value", "News", "FAS TV", "FASCAST"]);
     // los botones directos no tienen desplegable
-    for (const [name, href] of [["Transfers", "/transfers"], ["Market value", "/market-value"], ["News", "/news"], ["FAS TV", "/fas-tv"]]) {
+    for (const [name, href] of [["Transfers", "/transfers"], ["Market value", "/market-value"], ["News", "/news"], ["FAS TV", "/fas-tv"], ["FASCAST", "/fascast"]]) {
       const link = screen.getByRole("link", { name });
       expect(link).toHaveAttribute("href", href);
       expect(link.parentElement.querySelector(".dropdown")).toBeNull();

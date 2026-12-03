@@ -4,7 +4,6 @@ import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import GroupTable from "./GroupTable";
 import TieList from "./TieList";
 import { useStandings, useCupBracket } from "../hooks/useCompetitions";
-import { useTeamLookup } from "../hooks/useEntityLookup";
 import { groupStandings, currentRoundTies } from "../utils/competitionHelpers";
 
 const emptyCard = (title, text) => (
@@ -21,7 +20,6 @@ const emptyCard = (title, text) => (
 const StageGroups = ({ stage }) => {
   const { t } = useTranslation();
   const standings = useStandings(stage.id);
-  const team = useTeamLookup();
 
   if (standings.isLoading) return emptyCard(stage.name, t("comp.loading"));
   const groups = groupStandings(standings.data);
@@ -32,7 +30,7 @@ const StageGroups = ({ stage }) => {
       key={g.letter ?? stage.id}
       title={g.letter ? `${t("comp.group")} ${g.letter}` : stage.name}
       teams={g.rows.map((r) => ({
-        name: team(r.teamId)?.name ?? "—",
+        name: r.team?.name ?? "—",
         p: r.played,
         pts: r.points,
         hl: r.position <= (stage.promotionSpots ?? 0),
@@ -45,7 +43,6 @@ const StageGroups = ({ stage }) => {
 const StageBracket = ({ stage, variant }) => {
   const { t } = useTranslation();
   const bracket = useCupBracket(stage.id);
-  const team = useTeamLookup();
 
   if (bracket.isLoading) return emptyCard(stage.name, t("comp.loading"));
   const ties = currentRoundTies(bracket.data);
@@ -59,8 +56,8 @@ const StageBracket = ({ stage, variant }) => {
           variant={variant}
           ties={ties.map((tie) => ({
             id: tie.id,
-            a: team(tie.homeTeamId)?.name ?? t("comp.tbd"),
-            b: team(tie.awayTeamId)?.name ?? t("comp.tbd"),
+            a: tie.homeTeam?.name ?? t("comp.tbd"),
+            b: tie.awayTeam?.name ?? t("comp.tbd"),
             tag: `${tie.roundName ?? `R${tie.round}`} ${tie.orderInRound}`,
             winner: tie.winnerTeamId
               ? tie.winnerTeamId === tie.homeTeamId ? "a" : "b"

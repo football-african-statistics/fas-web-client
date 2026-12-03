@@ -325,6 +325,7 @@ const STANDINGS_QUERY = `
       position
       group
       updatedAt
+      team { id name logoUrl isNationalTeam }
     }
   }
 `;
@@ -336,6 +337,8 @@ const TOP_SCORERS_QUERY = `
       playerId
       teamId
       goals
+      player { id firstName lastName nationality teamId }
+      team { id name logoUrl isNationalTeam }
     }
   }
 `;
@@ -348,6 +351,8 @@ const TOP_MINUTES_QUERY = `
       teamId
       minutes
       appearances
+      player { id firstName lastName nationality teamId }
+      team { id name logoUrl isNationalTeam }
     }
   }
 `;
@@ -366,6 +371,8 @@ const CUP_BRACKET_QUERY = `
       winnerTeamId
       nextTieId
       nextSlot
+      homeTeam { id name logoUrl isNationalTeam }
+      awayTeam { id name logoUrl isNationalTeam }
     }
   }
 `;
@@ -404,6 +411,8 @@ const TOP_ASSISTS_QUERY = `
       playerId
       teamId
       assists
+      player { id firstName lastName nationality teamId }
+      team { id name logoUrl isNationalTeam }
     }
   }
 `;

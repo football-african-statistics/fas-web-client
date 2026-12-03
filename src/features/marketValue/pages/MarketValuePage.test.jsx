@@ -39,10 +39,25 @@ describe("MarketValuePage", () => {
   it("puts the API ranking first when the backend has valued players", async () => {
     mockGraphqlByOperation(graphqlRequest, {
       Players: { players: list([{ id: "p1", firstName: "Chidi", lastName: "Okafor", position: "FORWARD", teamId: "eny", marketValue: 1500000 }]) },
-      Teams: { teams: list([{ id: "eny", name: "Enyimba FC" }]) },
+      Teams: { teams: list([{ id: "eny", name: "Enyimba FC", teamGender: "MASCULINE" }]) },
     });
     render(<MarketValuePage />);
     expect(await screen.findByText("Chidi Okafor", {}, { timeout: 15000 })).toBeInTheDocument();
     expect(screen.getByText("Chidi Okafor").closest("a")).toHaveAttribute("href", "/player/p1");
+  }, 20000);
+
+  it("only shows players of the selected view in the women's ranking and says who it includes", async () => {
+    mockGraphqlByOperation(graphqlRequest, {
+      Players: { players: list([
+        { id: "p1", firstName: "Chidi", lastName: "Okafor", position: "FORWARD", teamId: "eny", marketValue: 1500000 },
+        { id: "p2", firstName: "Asisat", lastName: "Oshoala", position: "FORWARD", teamId: "riv", marketValue: 900000 },
+      ]) },
+      Teams: { teams: list([{ id: "eny", name: "Enyimba FC", teamGender: "MASCULINE" }, { id: "riv", name: "Rivers Angels", teamGender: "FEMININE" }]) },
+    });
+    render(<MarketValuePage />, { route: "/market-value?gender=women" });
+    expect(await screen.findByText("Asisat Oshoala", {}, { timeout: 15000 })).toBeInTheDocument();
+    expect(screen.queryByText("Chidi Okafor")).not.toBeInTheDocument();
+    expect(screen.getByText(/^Women only:/)).toBeInTheDocument();
+    expect(screen.getByText(/Top 20 · Women/)).toBeInTheDocument();
   }, 20000);
 });

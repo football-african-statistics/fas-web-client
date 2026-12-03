@@ -16,6 +16,7 @@ describe("sectionOf", () => {
     expect(sectionOf("/transfers")).toBe("transfers");
     expect(sectionOf("/market-value")).toBe("marketValue");
     expect(sectionOf("/fas-tv")).toBe("fastv");
+    expect(sectionOf("/fascast")).toBe("fascast");
     expect(sectionOf("/news/abc")).toBe("news");
     expect(sectionOf("/")).toBeNull();
     expect(sectionOf("/support")).toBeNull();

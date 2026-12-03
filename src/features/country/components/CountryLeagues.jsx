@@ -34,7 +34,7 @@ export const LeagueDivisionCards = ({ leagues, countrySlug }) => {
       {leagues.map((l) => {
         const hasTeams = l.teams.length > 0;
         const info = [
-          t("pages.country.divisionN", { n: l.tier, defaultValue: "Division {{n}}" }),
+          l.cup ? t("pages.country.cupLabel", "Cup") : t("pages.country.divisionN", { n: l.tier, defaultValue: "Division {{n}}" }),
           hasTeams ? t("pages.country.clubsCount", { count: l.teams.length, defaultValue: "{{count}} clubs" }) : t("pages.country.teamsPending", "Club list pending"),
           standings?.league === l.id ? `${t("standings.title", "Standings")} ${standings.seasons[0]}` : null,
         ].filter(Boolean).join(" · ");

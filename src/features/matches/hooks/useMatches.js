@@ -12,6 +12,7 @@ import {
   updateFixture,
   deleteFixture,
   fetchMatches,
+  MATCH_FILTERS,
   fetchMatch,
   createMatch,
   updateMatch,
@@ -34,9 +35,9 @@ import {
 /** Claves de cache de react-query para partidos. */
 export const matchKeys = {
   fixtures: (page, limit) => ["fixtures", "list", { page, limit }],
-  matches: (page, limit) => ["matches", "list", { page, limit }],
+  matches: (page, limit, filters = {}) => ["matches", "list", { page, limit, ...filters }],
   match: (id) => ["matches", "detail", id],
-  events: (page, limit) => ["matchEvents", "list", { page, limit }],
+  events: (page, limit, matchId) => ["matchEvents", "list", { page, limit, matchId }],
   event: (id) => ["matchEvents", "detail", id],
   lineups: (matchId) => ["matchLineups", matchId],
   teamStats: (matchId) => ["teamMatchStatistics", matchId],
@@ -79,11 +80,18 @@ export function useDeleteFixture() {
 
 /* ─────────────── Partidos ─────────────── */
 
-export function useMatches({ page = 1, limit = 20 } = {}) {
+/**
+ * Partidos. Filtros del servidor opcionales (`teamId`, `competitionId`,
+ * `stageId`, `fixtureId`, `status`, `dateFrom`, `dateTo`): evitan descargar
+ * todos los partidos para filtrar en el navegador. `enabled: false` aplaza.
+ */
+export function useMatches({ page = 1, limit = 20, enabled = true, ...rest } = {}) {
+  const filters = Object.fromEntries(MATCH_FILTERS.filter((k) => rest[k] != null && rest[k] !== "").map((k) => [k, rest[k]]));
   return useQuery({
-    queryKey: matchKeys.matches(page, limit),
-    queryFn: ({ signal }) => fetchMatches({ page, limit, signal }),
+    queryKey: matchKeys.matches(page, limit, filters),
+    queryFn: ({ signal }) => fetchMatches({ page, limit, ...filters, signal }),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 
@@ -128,10 +136,10 @@ export function useDeleteMatch() {
 
 /* ─────────────── Eventos ─────────────── */
 
-export function useMatchEvents({ page = 1, limit = 20 } = {}) {
+export function useMatchEvents({ page = 1, limit = 20, matchId } = {}) {
   return useQuery({
-    queryKey: matchKeys.events(page, limit),
-    queryFn: ({ signal }) => fetchMatchEvents({ page, limit, signal }),
+    queryKey: matchKeys.events(page, limit, matchId),
+    queryFn: ({ signal }) => fetchMatchEvents({ page, limit, matchId, signal }),
     placeholderData: keepPreviousData,
   });
 }
@@ -261,7 +269,8 @@ export function useDeleteMatchLineup() {
  * más antiguo: { match, stat }.
  */
 export function usePlayerMatchLog(playerId, teamId, { last = 10 } = {}) {
-  const matches = useMatches({ page: 1, limit: 1000 });
+  // Solo los partidos terminados de su equipo (filtros del servidor).
+  const matches = useMatches({ page: 1, limit: 200, teamId, status: "FINISHED", enabled: Boolean(teamId) });
   const played = (matches.data?.items ?? [])
     .filter((m) => m.status === "FINISHED" && (m.homeTeamId === teamId || m.awayTeamId === teamId))
     .sort((a, b) => String(b.kickOff ?? "").localeCompare(String(a.kickOff ?? "")))

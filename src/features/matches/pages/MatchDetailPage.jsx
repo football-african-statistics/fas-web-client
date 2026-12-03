@@ -1,6 +1,8 @@
 import PropTypes from "prop-types";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import MediaGallery from "../../media/components/MediaGallery";
+import RelatedNews from "../../news/components/RelatedNews";
 import Breadcrumb from "../../../components/molecules/Breadcrumb";
 import { Card, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
@@ -73,6 +75,8 @@ const ApiMatchDetail = ({ id }) => {
   const match = useMatch(id);
   const ctx = useMatchContext();
   const player = usePlayerLookup();
+  // Sin `matchId`: en la API de dev `matchEvents(matchId:)` responde BAD_REQUEST
+  // (nov. 2026); se descargan todos y `scorerEvents` filtra por partido.
   const events = useMatchEvents({ page: 1, limit: 1000 });
   const lineups = useMatchLineups(id);
   const teamStats = useTeamMatchStatistics(id);
@@ -116,6 +120,11 @@ const ApiMatchDetail = ({ id }) => {
             lines={(crew.data ?? []).map((a) => `${ROLE_LABELS[a.role] ?? a.role}: ${a.refereeName ?? "—"}`)}
             empty="Officials not published."
           />
+        </div>
+        <div style={{ marginTop: 14 }}>
+          <MediaGallery ownerType="MATCH" ownerId={id} hideWhenEmpty />
+          <div style={{ marginTop: 14 }} />
+          <RelatedNews entityType="MATCH" entityId={id} />
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { matchesForLeague } from "../../apiData/data/apiRegistry";
+import { useApiCountry } from "../../apiData/hooks/useApiCountry";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
@@ -13,7 +14,10 @@ import { leadersOf } from "../data/leagueStats";
 import { MatchesByDay } from "../components/LeagueLists";
 import ClubCrest from "../components/ClubCrest";
 import { playerPath } from "../../player/data/playerProfile";
+import StatusMessage from "../../../components/molecules/StatusMessage";
+import { useUrlParams } from "../../../lib/useUrlParams";
 
+const TEAM_PARAM = { team: "" };
 const SECTIONS = ["scorers", "assists", "minutes", "fixtures", "results"];
 const LEADERS = ["scorers", "assists", "minutes"];
 const TITLES = { scorers: "Top scorers", assists: "Top assists", minutes: "Most minutes", fixtures: "Upcoming matches", results: "Recent activity" };
@@ -32,18 +36,21 @@ const CountryLeagueSectionPage = () => {
   const { bySlug } = useAfricaCountries();
   const country = bySlug[slug] ?? null;
   const iso = country?.iso ?? null;
+  const apiCountry = useApiCountry(iso);
   const league = leaguesFor(iso)?.leagues.find((l) => l.id === leagueId) ?? null;
   const standings = useCountryStandings(league ? iso : null);
   const matches = useLeagueMatches(league ? iso : null);
-  const [team, setTeam] = useState("");
+  // Equipo elegido en la URL (`?team=`): se conserva al volver.
+  const [{ team }, update] = useUrlParams(TEAM_PARAM);
+  const setTeam = (v) => update({ team: v });
   const stats = useLeagueStats(iso, league);
 
+  if (!league && apiCountry.isLoading) return <div className="wrap"><StatusMessage kind="loading" /></div>;
   if (!league || !SECTIONS.includes(section)) {
-    return <div className="wrap"><div className="dash-empty">{t("pages.country.leagueNotFound", "League not found.")}</div></div>;
+    return <div className="wrap"><StatusMessage kind="notFound" title={t("pages.country.leagueNotFound", "League not found.")} /></div>;
   }
 
-  const ok = (d) => (d && d.league === league.id ? d : null);
-  const m = ok(matches.data);
+  const m = matchesForLeague(league, matches.data);
   const isLeaders = LEADERS.includes(section);
   const leaders = isLeaders ? leadersOf({ kind: section, stats: stats.players, standings: standings.data, espn: matches.data, leagueId: league.id, season: stats.season }) : null;
   const all = section === "results" ? resultsOf(m) : section === "fixtures" ? fixturesOf(m) : [];
@@ -90,7 +97,7 @@ const CountryLeagueSectionPage = () => {
             title={t(KEYS[section], TITLES[section])}
           />
           <CardBody>
-            {loading ? <div className="dash-empty">Loading…</div> : isLeaders ? (
+            {loading ? <StatusMessage kind="loading" /> : isLeaders ? (
               leaders.rows.length === 0 ? <div className="dash-empty">{t("leaders.empty", "No data yet.")}</div> : (
                 <>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>

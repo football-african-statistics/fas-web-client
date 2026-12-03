@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isAfricanFeature, isoFromProperties, resolveCountry, isOnVisibleSide, centralAngle, fitAltitude } from "./mapHelpers";
+import { isAfricanFeature, isoFromProperties, resolveCountry, isOnVisibleSide, centralAngle, fitAltitude, polygonAltitudeFor, ENCLAVE_HOSTS, islandShapePath } from "./mapHelpers";
 import { AFRICA_COUNTRIES } from "../data/africaCountries";
 
 describe("mapHelpers", () => {
@@ -103,5 +103,51 @@ describe("fitAltitude", () => {
 
   it("falls back to the base altitude without a measured box", () => {
     expect(fitAltitude({ width: 0, height: 0 }, opts)).toBe(1.3);
+  });
+});
+
+describe("Somaliland", () => {
+  it("resolves to Somalia (one FIFA federation)", () => {
+    expect(isoFromProperties({ NAME: "Somaliland", ISO_A2: "-99" })).toBe("SO");
+  });
+});
+
+describe("polygonAltitudeFor (enclaves)", () => {
+  const alt = (hovered) => (iso) => (iso === hovered ? 0.14 : 0.02);
+
+  it("keeps normal countries at their own altitude", () => {
+    expect(polygonAltitudeFor("ZA", alt("ZA"))).toBe(0.14);
+    expect(polygonAltitudeFor("NG", alt("ZA"))).toBe(0.02);
+  });
+
+  it("lifts Lesotho, Eswatini and Gambia above a raised neighbour so they stay clickable", () => {
+    expect(polygonAltitudeFor("LS", alt("ZA"))).toBeGreaterThan(0.14);
+    expect(polygonAltitudeFor("SZ", alt("MZ"))).toBeGreaterThan(0.14);
+    expect(polygonAltitudeFor("GM", alt("SN"))).toBeGreaterThan(0.14);
+    expect(polygonAltitudeFor("LS", alt(null))).toBeGreaterThan(0.02);
+    expect(Object.keys(ENCLAVE_HOSTS).sort()).toEqual(["GM", "LS", "SZ"]);
+  });
+});
+
+describe("islandShapePath", () => {
+  const square = (x, y, s) => [[[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]]];
+
+  it("escala la isla principal al tamaño pedido", () => {
+    const shape = islandShapePath({ type: "Polygon", coordinates: [[[0, 0], [1, 0], [1, 1], [0.5, 1.2], [0, 1], [0, 0]]] }, 100);
+    expect(Math.max(shape.width, shape.height)).toBeGreaterThanOrEqual(100);
+    expect(Math.max(shape.width, shape.height)).toBeLessThanOrEqual(101);
+    expect(shape.paths).toHaveLength(1);
+    expect(shape.paths[0]).toMatch(/^M.*Z$/);
+  });
+
+  it("deja fuera las islas lejanas (Aldabra, Rodrigues…)", () => {
+    const main = [[[55, -4], [55.2, -4], [55.2, -4.2], [55.1, -4.3], [55, -4.2], [55, -4]]];
+    const far = square(46, -9, 0.2);
+    const shape = islandShapePath({ type: "MultiPolygon", coordinates: [main, far] }, 96, "SC");
+    expect(shape.paths).toHaveLength(1);
+  });
+
+  it("devuelve null sin geometría", () => {
+    expect(islandShapePath(null)).toBeNull();
   });
 });

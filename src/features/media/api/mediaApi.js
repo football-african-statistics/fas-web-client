@@ -20,6 +20,7 @@ const ASSET_FIELDS = `
   avStatus
   transcodeStatus
   caption
+  durationSeconds
   originalFilename
   contentType
   url
@@ -61,6 +62,12 @@ const MEDIA_ASSETS = `
 const START_TRANSCODE = `
   mutation MediaAssetStartTranscode($id: ID!) {
     mediaAssetStartTranscode(id: $id) { ${ASSET_FIELDS} }
+  }
+`;
+
+const SYNC_TRANSCODE = `
+  mutation MediaAssetSyncTranscode($id: ID!) {
+    mediaAssetSyncTranscode(id: $id) { ${ASSET_FIELDS} }
   }
 `;
 
@@ -164,6 +171,17 @@ export async function deleteAsset(id) {
 export async function startTranscode(id) {
   const data = await graphqlRequest(START_TRANSCODE, { id }, { auth: true });
   return data.mediaAssetStartTranscode;
+}
+
+/**
+ * Pregunta a AWS MediaConvert cómo va la transcodificación de un video y
+ * actualiza el asset (READY / FAILED). Solo admin. Hace falta porque el aviso
+ * en tiempo real (`mediaStatusUpdate`) no está en la API: sin esta llamada un
+ * video puede quedarse en TRANSCODING.
+ */
+export async function syncTranscode(id) {
+  const data = await graphqlRequest(SYNC_TRANSCODE, { id }, { auth: true });
+  return data.mediaAssetSyncTranscode;
 }
 
 /**

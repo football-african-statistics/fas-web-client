@@ -7,6 +7,7 @@ import { useCountryStandings } from "../hooks/useCountryStandings";
 import { useLeagueMatches } from "../hooks/useLeagueMatches";
 import { leadersOf } from "../data/leagueStats";
 import { playerPath } from "../../player/data/playerProfile";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import ClubCrest from "./ClubCrest";
 
 const minutesLabel = (n, lang) => `${n.toLocaleString(lang)}'`;
@@ -62,7 +63,7 @@ const LeagueLeaders = ({ iso, league, countrySlug, row = false }) => {
               right={rows.length ? <Link to={`${base}/${c.kind}`} style={{ fontSize: "var(--fs-sm)", color: "var(--blue)", fontWeight: 700 }}>{t("leagueActivity.viewAll", "View all")} →</Link> : null}
             />
             <CardBody>
-              {isLoading && !rows.length ? <div className="dash-empty">Loading…</div>
+              {isLoading && !rows.length ? <StatusMessage kind="loading" />
                 : rows.length === 0 ? <div className="dash-empty">{t("leaders.empty", "No data yet.")}</div>
                   : rows.slice(0, 5).map((r) => <LeaderRow key={`${r.club}-${r.name}`} row={r} iso={iso} countrySlug={countrySlug} squadNames={squadNames} format={c.format} />)}
             </CardBody>

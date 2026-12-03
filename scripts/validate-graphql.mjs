@@ -2,10 +2,10 @@
 /**
  * Valida todos los documentos GraphQL del cliente contra el schema REAL de la API.
  *
- *   npm run validate:graphql                 # contra https://fas-dev.site/graphql
+ *   npm run validate:graphql                 # contra https://api.fas-dev.site/graphql
  *   GRAPHQL_URL=https://… npm run validate:graphql
  *
- * Por qué: la documentación publicada (fas-dev.site/docs) no siempre coincide con
+ * Por qué: la documentación publicada (api.fas-dev.site/docs) no siempre coincide con
  * el schema desplegado. Este script descarga la introspección, extrae cada
  * documento (`query …` / `mutation …`) de src/features/<feature>/api/*.js
  * expandiendo sus fragmentos `${CONST}` y lo valida con graphql-js.
@@ -23,7 +23,7 @@ import {
 const API_URL =
   process.env.GRAPHQL_URL ??
   process.env.VITE_API_URL ??
-  "https://fas-dev.site/graphql";
+  "https://api.fas-dev.site/graphql";
 const ROOT = path.resolve(
   path.dirname(
     new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"),

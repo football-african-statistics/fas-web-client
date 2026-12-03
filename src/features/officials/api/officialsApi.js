@@ -247,6 +247,8 @@ const REFEREE_MATCH_HISTORY_QUERY = `
       status
       homeScore
       awayScore
+      homeTeam { id name logoUrl }
+      awayTeam { id name logoUrl }
     }
   }
 `;

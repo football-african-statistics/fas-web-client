@@ -20,14 +20,13 @@ El proyecto usa **pnpm** (versión fijada en `packageManager`; se activa con cor
 ```bash
 corepack enable
 pnpm install
-cp .env.example .env.local   # VITE_API_URL=https://fas-dev.site/graphql
+cp .env.example .env.local   # VITE_API_URL=https://api.fas-dev.site/graphql
 pnpm dev
 ```
 
 > **Importante:** sin `VITE_API_URL` el cliente llama a `http://localhost:3000/graphql` y, si ahí no hay
 > backend, **todas las páginas muestran el contenido de demostración** (no hay error visible). Desde el
-> 3/10/2026 el HTTPS de dev (`https://fas-dev.site`) rechaza conexiones: mientras dure, usar
-> `VITE_API_URL=http://fas-dev.site/graphql` y `GRAPHQL_URL=http://fas-dev.site/graphql pnpm validate:graphql`.
+> 24/11/2026 la API de dev está en `https://api.fas-dev.site/graphql` (el antiguo `fas-dev.site` ya no existe).
 
 ## Scripts
 
@@ -67,5 +66,9 @@ reports/          informes para cliente y equipos
   carpeta de `scripts/`.
 - **Navegación**: 5 secciones definidas en `src/components/organisms/navSections.js`. La anterior está en
   `src/components/organisms/legacy-nav/` y vuelve con `VITE_NAV=legacy` (ver su README).
+- **Datos de la API en el menú principal** (`src/features/apiData/`): las ligas, clubes, jugadores y partidos de
+  la API se combinan con los estáticos en `/country/…`, con el mismo diseño, y las rutas antiguas
+  (`/club?team=`, `/player/:id`, `/league/:id`, `/match/:id`, `/national-squad/:id`) redirigen allí.
+  `VITE_API_DATA=off` muestra solo los datos estáticos.
 - **[Peticiones para backend](reports/FAS-peticiones-backend-2026-09-28.pdf)**: lo que falta en la API para
   completar la web.

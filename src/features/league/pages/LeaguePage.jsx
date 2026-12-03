@@ -1,6 +1,8 @@
 import PropTypes from "prop-types";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import MediaGallery from "../../media/components/MediaGallery";
+import RelatedNews from "../../news/components/RelatedNews";
 import Breadcrumb from "../../../components/molecules/Breadcrumb";
 import { Card, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
@@ -13,7 +15,6 @@ import {
   useTopAssists,
   useTeamForm,
 } from "../../competitions/hooks/useCompetitions";
-import { useTeamLookup, usePlayerLookup } from "../../competitions/hooks/useEntityLookup";
 import { toLeagueRow } from "../../competitions/utils/competitionHelpers";
 import CompetitionStages from "../../competitions/components/CompetitionStages";
 import { fullName } from "../../../lib/entityFormat";
@@ -78,8 +79,6 @@ const LeaguePage = () => {
   const apiScorers = useTopScorers(stage?.id, { limit: 5 });
   const apiMinutes = useTopMinutesPlayers(stage?.id, { limit: 3 });
   const apiAssists = useTopAssists(stage?.id, { limit: 5 });
-  const team = useTeamLookup();
-  const player = usePlayerLookup();
   const usingApi = Boolean(competition) && (apiStandings.data?.length ?? 0) > 0;
   // Copas e híbridas sin página propia (p. ej. copas nacionales): se pintan sus fases.
   const isCup = Boolean(competition) && competition.competitionType !== "LEAGUE";
@@ -87,7 +86,7 @@ const LeaguePage = () => {
   const total = apiStandings.data?.length ?? 0;
   const standings = usingApi
     ? apiStandings.data.map((r) => toLeagueRow(r, {
-      teamName: team(r.teamId)?.name,
+      teamName: r.team?.name,
       promotionSpots: stage.promotionSpots,
       relegationSpots: stage.relegationSpots,
       total,
@@ -96,25 +95,25 @@ const LeaguePage = () => {
   const scorersToRender = usingApi
     ? (apiScorers.data ?? []).map((s) => ({
       r: s.position, gold: s.position === 1, flag: "⚽", playerId: s.playerId,
-      name: fullName(player(s.playerId)) || "—", team: team(s.teamId)?.name ?? "—", g: s.goals, dim: s.position > 1,
+      name: fullName(s.player) || "—", team: s.team?.name ?? "—", g: s.goals, dim: s.position > 1,
     }))
     : scorers;
   const minutesToRender = usingApi
     ? (apiMinutes.data ?? []).map((m) => ({
       r: m.position, gold: m.position === 1, flag: "⏱",
-      name: fullName(player(m.playerId)) || "—", team: team(m.teamId)?.name ?? "—", v: m.minutes.toLocaleString("en-US"), dim: m.position > 1,
+      name: fullName(m.player) || "—", team: m.team?.name ?? "—", v: m.minutes.toLocaleString("en-US"), dim: m.position > 1,
     }))
     : minutes;
   const assistsToRender = usingApi
     ? (apiAssists.data ?? []).map((a) => ({
       r: a.position, gold: a.position === 1, flag: "🎯", playerId: a.playerId,
-      name: fullName(player(a.playerId)) || "—", team: team(a.teamId)?.name ?? "—", v: a.assists, dim: a.position > 1,
+      name: fullName(a.player) || "—", team: a.team?.name ?? "—", v: a.assists, dim: a.position > 1,
     }))
     : [];
   if (isCup) {
     const cupScorers = (apiScorers.data ?? []).map((x) => ({
       r: x.position, gold: x.position === 1, playerId: x.playerId,
-      name: fullName(player(x.playerId)) || "—", team: team(x.teamId)?.name ?? "—", g: x.goals,
+      name: fullName(x.player) || "—", team: x.team?.name ?? "—", g: x.goals,
     }));
     return (
       <div>
@@ -270,6 +269,13 @@ const LeaguePage = () => {
             </Card>
           </div>
         </div>
+        {usingApi && (
+          <div style={{ marginTop: 14 }}>
+            <MediaGallery ownerType="COMPETITION" ownerId={competition.id} hideWhenEmpty />
+            <div style={{ marginTop: 14 }} />
+            <RelatedNews entityType="COMPETITION" entityId={competition.id} />
+          </div>
+        )}
       </div>
     </div>
   );
