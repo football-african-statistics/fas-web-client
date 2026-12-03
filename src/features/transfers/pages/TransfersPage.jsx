@@ -1,4 +1,3 @@
-import { useState } from "react";
 import PropTypes from "prop-types";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -15,6 +14,7 @@ import { AFRICA_COUNTRIES } from "../../map/data/africaCountries";
 import { nationalCrestOf, nationalCrestUrl, nationalBadgeUrl } from "../../nationalTeams/data/teams";
 import { nationalityName } from "../../../lib/nationality";
 import { BarRow } from "../../abroad/components/AbroadParts";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { useTransfers, latestYear } from "../data/transfers";
 
 const PAGE = 50;
@@ -66,8 +66,11 @@ const TransfersPage = () => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const [params, setParams] = useSearchParams();
-  const [shown, setShown] = useState(PAGE);
-  const all = useTransfers().data;
+  // "Ver más" en la URL (`?n=`): al volver de una ficha se ve la misma parte de la lista.
+  const shown = Math.max(PAGE, Number(params.get("n")) || PAGE);
+  const showMore = () => { const p = new URLSearchParams(params); p.set("n", String(shown + PAGE)); setParams(p, { replace: true }); };
+  const transfers = useTransfers();
+  const all = transfers.data;
   const year = all ? latestYear(all) : null;
   const season = (all ?? []).filter((r) => r.year === year);
   const paid = season.filter((r) => r.fee > 0);
@@ -85,8 +88,8 @@ const TransfersPage = () => {
   const set = (k, v) => {
     const p = new URLSearchParams(params);
     if (v == null || v === "") p.delete(k); else p.set(k, v);
+    p.delete("n");
     setParams(p, { replace: true });
-    setShown(PAGE);
   };
   const TABS = [
     { id: "overview", label: t("tr.tabs.overview", "Overview"), icon: "🏠" },
@@ -127,7 +130,7 @@ const TransfersPage = () => {
 
       <div className="wrap">
         <TabBar tabs={TABS} active={tab} />
-        {!all && <div className="dash-empty">{t("comp.loading", "Loading…")}</div>}
+        {transfers.isError ? <StatusMessage kind="error" onRetry={() => transfers.refetch()} /> : !all && <StatusMessage kind="loading" />}
 
         {all && tab === "overview" && (
           <div className="ov-grid">
@@ -195,7 +198,7 @@ const TransfersPage = () => {
             <Card><TransferTable rows={filtered.slice(0, shown)} /></Card>
             {filtered.length > shown && (
               <div style={{ textAlign: "center", marginTop: 14 }}>
-                <button type="button" className="dash-btn dash-btn-o" onClick={() => setShown((n) => n + PAGE)}>{t("abroadHub.more", "Show more")} ({filtered.length - shown})</button>
+                <button type="button" className="dash-btn dash-btn-o" onClick={showMore}>{t("abroadHub.more", "Show more")} ({filtered.length - shown})</button>
               </div>
             )}
           </>

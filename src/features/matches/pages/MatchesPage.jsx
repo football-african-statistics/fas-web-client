@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +9,10 @@ import { Flag } from "../../country/components/CountryBrowse";
 import { leagueLabel, clubSlug } from "../../country/data/countryLeagues";
 import { resultsOf, fixturesOf } from "../../country/hooks/useLeagueMatches";
 import { loadAllCompetitionMatches } from "../data/allCompetitionMatches";
+import StatusMessage from "../../../components/molecules/StatusMessage";
+import { useUrlParams } from "../../../lib/useUrlParams";
 
+const VIEW_PARAM = { view: "results" };
 const PER_LEAGUE = 8;
 
 
@@ -21,7 +23,9 @@ const PER_LEAGUE = 8;
  */
 const MatchesPage = () => {
   const { t } = useTranslation();
-  const [tab, setTab] = useState("results");
+  // Pestaña en la URL (`?view=`): se conserva al volver de un partido.
+  const [{ view: tab }, update] = useUrlParams(VIEW_PARAM);
+  const setTab = (v) => update({ view: v });
   const all = useQuery({ queryKey: ["allCompetitionMatches"], queryFn: loadAllCompetitionMatches, staleTime: 5 * 60_000 });
 
   const blocks = (all.data ?? [])
@@ -54,7 +58,7 @@ const MatchesPage = () => {
           ))}
         </div>
 
-        {all.isLoading && <div className="dash-empty">Loading…</div>}
+        {all.isLoading && <StatusMessage kind="loading" />}
         {!all.isLoading && blocks.length === 0 && (
           <div className="dash-empty">{tab === "results" ? t("leagueActivity.noResults") : t("leagueActivity.noFixtures")}</div>
         )}

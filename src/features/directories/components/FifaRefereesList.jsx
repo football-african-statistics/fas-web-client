@@ -1,4 +1,3 @@
-import { useState } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -10,7 +9,9 @@ import { CountryGrid, PendingCountry, Flag } from "../../country/components/Coun
 import FIFA_REFEREES from "../data/fifaReferees.json";
 import RefereeBodies from "./RefereeBodies";
 import { isCafReferee } from "../data/refereeBodies";
+import { useUrlParams } from "../../../lib/useUrlParams";
 
+const REFEREE_FILTERS = { gender: "", role: "", body: "" };
 const ROLES = ["referee", "assistant", "vmo", "futsal", "beach"];
 const ROLE_VARIANT = { referee: "gold", assistant: "blue", vmo: "green", futsal: "dim", beach: "dim" };
 const counts = Object.fromEntries(Object.entries(FIFA_REFEREES).map(([iso, v]) => [iso, v.officials.length]));
@@ -23,9 +24,8 @@ const counts = Object.fromEntries(Object.entries(FIFA_REFEREES).map(([iso, v]) =
  */
 const FifaRefereesList = ({ iso, onPickCountry }) => {
   const { t } = useTranslation();
-  const [gender, setGender] = useState("");
-  const [role, setRole] = useState("");
-  const [body, setBody] = useState("");
+  // Filtros en la URL: se conservan al volver de la ficha de un árbitro.
+  const [{ gender, role, body }, update] = useUrlParams(REFEREE_FILTERS);
   const data = iso ? FIFA_REFEREES[iso] : null;
   const country = iso ? AFRICA_COUNTRIES[iso] : null;
   const rows = (data?.officials ?? [])
@@ -48,16 +48,16 @@ const FifaRefereesList = ({ iso, onPickCountry }) => {
         {data?.officials?.length > 0 && (
           <>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 10 }}>
-              <select className="dash-select" style={{ maxWidth: 180 }} aria-label="Gender" value={gender} onChange={(e) => setGender(e.target.value)}>
+              <select className="dash-select" style={{ maxWidth: 180 }} aria-label="Gender" value={gender} onChange={(e) => update({ gender: e.target.value })}>
                 <option value="">{t("referees.allGenders", "Men and women")}</option>
                 <option value="M">{t("referees.men", "Men")}</option>
                 <option value="F">{t("referees.women", "Women")}</option>
               </select>
-              <select className="dash-select" style={{ maxWidth: 220 }} aria-label="Role" value={role} onChange={(e) => setRole(e.target.value)}>
+              <select className="dash-select" style={{ maxWidth: 220 }} aria-label="Role" value={role} onChange={(e) => update({ role: e.target.value })}>
                 <option value="">{t("referees.allRoles", "All roles")}</option>
                 {ROLES.map((r) => <option key={r} value={r}>{t(`referees.role.${r}`)}</option>)}
               </select>
-              <select className="dash-select" style={{ maxWidth: 200 }} aria-label={t("referees.bodies.label", "FIFA / CAF")} value={body} onChange={(e) => setBody(e.target.value)}>
+              <select className="dash-select" style={{ maxWidth: 200 }} aria-label={t("referees.bodies.label", "FIFA / CAF")} value={body} onChange={(e) => update({ body: e.target.value })}>
                 <option value="">{t("referees.bodies.all", "FIFA (all)")}</option>
                 <option value="CAF">{t("referees.bodies.cafOnly", "FIFA + CAF appointments")}</option>
               </select>
