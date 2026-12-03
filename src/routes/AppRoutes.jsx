@@ -48,6 +48,7 @@ import NewsPage from "../features/news/pages/NewsPage";
 import NewsArticlePage from "../features/news/pages/NewsArticlePage";
 import NationalSquadPage from "../features/nationalSquad/pages/NationalSquadPage";
 import FasTvPage from "../features/fastv/pages/FasTvPage";
+import FascastPage from "../features/fascast/pages/FascastPage";
 import MatchesPage from "../features/matches/pages/MatchesPage";
 import MatchDetailPage from "../features/matches/pages/MatchDetailPage";
 import ApiEntityRoute from "../features/apiData/components/ApiEntityRoute";
@@ -161,6 +162,7 @@ const AppRoutes = () => (
       <Route path="/national-squad" element={<Navigate to="/national-teams" replace />} />
       <Route path="/national-squad/:teamId" element={<ApiEntityRoute kind="team" param="teamId" fallback={<NationalSquadPage />} />} />
       <Route path="/fas-tv" element={<FasTvPage />} />
+      <Route path="/fascast" element={<FascastPage />} />
 
       {/* Match center + directorios públicos + herramientas */}
       <Route path="/matches" element={<MatchesPage />} />
