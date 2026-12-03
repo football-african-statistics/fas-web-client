@@ -5,6 +5,7 @@ import { apiDataOn, findApiEntity } from "../data/apiCountryStore";
 import { pathForApiEntity, nationalTeamPath } from "../data/apiPaths";
 import { fetchTeam } from "../../teams/api/teamsApi";
 import { fetchCompetition } from "../../competitions/api/competitionsApi";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { competitionPath } from "../../competitions/utils/competitionHelpers";
 
 /**
@@ -51,7 +52,7 @@ const ApiEntityRoute = ({ kind, param, query, fallback, noIdTo }) => {
   });
   if (!id && noIdTo) return <Navigate to={noIdTo} replace />;
   if (!enabled) return fallback;
-  if (found.isLoading) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
+  if (found.isLoading) return <div className="wrap"><StatusMessage kind="loading" /></div>;
   return found.data ? <Navigate to={found.data} replace /> : fallback;
 };
 

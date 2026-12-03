@@ -32,6 +32,7 @@ import { useCountryStandings } from "../hooks/useCountryStandings";
 import { useLeagueMatches, fixturesOf } from "../hooks/useLeagueMatches";
 import { clubTransfers } from "../../player/data/playerSeason";
 import { playerProfile, useLeaguePlayers } from "../../player/data/playerProfile";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { teamOf } from "../../nationalTeams/data/teams";
 
 const POSITIONS = ["GK", "DF", "MF", "FW"];
@@ -97,7 +98,7 @@ ClubResultRow.propTypes = { m: PropTypes.object.isRequired, iso: PropTypes.strin
 /** Últimos resultados del club, cada uno con enlace a su resumen. */
 const ClubResultsCard = ({ iso, club, countrySlug, all = false }) => {
   const { t } = useTranslation();
-  const { matches, season, isLoading } = useClubMatches(iso, club);
+  const { matches, season, isLoading, isError, retry } = useClubMatches(iso, club);
   const base = `/country/${countrySlug}/club/${clubSlug(club.name)}`;
   return (
     <Card style={{ marginBottom: 14 }}>
@@ -106,7 +107,8 @@ const ClubResultsCard = ({ iso, club, countrySlug, all = false }) => {
         right={!all && matches.length > 5 ? <Link to={`${base}/results`} style={{ fontSize: "var(--fs-sm)", color: "var(--blue)", fontWeight: 700 }}>{t("leagueActivity.viewAll", "View all")} →</Link> : null}
       />
       <CardBody>
-        {isLoading ? <div className="dash-empty">Loading…</div>
+        {isLoading ? <StatusMessage kind="loading" />
+          : isError ? <StatusMessage kind="error" onRetry={retry} />
           : matches.length === 0 ? <div className="dash-empty">{t("leagueActivity.noResults", "Pending: no public source publishes this league's results yet.")}</div>
             : <>
               {(all ? matches : matches.slice(0, 5)).map((m) => <ClubResultRow key={m.id} m={m} iso={iso} club={club.name} to={`${base}/match/${m.id}`} />)}
@@ -189,7 +191,7 @@ const CountryClubPage = () => {
   const club = iso ? findClub(iso, clubParam) : null;
   const squads = useCountrySquads(club ? iso : null);
   const info = club ? squads.data?.[club.name] ?? null : null;
-  const { matches } = useClubMatches(iso, club);
+  const { matches, isLoading: matchesLoading, isError: matchesError, retry: retryMatches } = useClubMatches(iso, club);
   const perf = useClubPerformance(iso, club);
   const [params, setParams] = useSearchParams();
   // Competiciones de la CAF: la pestaña solo aparece si el club las ha jugado.
@@ -200,11 +202,11 @@ const CountryClubPage = () => {
   const realPlayers = useLeaguePlayers(club ? iso : null).data;
 
 
-  if (!club && apiCountry.isLoading) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
+  if (!club && apiCountry.isLoading) return <div className="wrap"><StatusMessage kind="loading" /></div>;
   if (!club) {
     return (
       <div className="wrap">
-        <div className="dash-empty">{t("pages.countryClub.notFound", "Club not found.")}</div>
+        <StatusMessage kind="notFound" title={t("pages.countryClub.notFound", "Club not found.")} />
       </div>
     );
   }
@@ -228,6 +230,8 @@ const CountryClubPage = () => {
         iso={iso}
         club={club}
         matches={matches}
+        status={matchesError ? "error" : matchesLoading ? "loading" : undefined}
+        onRetry={retryMatches}
         matchPath={(m) => `/country/${slug}/club/${clubSlug(club.name)}/match/${m.id}`}
         leaguePath={`/country/${slug}/league/${club.league.id}`}
         category={isWomenLeague(club.league) ? t("pages.club.gender.FEMININE", "Women") : t("pages.club.gender.MASCULINE", "Men")}
@@ -312,7 +316,7 @@ const CountryClubPage = () => {
                 </div>
                 {squad.length > 0
                   ? <SquadList squad={squad} iso={iso} club={club.name} countrySlug={slug} shirt={identity.kits?.home?.shirt} />
-                  : <div className="dash-empty">{squads.isLoading ? "Loading…" : t("pages.countryClub.squadPending", "Squad list pending: no public source lists this club's current players yet.")}</div>}
+                  : <div className="dash-empty">{squads.isLoading ? t("status.loading", "Loading…") : t("pages.countryClub.squadPending", "Squad list pending: no public source lists this club's current players yet.")}</div>}
               </CardBody>
             </Card>
           </>

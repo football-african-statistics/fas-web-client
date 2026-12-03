@@ -14,6 +14,7 @@ import LeagueStandings from "../components/LeagueStandings";
 import { LeagueFixtures, LeagueResults } from "../components/LeagueActivity";
 import LeagueLeaders from "../components/LeagueLeaders";
 import { standingsIndexOf } from "../hooks/useCountryStandings";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { isApiLeague, standingsForLeague } from "../../apiData/data/apiRegistry";
 
 /**
@@ -47,11 +48,11 @@ const CountryLeaguePage = () => {
     : false;
 
 
-  if (!league && apiCountry.isLoading) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
+  if (!league && apiCountry.isLoading) return <div className="wrap"><StatusMessage kind="loading" /></div>;
   if (!league) {
     return (
       <div className="wrap">
-        <div className="dash-empty">{t("pages.country.leagueNotFound", "League not found.")}</div>
+        <StatusMessage kind="notFound" title={t("pages.country.leagueNotFound", "League not found.")} />
       </div>
     );
   }

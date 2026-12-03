@@ -16,6 +16,7 @@ import { useClubMatches } from "../hooks/useClubMatches";
 import ClubCrest from "../components/ClubCrest";
 import { YouTubePlayer } from "../../media/components/YouTubeGallery";
 import { videoForMatch, VIDEO_CHANNELS } from "../../media/data/youtubeVideos";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
 
 const STATS = ["possession", "shots", "onTarget", "headShots", "keyPasses", "crosses", "dribbles", "duelsWon", "lostPossessions", "corners", "fouls", "yellow", "red", "offsides", "saves", "passes", "passPct"];
@@ -132,7 +133,7 @@ const CountryMatchPage = () => {
   const iso = country?.iso ?? null;
   const apiCountry = useApiCountry(iso);
   const club = iso ? findClub(iso, clubParam) : null;
-  const { matches, season, isLoading } = useClubMatches(iso, club);
+  const { matches, season, isLoading, isError, retry } = useClubMatches(iso, club);
   const squads = useCountrySquads(club ? iso : null).data;
 
   // Partido de la API de otra competición del club (p. ej. la copa): se busca en todas.
@@ -143,9 +144,10 @@ const CountryMatchPage = () => {
   const apiLineups = useMatchLineups(raw?.apiId);
   const apiStats = useTeamMatchStatistics(raw?.apiId);
   usePageCrumb(raw ? `${raw.home.team} – ${raw.away.team}` : null);
-  if (!club && apiCountry.isLoading) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
-  if (!club || (!isLoading && !raw)) return <div className="wrap"><div className="dash-empty">{t("match.notFound", "Match not found.")}</div></div>;
-  if (!raw) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
+  if (!club && apiCountry.isLoading) return <div className="wrap"><StatusMessage kind="loading" /></div>;
+  if (club && isError) return <div className="wrap"><StatusMessage kind="error" onRetry={retry} /></div>;
+  if (!club || (!isLoading && !raw)) return <div className="wrap"><StatusMessage kind="notFound" title={t("match.notFound", "Match not found.")} /></div>;
+  if (!raw) return <div className="wrap"><StatusMessage kind="loading" /></div>;
 
   const squadOf = (side) => (squads?.[side.club ?? side.team]?.squad ?? []).map(toPlayer);
   const playerOf = (id) => apiCountry.data?.ids.player[id] ?? null;

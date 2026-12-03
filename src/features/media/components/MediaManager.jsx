@@ -16,6 +16,7 @@ import { SELECTABLE_OWNER_TYPES } from "../api/ownerSearchApi";
 import EntityFilterPicker from "./EntityFilterPicker";
 import VideoModal from "./VideoModal";
 import ConfirmModal from "./ConfirmModal";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { useMediaStatus } from "../hooks/useMediaStatus";
 
 const MAX_VIDEOS = 3;
@@ -275,7 +276,7 @@ const MediaManager = () => {
             : `All uploaded media (${assets.length})`}
         </div>
         {loading
-          ? <div className="dash-empty">Loading…</div>
+          ? <StatusMessage kind="loading" />
           : (
             <EntityTable
               rows={assets}

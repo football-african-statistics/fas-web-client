@@ -9,6 +9,7 @@ import { teamKey } from "../../competitions/data/international";
 import { useNewsFeed, fromApiArticle } from "../data/useNews";
 import { useNewsItem } from "../hooks/useNewsApi";
 import { newsText, newsImage } from "../components/newsText";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
 
 /** Los artículos de la API tienen id UUID; las noticias generadas, un slug. */
@@ -29,7 +30,7 @@ const NewsArticlePage = () => {
   const n = listed ?? (single.data?.status === "PUBLISHED" ? fromApiArticle(single.data) : null);
   usePageCrumb(n ? newsText(n, t, i18n.language).title : null);
   if (!n && (isLoading || single.isLoading)) return <div className="wrap"><div className="dash-empty" style={{ marginTop: 12 }}>{t("news.loading", "Loading…")}</div></div>;
-  if (!n) return <div className="wrap"><div className="dash-empty" style={{ marginTop: 12 }}>{t("news.notFound", "News not found.")}</div></div>;
+  if (!n) return <div className="wrap"><StatusMessage kind="notFound" title={t("news.notFound", "News not found.")} /></div>;
   const x = newsText(n, t, i18n.language);
   const more = all.filter((o) => o.id !== n.id && (o.comp ? o.comp === n.comp : o.cat === n.cat)).slice(0, 5);
 

@@ -14,6 +14,7 @@ import ClubProfileStats from "../../country/components/ClubProfileStats";
 import { isAfricanLeagueClub, leaguesFor, isWomenLeague, clubSlug } from "../../country/data/countryLeagues";
 import { useNationalSquads } from "../../nationalTeams/hooks/useNationalSquad";
 import { playerPhotoByName } from "../../player/data/playerPhotos";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { WOMEN_LEAGUES, womenLeagueLogoUrl, wafconOf, titleYears } from "../data/womenLeagues";
 
 const TABS = ["overview", "leagues", "teams", "champions", "players"];
@@ -300,7 +301,7 @@ const WomenFootballPage = () => {
           <Card>
             <CardHead title={`⭐ ${t("women.topScorers", "Top scorers")}`} right={<Badge variant="green">{players.length}</Badge>} />
             <CardBody>
-              {squads.isLoading ? <div className="dash-empty">Loading…</div> : <div className="player-grid">{players.slice(0, 60).map(playerTile)}</div>}
+              {squads.isLoading ? <StatusMessage kind="loading" /> : <div className="player-grid">{players.slice(0, 60).map(playerTile)}</div>}
             </CardBody>
           </Card>
         )}

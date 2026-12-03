@@ -336,7 +336,7 @@ const ApiClubView = ({ team }) => {
           ) : (
             <Card>
               <CardHead title={t("pages.club.squad")} />
-              <div className="dash-empty">{players.isLoading ? "Loading…" : t("pages.club.noPlayers", "No players registered with this club yet.")}</div>
+              <div className="dash-empty">{players.isLoading ? t("status.loading", "Loading…") : t("pages.club.noPlayers", "No players registered with this club yet.")}</div>
             </Card>
           )}
         </div>

@@ -35,14 +35,21 @@ export const clubMatchesFrom = (club, standings, espn) => {
   return { matches: mockClubMatches({ club: club.name, teams, row, season, updated: table?.updated }), season };
 };
 
-/** Resultados de un club. Devuelve { matches, season, isLoading }. */
+/**
+ * Resultados de un club. Devuelve { matches, season, isLoading, isError, retry }:
+ * `isError` si no se pudieron cargar la clasificación o los partidos del país
+ * (antes se mostraba "sin resultados" como si no existieran).
+ */
 export function useClubMatches(iso, club) {
   const standings = useCountryStandings(iso);
   const espn = useLeagueMatches(iso);
   // Un club de la API no depende de los datos estáticos del país (ya están en el registro).
   const isLoading = !isApiLeague(club?.league) && ((standingsIndexOf(iso) && standings.isLoading) || (matchesIndexOf(iso) && espn.isLoading));
-  if (!club || isLoading) return { matches: [], season: null, isLoading: Boolean(isLoading) };
-  return { ...clubMatchesFrom(club, standings.data, espn.data), isLoading: false };
+  const isError = !isApiLeague(club?.league) && Boolean(standings.isError || espn.isError);
+  const retry = () => { if (standings.isError) standings.refetch(); if (espn.isError) espn.refetch(); };
+  if (!club || isLoading) return { matches: [], season: null, isLoading: Boolean(isLoading), isError: false, retry };
+  if (isError) return { matches: [], season: null, isLoading: false, isError, retry };
+  return { ...clubMatchesFrom(club, standings.data, espn.data), isLoading: false, isError: false, retry };
 }
 
 /**

@@ -8,6 +8,7 @@
  * - Lanza un GraphQLError con los mensajes del servidor si la respuesta los trae.
  */
 import { API_URL } from "./env";
+import { reportApi } from "./apiStatus";
 import {
   getIdToken,
   getRefreshToken,
@@ -149,10 +150,14 @@ export async function graphqlRequest(query, variables = {}, options = {}) {
       signal,
     });
   } catch (networkErr) {
+    if (networkErr?.name !== "AbortError") reportApi(false);
     throw new GraphQLError(`Error de red al contactar la API: ${networkErr.message}`, {
       status: 0,
     });
   }
+
+  // El servidor responde (aunque sea con un error de la consulta), salvo un 5xx.
+  reportApi(res.status < 500);
 
   let payload = null;
   try {

@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import DashSection from "../../dashboard/components/DashSection";
 import DashField from "../../dashboard/components/DashField";
 import DashAction from "../../dashboard/components/DashAction";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { Card, CardBody } from "../../../components/atoms/Card";
 
 const emptyValues = (fields) => Object.fromEntries(fields.map((f) => [f.name, ""]));
@@ -212,7 +213,7 @@ const CrudPanel = ({
           )}
           <Card style={{ overflowX: "auto" }}>
             {loading ? (
-              <div className="dash-empty">Loading…</div>
+              <StatusMessage kind="loading" />
             ) : loadError ? (
               <div className="dash-empty" style={{ color: "var(--red)" }}>{loadError}</div>
             ) : rows.length === 0 ? (

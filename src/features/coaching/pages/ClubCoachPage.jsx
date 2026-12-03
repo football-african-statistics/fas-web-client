@@ -25,6 +25,7 @@ import { useClubMatches, clubMatchesFrom } from "../../country/hooks/useClubMatc
 import { mainFormationOf, clubSummary } from "../../country/data/clubMatches";
 import CoachMatchesTab from "../components/CoachMatchesTab";
 import ClubCrest from "../../country/components/ClubCrest";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { coachOf, coachProfile, coachPerformance, coachPath } from "../data/coachProfile";
 
 /** Tabla de trayectoria (club, desde–hasta); los clubes de la liga del país enlazan a su ficha. */
@@ -78,8 +79,8 @@ const ClubCoachPage = () => {
   const squads = useCountrySquads(club ? iso : null);
   const [params] = useSearchParams();
   const tab = TABS.includes(params.get("tab")) ? params.get("tab") : TABS[0];
-  if (!rec && apiCountry.isLoading) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
-  if (!rec || !country) return <div className="wrap"><div className="dash-empty">{t("coach.notFound", "Coach not found.")}</div></div>;
+  if (!rec && apiCountry.isLoading) return <div className="wrap"><StatusMessage kind="loading" /></div>;
+  if (!rec || !country) return <div className="wrap"><StatusMessage kind="notFound" title={t("coach.notFound", "Coach not found.")} /></div>;
 
   const base = coachProfile(iso, rec);
   // Con alineaciones reales (ESPN), el sistema que más usa su equipo.
@@ -186,7 +187,7 @@ const ClubCoachPage = () => {
           <Card>
             <CardHead title={t("pages.countryClub.squad", "Squad")} right={<Badge variant="green">{squad.length}</Badge>} />
             <CardBody>
-              {squad.length === 0 && <div className="dash-empty">{squads.isLoading ? "Loading…" : t("pages.countryClub.squadPending", "Squad list pending: no public source lists this club's current players yet.")}</div>}
+              {squad.length === 0 && <div className="dash-empty">{squads.isLoading ? t("status.loading", "Loading…") : t("pages.countryClub.squadPending", "Squad list pending: no public source lists this club's current players yet.")}</div>}
               {positions.map((g) => (
                 <div key={g.pos ?? "other"} style={{ marginBottom: 14 }}>
                   <div className="squad-pos-lbl">{t(`pages.countryClub.pos.${g.pos ?? "other"}`)}</div>

@@ -3,6 +3,7 @@ import NameTail from "../../../components/atoms/NameTail";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ClubCrest from "./ClubCrest";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { clubSummary, mainFormationOf, pitchDots, PITCH } from "../data/clubMatches";
 
 const TREND = {
@@ -56,8 +57,10 @@ Stat.propTypes = { label: PropTypes.string.isRequired, children: PropTypes.node 
  * sistema principal sobre el campo. Todo sale de sus partidos
  * (clubMatchesFrom: reales de ESPN o generados cuadrando con la
  * clasificación), así coincide con la clasificación y la lista de resultados.
+ * `status`: "loading" o "error" mientras no hay partidos que contar: en vez de
+ * ceros (que parecerían datos reales) se muestra el mensaje y "Reintentar".
  */
-const ClubHeader = ({ iso, club, matches, matchPath, leaguePath, shirt, category, star }) => {
+const ClubHeader = ({ iso, club, matches, matchPath, leaguePath, shirt, category, star, status, onRetry }) => {
   const { t } = useTranslation();
   const s = clubSummary(club.name, matches);
   const { formation } = mainFormationOf(club.name, matches);
@@ -75,6 +78,18 @@ const ClubHeader = ({ iso, club, matches, matchPath, leaguePath, shirt, category
           {category && <span className="badge bdim" style={{ marginTop: 2 }}>{category}</span>}
         </div>
 
+        {status ? (
+          <div className="ch-stats" style={{ display: "block", alignSelf: "center" }}>
+            {status === "loading" ? <StatusMessage kind="loading" /> : (
+              <StatusMessage
+                kind="error"
+                onRetry={onRetry}
+                title={t("status.clubStatsTitle", "This club's results couldn't be loaded")}
+                detail={t("status.clubStatsDetail", "The matches, form and goals will appear here when the league data loads. Try again in a few seconds.")}
+              />
+            )}
+          </div>
+        ) : (
         <div className="ch-stats">
           <Stat label={t("pages.countryClub.hero.played", "Matches played")}><div className="ch-big">{s.played}</div></Stat>
           <Stat label={t("pages.countryClub.hero.trend", "Form")}>
@@ -93,12 +108,13 @@ const ClubHeader = ({ iso, club, matches, matchPath, leaguePath, shirt, category
           <Stat label={t("pages.countryClub.hero.draws", "Draws")}><div className="ch-big" style={{ color: "var(--text2)" }}>{s.d.total}</div>{split(s.d)}</Stat>
           <Stat label={t("pages.countryClub.hero.losses", "Losses")}><div className="ch-big" style={{ color: "var(--red)" }}>{s.l.total}</div>{split(s.l)}</Stat>
         </div>
+        )}
 
-        <div className="ch-pitch">
+        {!status && <div className="ch-pitch">
           <div className="ch-lbl">{t("pages.countryClub.hero.formation", "Main formation")}</div>
           <div className="ch-formation">{formation}</div>
           <FormationPitch formation={formation} color={shirt ?? undefined} />
-        </div>
+        </div>}
       </div>
     </div>
   );
@@ -113,6 +129,8 @@ ClubHeader.propTypes = {
   shirt: PropTypes.string,
   category: PropTypes.string,
   star: PropTypes.node,
+  status: PropTypes.oneOf(["loading", "error"]),
+  onRetry: PropTypes.func,
 };
 
 export default ClubHeader;

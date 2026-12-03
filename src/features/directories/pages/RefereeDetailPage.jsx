@@ -157,7 +157,7 @@ const ApiRefereeView = ({ referee }) => {
             <div>
               {matches.length === 0 && (
                 <div className="dash-empty">
-                  {history.isLoading ? "Loading…" : t("pages.referee.noMatches", "No matches assigned yet.")}
+                  {history.isLoading ? t("status.loading", "Loading…") : t("pages.referee.noMatches", "No matches assigned yet.")}
                 </div>
               )}
               {matches.map((m, i) => {
@@ -291,7 +291,7 @@ const RefereeDetailPage = () => {
   return (
     <div className="wrap">
       <div className="dash-empty">
-        {referee.isLoading ? "Loading…" : t("pages.referee.notFound", "Referee not found.")}
+        {referee.isLoading ? t("status.loading", "Loading…") : t("pages.referee.notFound", "Referee not found.")}
       </div>
     </div>
   );

@@ -67,7 +67,7 @@ const StatsHubPage = () => {
         </div>
         {league && group
           ? <LeagueLeaders key={league.id} iso={group.country.iso} league={league} countrySlug={group.country.slug} row />
-          : <div className="dash-empty">{api.isLoading ? "Loading…" : t("leaders.empty", "No data yet.")}</div>}
+          : <div className="dash-empty">{api.isLoading ? t("status.loading", "Loading…") : t("leaders.empty", "No data yet.")}</div>}
       </div>
     </div>
   );
