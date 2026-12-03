@@ -1,10 +1,15 @@
 /**
  * Punto de referencia de cada país africano (por ISO alpha-2), dentro de su
- * territorio: ahí se coloca su bandera en el globo y ahí vuela la cámara al
- * seleccionarlo. Incluye los estados insulares (Cabo Verde, Comoras, Mauricio,
- * Seychelles, Santo Tomé y Príncipe), que no tienen polígono en el GeoJSON
- * 1:110m y solo se ven por su bandera.
+ * territorio: ahí vuela la cámara al seleccionarlo y ahí se coloca el marcador
+ * de los estados insulares (ISLAND_ISOS).
  */
+
+/**
+ * Estados insulares: tienen polígono (public/geo/countries.geojson, escala 1:10m),
+ * pero a escala continental son casi invisibles, así que además llevan un marcador
+ * pulsable (punto → bandera) y la cámara se acerca más al seleccionarlos.
+ */
+export const ISLAND_ISOS = new Set(["CV", "KM", "MU", "SC", "ST"]);
 export const COUNTRY_CENTROIDS = {
   DZ: { lat: 28.0, lng: 2.6 },     // Algeria
   AO: { lat: -12.3, lng: 17.5 },   // Angola

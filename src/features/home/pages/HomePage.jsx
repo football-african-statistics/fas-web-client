@@ -1,7 +1,8 @@
 import { useDispatch } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { setSelectedCountry } from "../../../app/slices/countrySlice";
-import AfricaMap from "../../map/components/AfricaMap";
+import AfricaMap, { AfricaMapWithoutGlobe } from "../../map/components/AfricaMap";
+import MapErrorBoundary from "../../map/components/MapErrorBoundary";
 import Sidebar from "../../sidebar/components/Sidebar";
 import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
@@ -32,7 +33,10 @@ const HomePage = () => {
     <>
       <div className="map-hero">
         <div className="map-area">
-          <AfricaMap onCountrySelect={handleCountrySelect} />
+          {/* Si el mapa falla por completo, la portada sigue usable: buscador + lista de países */}
+          <MapErrorBoundary fallback={<AfricaMapWithoutGlobe />}>
+            <AfricaMap onCountrySelect={handleCountrySelect} />
+          </MapErrorBoundary>
         </div>
         <Sidebar />
       </div>

@@ -35,7 +35,35 @@ const NAME_TO_ISO = {
   "são tomé and príncipe": "ST",
   "sao tome and principe": "ST",
   "são tomé and principe": "ST",
+  // Natural Earth separa Somalilandia (ISO "-99"); en fútbol forma parte de Somalia
+  // (la única federación FIFA/CAF), así que se resuelve, colorea y pulsa como Somalia.
+  "somaliland": "SO",
 };
+
+/**
+ * Países rodeados (total o casi totalmente) por otro: cuando su vecino se eleva
+ * (hover o selección), el enclave quedaría en el fondo de un pozo, tapado por las
+ * paredes del vecino y sin poder pulsarse. Se eleva siempre por encima de ellos.
+ */
+export const ENCLAVE_HOSTS = {
+  LS: ["ZA"],       // Lesoto, dentro de Sudáfrica
+  SZ: ["ZA", "MZ"], // Eswatini, entre Sudáfrica y Mozambique
+  GM: ["SN"],       // Gambia, dentro de Senegal
+};
+
+/** Diferencia de altura (en radios del globo) de un enclave sobre su vecino más alto. */
+const ENCLAVE_LIFT = 0.01;
+
+/**
+ * Altura de un polígono africano: `altitudeOf(iso)` es la altura propia; un enclave
+ * queda siempre `ENCLAVE_LIFT` por encima del más alto entre él y sus vecinos.
+ */
+export function polygonAltitudeFor(iso, altitudeOf) {
+  const own = altitudeOf(iso);
+  const hosts = ENCLAVE_HOSTS[iso];
+  if (!hosts) return own;
+  return Math.max(own, ...hosts.map(altitudeOf)) + ENCLAVE_LIFT;
+}
 
 /** ¿El polígono pertenece al continente africano? */
 export function isAfricanFeature(properties = {}) {
@@ -107,4 +135,49 @@ export function isOnVisibleSide(pov, point) {
 export function fitAltitude({ width, height }, { base, referenceAspect, max }) {
   const aspect = width > 0 && height > 0 ? width / height : referenceAspect;
   return Math.min(max, base * Math.max(1, referenceAspect / aspect));
+}
+
+/** Islas que se dibujan con la principal: las más lejanas (Aldabra, Rodrigues…) quedarían como puntos sueltos. */
+const ISLAND_GROUP_RADIUS_DEG = 2.5;
+/* Seychelles: solo Mahé; Santo Tomé y Príncipe: solo São Tomé. Las
+   demás islas están lejos y harían de la principal un punto. */
+const ISLAND_GROUP_RADIUS_BY_ISO = { SC: 0.15, ST: 0.6 };
+/** Islotes por debajo de este tamaño (px) no se dibujan: serían motas. */
+const MIN_ISLET_PX = 3;
+
+/**
+ * Silueta ampliada de un estado insular para el marcador del mapa. A la escala
+ * del continente las islas miden unos píxeles y su bandera no se ve: al pasar el
+ * ratón se muestra su forma, a `size` px, con la bandera como los demás países.
+ * Proyección equirectangular corregida por la latitud.
+ *
+ * Devuelve { paths, width, height } (un atributo `d` de <path> SVG por isla, para
+ * pintar la bandera entera en cada una) o null.
+ */
+export function islandShapePath(geometry, size = 96, iso = null) {
+  if (!geometry) return null;
+  const polys = geometry.type === "Polygon" ? [geometry.coordinates]
+    : geometry.type === "MultiPolygon" ? geometry.coordinates : [];
+  if (!polys.length) return null;
+  const radius = ISLAND_GROUP_RADIUS_BY_ISO[iso] ?? ISLAND_GROUP_RADIUS_DEG;
+  // Isla principal (la de más vértices) y las cercanas.
+  const main = polys.reduce((a, b) => (b[0].length > a[0].length ? b : a));
+  const [mx, my] = main[0][0];
+  const k = Math.cos((my * Math.PI) / 180);
+  const group = polys
+    .filter((p) => Math.abs(p[0][0][0] - mx) <= radius && Math.abs(p[0][0][1] - my) <= radius)
+    .map((p) => p.map((ring) => ring.map(([lng, lat]) => [lng * k, -lat])));
+  const pts = group.flat(2);
+  const minX = Math.min(...pts.map((p) => p[0])), maxX = Math.max(...pts.map((p) => p[0]));
+  const minY = Math.min(...pts.map((p) => p[1])), maxY = Math.max(...pts.map((p) => p[1]));
+  const scale = size / (Math.max(maxX - minX, maxY - minY) || 1);
+  const r = (n) => Math.round(n * 10) / 10;
+  const paths = group
+    .filter((p) => {
+      const xs = p[0].map((q) => q[0]), ys = p[0].map((q) => q[1]);
+      return p === group[0] || p[0].length === main[0].length
+        || Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * scale >= MIN_ISLET_PX;
+    })
+    .map((p) => p.map((ring) => `M${ring.map(([x, y]) => `${r((x - minX) * scale)},${r((y - minY) * scale)}`).join("L")}Z`).join(""));
+  return { paths, width: Math.max(1, Math.ceil((maxX - minX) * scale)), height: Math.max(1, Math.ceil((maxY - minY) * scale)) };
 }
