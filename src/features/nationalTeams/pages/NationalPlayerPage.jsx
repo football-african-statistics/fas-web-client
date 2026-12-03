@@ -6,6 +6,7 @@ import InfoList from "../../../components/molecules/InfoList";
 import PersonHeader from "../../../components/molecules/PersonHeader";
 import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
 import FavoriteStar from "../../favorites/components/FavoriteStar";
+import CompareLink from "../../compare/components/CompareLink";
 import TabBar from "../../../components/molecules/TabBar";
 import { formatDayMonthYear } from "../../../lib/dateTime";
 import { ageFromDob } from "../../../lib/entityFormat";
@@ -27,6 +28,7 @@ import { nationalPlayerProfile } from "../data/nationalPlayerProfile";
 import PlayerProfileCard from "../../player/components/PlayerProfileCard";
 import { useLeaguePlayers, playerSlug } from "../../player/data/playerProfile";
 import { useCountrySquads, toPlayer } from "../../country/hooks/useCountrySquads";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { agentOfPlayer, agentPath } from "../../directories/data/mockAgents";
 
 const SHIRT = { men: "#2b6cd4", women: "#c2185b" };
@@ -45,7 +47,8 @@ const NationalPlayerPage = () => {
   const lang = i18n.language;
   const iso = String(rawIso ?? "").toUpperCase();
   const gender = params.get("gender") === "women" ? "women" : "men";
-  const all = useNationalPlayers().data;
+  const national = useNationalPlayers();
+  const all = national.data;
   const country = AFRICA_COUNTRIES[iso] ?? null;
   const p = all?.find((x) => x.nation === iso && x.gender === gender && x.slug === slug) ?? null;
   usePageCrumb(p?.name);
@@ -54,8 +57,9 @@ const NationalPlayerPage = () => {
   const africanSquads = useCountrySquads(africanIso).data;
   const teamPath = `/national-teams/${iso}${gender === "women" ? "?gender=women" : ""}`;
 
-  if (!all) return <div className="wrap"><div className="dash-empty" style={{ marginTop: 12 }}>{t("comp.loading", "Loading…")}</div></div>;
-  if (!p || !country) return <div className="wrap"><div className="dash-empty" style={{ marginTop: 12 }}>{t("abroadHub.playerNotFound", "Player not found in the current call-ups.")}</div></div>;
+  if (national.isError) return <div className="wrap"><StatusMessage kind="error" onRetry={() => national.refetch()} /></div>;
+  if (!all) return <div className="wrap"><StatusMessage kind="loading" /></div>;
+  if (!p || !country) return <div className="wrap"><StatusMessage kind="notFound" title={t("abroadHub.playerNotFound", "Player not found in the current call-ups.")} /></div>;
 
   const photo = playerPhotoByName(p.name);
   const age = ageFromDob(p.born);
@@ -85,7 +89,7 @@ const NationalPlayerPage = () => {
       <PersonHeader
         photo={photo ? <img src={photo.url} alt={p.name} title={photo.credit ? `${t("player.photoBy", "Photo")}: ${photo.credit}` : undefined} /> : <Silhouette shirt={SHIRT[gender]} />}
         name={p.name}
-        star={<FavoriteStar kind="player" refId={`/national-teams/${iso}/player/${slug}${gender === "women" ? "?gender=women" : ""}`} to={`/national-teams/${iso}/player/${slug}${gender === "women" ? "?gender=women" : ""}`} label={p.name} sub={nationalityName(iso, lang)} iso={iso} gender={gender} />}
+        star={<><FavoriteStar kind="player" refId={`/national-teams/${iso}/player/${slug}${gender === "women" ? "?gender=women" : ""}`} to={`/national-teams/${iso}/player/${slug}${gender === "women" ? "?gender=women" : ""}`} label={p.name} sub={nationalityName(iso, lang)} iso={iso} gender={gender} />{/* En Comparar: por su clave si juega fuera; si juega en África, por su nombre (su ficha de liga) */}<CompareLink player={p.host ? `nt|${iso}|${gender}|${slug}` : p.name} name={p.name} /></>}
         lines={[
           <Link key="nt" to={teamPath} style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "inherit" }}><NationalCrest iso={iso} gender={gender} size={16} />{nationalityName(iso, lang)} · {t(`nationalTeams.gender.${gender}`)}</Link>,
           <span key="club">{clubNode}</span>,

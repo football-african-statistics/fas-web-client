@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,9 @@ import { findClub, clubSlug } from "../../country/data/countryLeagues";
 import { useLeagueStats } from "../../country/hooks/useClubMatches";
 import { playerPhotoUrl, playerPhotoByName } from "../../player/data/playerPhotos";
 import { FIFA_CODES } from "../../country/data/fifaCodes";
+import StatusMessage from "../../../components/molecules/StatusMessage";
+import { matchScore } from "../../search/data/searchIndex";
+import ShareButton from "../../../components/atoms/ShareButton";
 
 /** Estadísticas de temporada de un jugador de liga (las mismas de su ficha), o null. */
 const useSeasonStats = (player) => {
@@ -25,8 +28,11 @@ const useSeasonStats = (player) => {
 const PlayerPicker = ({ all, value, onPick, label }) => {
   const { t } = useTranslation();
   const [q, setQ] = useState("");
-  const term = q.trim().toLowerCase();
-  const hits = term.length >= 2 ? all.filter((p) => p.name.toLowerCase().includes(term)).slice(0, 8) : [];
+  const term = q.trim();
+  // Sin tildes y por palabras ("solomon agbasi", "agbasi"); el nombre exacto primero.
+  const hits = term.length >= 2
+    ? all.map((p) => [p, matchScore(p.name, term)]).filter(([, s]) => s > 0).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([p]) => p)
+    : [];
   return (
     <div style={{ marginBottom: 12, position: "relative" }}>
       <input
@@ -94,11 +100,24 @@ const ComparePage = () => {
   const byKey = new Map(all.map((p) => [p.key, p]));
   // Por defecto, los dos jugadores de más valor de las ligas africanas.
   const league = all.filter((p) => !p.abroad);
-  const a = byKey.get(params.get("a")) ?? league[0] ?? null;
-  const b = byKey.get(params.get("b")) ?? league[1] ?? null;
+  // `?a=`/`?b=`: clave del jugador o, si no lo es, su nombre (el que mejor coincida).
+  const resolve = (v) => {
+    if (!v) return null;
+    if (byKey.has(v)) return byKey.get(v);
+    const best = all.map((p) => [p, matchScore(p.name, v)]).filter(([, s]) => s >= 3).sort((x, y) => y[1] - x[1])[0];
+    return best?.[0] ?? null;
+  };
+  const a = resolve(params.get("a")) ?? league[0] ?? null;
+  const b = resolve(params.get("b")) ?? league.find((p) => p.key !== a?.key) ?? null;
   const sa = useSeasonStats(a);
   const sb = useSeasonStats(b);
   const pick = (side) => (key) => setParams({ a: side === "a" ? key : a?.key ?? "", b: side === "b" ? key : b?.key ?? "" }, { replace: true });
+  // La URL lleva siempre la clave de los dos jugadores que se ven (también los de
+  // por defecto o los pedidos por nombre): un enlace compartido abre la misma comparativa.
+  const urlA = params.get("a"), urlB = params.get("b");
+  useEffect(() => {
+    if (a && b && (urlA !== a.key || urlB !== b.key)) setParams({ a: a.key, b: b.key }, { replace: true });
+  }, [a, b, urlA, urlB, setParams]);
 
   const num = (n) => (n == null ? null : Number(n));
   const rows = [
@@ -124,10 +143,14 @@ const ComparePage = () => {
         subtitle={t("nav2.compareSub", "Players head to head")}
       />
       <div className="wrap">
-        {valued.isLoading && <div className="dash-empty">Loading…</div>}
+        {valued.isError && <StatusMessage kind="error" onRetry={() => valued.refetch()} />}
+        {valued.isLoading && <StatusMessage kind="loading" />}
         {!valued.isLoading && a && b && (
           <Card>
-            <CardHead title={`${a.name} · ${b.name}`} />
+            <CardHead
+              title={`${a.name} · ${b.name}`}
+              right={<ShareButton title={`${a.name} · ${b.name} — FAS`} text={t("compare.shareText", { a: a.name, b: b.name, defaultValue: "{{a}} vs {{b}} on FAS" })} />}
+            />
             <CardBody>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
                 <PlayerPicker all={all} value={a.key} onPick={pick("a")} label={t("compare.playerA", "Player 1")} />
@@ -146,7 +169,7 @@ const ComparePage = () => {
                   ))}
                 </tbody>
               </table>
-              {(sa.isLoading || sb.isLoading) && <div className="dash-empty">Loading…</div>}
+              {(sa.isLoading || sb.isLoading) && <StatusMessage kind="loading" />}
               {(!a.clubIso || !b.clubIso) && <div className="dash-empty" style={{ marginTop: 8 }}>{t("compare.abroadNote", "Players at clubs outside Africa have no season statistics on FAS yet.")}</div>}
             </CardBody>
           </Card>
