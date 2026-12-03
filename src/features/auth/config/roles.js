@@ -17,22 +17,44 @@ export const ROLES = {
   CLUB: "club",
   ACADEMY: "academy",
   AGENT: "agent",
+  /** Suscriptor (PREMIUM) o usuario público (PUBLIC) de la API: sin panel propio, aterriza en Mi cuenta. */
+  MEMBER: "member",
 };
 
 /** Wildcard granted only to the platform admin. */
 export const ALL = "*";
 
 /**
- * Tipos de usuario que se pueden auto-registrar desde la pantalla pública de
- * registro. Excluye al admin de plataforma (cuenta interna, no auto-registrable).
- * El backend espera el tipo en MAYÚSCULAS (COACH, PLAYER, …); usa `toBackendUserType`.
+ * Perfiles del registro público, los mismos que los planes de suscripción
+ * (/membership): cada uno lleva su plan (`plan`, código de subscriptionPlans) y
+ * el tipo de usuario que acepta la API (`userType`, enum UserType: SUPER_ADMIN,
+ * CLUB_ADMIN, REFEREE, COACH, PREMIUM, PUBLIC). Antes el registro ofrecía tipos
+ * que la API no acepta (PLAYER, CLUB, ACADEMY, AGENT) y no ofrecía Scout.
+ * Los perfiles sin tipo propio en la API se registran como PUBLIC y pasan a
+ * PREMIUM al pagar su plan. PENDIENTE de confirmar con backend (PENDIENTES §1c).
  */
-export const REGISTRABLE_ROLES = Object.values(ROLES).filter(
-  (r) => r !== ROLES.PLATFORM_ADMIN,
-);
+export const REGISTRATION_PROFILES = [
+  { key: "scout", plan: "SCOUTS", userType: "PUBLIC" },
+  { key: "club", plan: "CLUBS", userType: "CLUB_ADMIN" },
+  { key: "coach", plan: "COACHES", userType: "COACH" },
+  { key: "referee", plan: "REFEREES", userType: "REFEREE" },
+  { key: "agent", plan: "AGENTS", userType: "PUBLIC" },
+  { key: "academy", plan: "ACADEMIES", userType: "PUBLIC" },
+  { key: "player", plan: "PLAYER_PKG1", userType: "PUBLIC" },
+  { key: "media", plan: "MEDIA", userType: "PUBLIC" },
+  { key: "betting", plan: "BETTING", userType: "PUBLIC" },
+  { key: "fan", plan: "FANS", userType: "PUBLIC" },
+];
 
-/** Convierte un rol de la app (coach) al tipo de usuario del backend (COACH). */
-export const toBackendUserType = (role) => String(role).toUpperCase();
+/** Perfil de registro por su clave o por el código de su plan (o null). */
+export const registrationProfile = (keyOrPlan) =>
+  REGISTRATION_PROFILES.find((p) => p.key === keyOrPlan || p.plan === keyOrPlan) ?? null;
+
+/**
+ * Rol RBAC que se pide al crear la cuenta (`SignUpInput.role`, obligatorio): siempre
+ * el de menos permisos. El backend lo sube (p. ej. a PREMIUM) cuando se paga el plan.
+ */
+export const SIGN_UP_ROLE = "PUBLIC";
 
 /** Permission catalogue — resource:action. */
 export const PERMISSIONS = {
@@ -100,6 +122,8 @@ export const ROLE_PERMISSIONS = {
     P.PROFILE_VIEW, P.PROFILE_EDIT, P.MEDIA_MANAGE, P.BILLING_MANAGE,
     P.CLIENTS_MANAGE, P.OFFERS_MANAGE, P.TRANSFERS_MANAGE, P.ANALYTICS_VIEW,
   ],
+
+  [ROLES.MEMBER]: [P.PROFILE_VIEW, P.PROFILE_EDIT, P.BILLING_MANAGE],
 };
 
 /** Human-friendly metadata per role (labels, accent colour, icon, home path). */
@@ -111,6 +135,7 @@ export const ROLE_META = {
   [ROLES.CLUB]: { label: "Club", icon: "🏟", color: "var(--blue)", home: "/dashboard/club" },
   [ROLES.ACADEMY]: { label: "Academy", icon: "🎓", color: "var(--blue)", home: "/dashboard/academy" },
   [ROLES.AGENT]: { label: "Agent", icon: "🤝", color: "var(--green)", home: "/dashboard/agent" },
+  [ROLES.MEMBER]: { label: "Member", icon: "👤", color: "var(--green)", home: "/dashboard/account" },
 };
 
 /** True if `role` is granted `permission` (admin wildcard passes everything). */
@@ -125,21 +150,36 @@ export const homeForRole = (role) => ROLE_META[role]?.home || "/dashboard";
 export const isAdminRole = (role) => role === ROLES.PLATFORM_ADMIN;
 
 /**
- * Roles emitidos por el backend en el claim `custom:role` del idToken de Cognito.
- * Son roles de administración de datos de plataforma; no existe un dashboard de
- * persona (coach/player/…) para ellos, así que todos se puentean al rol de la
- * app `platform_admin`, que aterriza en el panel de control interno.
+ * Roles del backend (claim `custom:role` del idToken de Cognito y query `roles`,
+ * comprobado el 03/12/2026): SUPER_ADMIN, CLUB_ADMIN, COACH, REFEREE, PREMIUM y
+ * PUBLIC. ADMIN / EDITOR / VIEWER son los de versiones anteriores de la API.
  */
 export const BACKEND_ROLES = {
   SUPER_ADMIN: "SUPER_ADMIN",
+  CLUB_ADMIN: "CLUB_ADMIN",
+  COACH: "COACH",
+  REFEREE: "REFEREE",
+  PREMIUM: "PREMIUM",
+  PUBLIC: "PUBLIC",
+  // anteriores
   ADMIN: "ADMIN",
   EDITOR: "EDITOR",
   VIEWER: "VIEWER",
 };
 
+const BACKEND_TO_APP = {
+  SUPER_ADMIN: ROLES.PLATFORM_ADMIN,
+  ADMIN: ROLES.PLATFORM_ADMIN,
+  EDITOR: ROLES.PLATFORM_ADMIN,
+  CLUB_ADMIN: ROLES.CLUB,
+  COACH: ROLES.COACH,
+  REFEREE: ROLES.REFEREE,
+};
+
 /**
- * Mapea un rol del backend (custom:role) al rol RBAC de la app. Hoy todos los
- * roles administrativos aterrizan en `platform_admin`; si en el futuro el
- * backend define roles con dashboard propio, añadir aquí el switch.
+ * Rol de la app para el rol del backend. Solo los administradores entran al panel
+ * interno; club, entrenador y árbitro van a su panel; los suscriptores (PREMIUM),
+ * los usuarios públicos y cualquier rol desconocido, a Mi cuenta. (Antes todo
+ * usuario real, también un suscriptor recién registrado, recibía platform_admin.)
  */
-export const mapBackendRole = () => ROLES.PLATFORM_ADMIN;
+export const mapBackendRole = (backendRole) => BACKEND_TO_APP[String(backendRole ?? "").toUpperCase()] ?? ROLES.MEMBER;

@@ -1,24 +1,25 @@
 import PropTypes from "prop-types";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { REGISTRABLE_ROLES } from "../config/roles";
+import { REGISTRATION_PROFILES } from "../config/roles";
 
 /**
  * Registration form (react-hook-form). Presentational: it validates email,
  * password and the account type (userType), then calls
  * `onSubmit({ email, password, userType })`. The page owns the actual sign-up.
- * `userType` is the app role key (coach/player/…); the hook uppercases it for
- * the backend. `onChange` lets the page clear a stale server error as the user
+ * `userType` is the registration profile key (scout/club/coach/…, the same as the
+ * subscription plans); the hook maps it to the API values. `defaultProfile`
+ * preselects it (e.g. the plan chosen in /membership). `onChange` lets the page clear a stale server error as the user
  * types. `checkEmailTaken(email)` (optional, async) rejects emails that already
  * have an account; if it throws, the email is accepted (fail-open).
  */
-const RegisterForm = ({ onSubmit, error, loading = false, onChange, checkEmailTaken }) => {
+const RegisterForm = ({ onSubmit, error, loading = false, onChange, checkEmailTaken, defaultProfile = "" }) => {
   const { t } = useTranslation();
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({ defaultValues: { email: "", password: "", userType: "" } });
+  } = useForm({ defaultValues: { email: "", password: "", userType: defaultProfile } });
 
   const submit = (data) =>
     onSubmit({ email: data.email, password: data.password, userType: data.userType });
@@ -65,13 +66,12 @@ const RegisterForm = ({ onSubmit, error, loading = false, onChange, checkEmailTa
       <select
         className="dash-input"
         aria-label={t("auth.userType")}
-        defaultValue=""
         onChange={() => onChange?.()}
         {...register("userType", { required: t("auth.userTypeRequired") })}
       >
         <option value="" disabled>{t("auth.userTypePlaceholder")}</option>
-        {REGISTRABLE_ROLES.map((role) => (
-          <option key={role} value={role}>{t(`auth.roles.${role}`)}</option>
+        {REGISTRATION_PROFILES.map((p) => (
+          <option key={p.key} value={p.key}>{t(`auth.roles.${p.key}`)}</option>
         ))}
       </select>
       {errors.userType && <div className="red" style={{ fontSize: "var(--fs-sm)", marginTop: 4 }}>{errors.userType.message}</div>}
@@ -95,6 +95,7 @@ RegisterForm.propTypes = {
   loading: PropTypes.bool,
   onChange: PropTypes.func,
   checkEmailTaken: PropTypes.func,
+  defaultProfile: PropTypes.string,
 };
 
 export default RegisterForm;
