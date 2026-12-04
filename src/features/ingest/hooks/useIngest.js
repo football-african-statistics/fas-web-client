@@ -9,6 +9,7 @@ import {
   processDocument,
   reviewDocument,
   reclassifyDocument,
+  reopenDocument,
   deleteDocument,
 } from "../api/ingestApi";
 
@@ -123,6 +124,18 @@ export function useReclassifyDocument() {
  * individual, para que un panel de revisión abierto deje de mostrar el doc
  * borrado (si no, seguiría sirviendo los datos cacheados).
  */
+/** Reabre un documento aprobado/rechazado para corregirlo. */
+export function useReopenDocument() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => reopenDocument(id),
+    onSuccess: (_ok, id) => {
+      qc.invalidateQueries({ queryKey: DOCUMENTS_KEY });
+      qc.removeQueries({ queryKey: ["ingest", "document", id] });
+    },
+  });
+}
+
 export function useDeleteDocument() {
   const qc = useQueryClient();
   return useMutation({

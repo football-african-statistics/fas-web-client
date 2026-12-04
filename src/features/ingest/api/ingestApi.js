@@ -210,6 +210,16 @@ export async function reclassifyDocument(documentId, documentType) {
   return data.ingestionReclassify; // boolean
 }
 
+/** Reabre un documento aprobado/rechazado para volver a revisarlo. */
+export async function reopenDocument(id) {
+  const data = await graphqlRequest(
+    `mutation IngestionReopen($id: ID!) { ingestionReopen(id: $id) }`,
+    { id },
+    { auth: true },
+  );
+  return data.ingestionReopen; // boolean
+}
+
 /** Elimina un documento de ingesta y sus archivos asociados. */
 export async function deleteDocument(id) {
   const data = await graphqlRequest(DELETE_DOCUMENT, { id }, { auth: true });

@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
-import { useDocument, useDocuments, useDeleteDocument } from "../hooks/useIngest";
+import { useDocument, useDocuments, useDeleteDocument, useReopenDocument } from "../hooks/useIngest";
 
 const STATUS_VARIANT = {
   UPLOADED: "dim",
@@ -306,6 +306,8 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
     page,
   );
   const deleteMutation = useDeleteDocument();
+  const reopenMutation = useReopenDocument();
+  const [reopenError, setReopenError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [filesTarget, setFilesTarget] = useState(null);
   /* Consulta fresca al abrir el modal: las presigned URLs de la lista pueden
@@ -367,6 +369,9 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
         style={{ flexShrink: 0 }}
       />
       <CardBody style={{ overflowY: "auto", overflowX: "auto", minHeight: 0, flex: 1 }}>
+        {reopenError && (
+          <p className="text-xs mb-2" style={{ color: "var(--red)" }}>{reopenError}</p>
+        )}
         {/* Status filter tabs */}
         <div className="flex gap-1 mb-3 flex-wrap">
           {STATUS_FILTERS.map((f) => (
@@ -521,6 +526,23 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                       {isReviewable && (
                         <button type="button" className="dash-btn dash-btn-g text-xs" onClick={(e) => { e.stopPropagation(); onSelect?.(doc); }}>
                           Review
+                        </button>
+                      )}
+                      {(doc.status === "APPROVED" || doc.status === "REJECTED") && (
+                        <button
+                          type="button"
+                          className="dash-btn dash-btn-o text-xs"
+                          title={t("ingest.reopenHint", "Reopen for review. The existing entity will be updated on re-approval.")}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setReopenError("");
+                            reopenMutation.mutate(doc.id, {
+                              onSuccess: () => onSelect?.({ ...doc, status: "REVIEW" }),
+                              onError: (err) => setReopenError(err?.message || "Could not reopen"),
+                            });
+                          }}
+                        >
+                          Reopen
                         </button>
                       )}
                       {doc.originalUrl && (
