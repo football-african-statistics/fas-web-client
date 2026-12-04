@@ -8,6 +8,8 @@ import {
   fetchDocument,
   processDocument,
   reviewDocument,
+  reclassifyDocument,
+  reopenDocument,
   deleteDocument,
 } from "../api/ingestApi";
 
@@ -28,16 +30,17 @@ const PROGRESS_POLL_MS = 3000;
  * Lista los documentos de ingesta. Revalida cada 30 s.
  * @param {string} [status] — filtro opcional por DocumentStatus enum.
  */
-export function useDocuments(status) {
+export function useDocuments(filters = {}, page = 1, limit = 25) {
+  const { status, documentType, search } = filters;
   return useQuery({
-    queryKey: status ? [...DOCUMENTS_KEY, status] : DOCUMENTS_KEY,
-    queryFn: () => fetchDocuments(status),
+    queryKey: [...DOCUMENTS_KEY, status ?? "all", documentType ?? "all", search ?? "", page, limit],
+    queryFn: () => fetchDocuments(filters, page, limit),
     staleTime: 30_000,
     /* Respaldo del WebSocket: mientras haya documentos en curso, refrescar la
        lista para que el badge de AV/estado no se quede congelado. */
     refetchInterval: (query) =>
-      Array.isArray(query.state.data) &&
-      query.state.data.some((doc) => NON_TERMINAL_STATUSES.includes(doc.status))
+      Array.isArray(query.state.data?.items) &&
+      query.state.data.items.some((doc) => NON_TERMINAL_STATUSES.includes(doc.status))
         ? PROGRESS_POLL_MS
         : false,
   });
@@ -102,6 +105,18 @@ export function useReviewDocument() {
   });
 }
 
+/** Mutation para cambiar el tipo en REVIEW y re-extraer con el nuevo prompt. */
+export function useReclassifyDocument() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ documentId, documentType }) => reclassifyDocument(documentId, documentType),
+    onSuccess: (_ok, vars) => {
+      qc.invalidateQueries({ queryKey: DOCUMENTS_KEY });
+      qc.invalidateQueries({ queryKey: ["ingest", "document", vars.documentId] });
+    },
+  });
+}
+
 /**
  * Mutation para eliminar un documento de ingesta.
  *
@@ -109,6 +124,18 @@ export function useReviewDocument() {
  * individual, para que un panel de revisión abierto deje de mostrar el doc
  * borrado (si no, seguiría sirviendo los datos cacheados).
  */
+/** Reabre un documento aprobado/rechazado para corregirlo. */
+export function useReopenDocument() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => reopenDocument(id),
+    onSuccess: (_ok, id) => {
+      qc.invalidateQueries({ queryKey: DOCUMENTS_KEY });
+      qc.removeQueries({ queryKey: ["ingest", "document", id] });
+    },
+  });
+}
+
 export function useDeleteDocument() {
   const qc = useQueryClient();
   return useMutation({

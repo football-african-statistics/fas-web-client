@@ -109,6 +109,8 @@ const PlayerDashboard = () => {
               <DashInfoRow label={t("pages.player.kHeight")}>{real.heightCm ? `${real.heightCm} cm` : "—"}</DashInfoRow>
               <DashInfoRow label={t("pages.player.kWeight")}>{real.weightKg ? `${real.weightKg} kg` : "—"}</DashInfoRow>
               <DashInfoRow label={t("pages.player.kFoot")}>{real.preferredFoot || "—"}</DashInfoRow>
+              <DashInfoRow label={t("pages.player.kEmail", "Email")}>{real.email || "—"}</DashInfoRow>
+              <DashInfoRow label={t("pages.player.kPhone", "Phone")}>{real.phone || "—"}</DashInfoRow>
               <DashInfoRow label={t("pages.player.kDataTier", "Data Tier")}>{real.dataTier || "—"}</DashInfoRow>
               <DashInfoRow label={t("pages.player.kMemberSince", "Registered")}>{real.createdAt ? String(real.createdAt).slice(0, 10) : "—"}</DashInfoRow>
               {!mine.data && (

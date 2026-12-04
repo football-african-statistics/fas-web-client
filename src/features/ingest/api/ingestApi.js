@@ -16,15 +16,18 @@ const UPLOAD_DOCUMENT = `mutation IngestionUpload($ingestionUploadInput: Ingesti
   }
 }`;
 
-const GET_DOCUMENTS = `query IngestionDocuments($status: DocumentStatus) {
-  ingestionDocuments(status: $status) {
-    id status avStatus avSignature documentType originalFilename ocrRawText extractedData errorMessage reviewedBy reviewNotes createdAt updatedAt
+const DOCUMENT_FIELDS = `id status avStatus avSignature documentType originalFilename originalUrl additionalFileUrls ocrRawText extractedData errorMessage reviewedBy reviewNotes targetEntityId targetEntityLabel createdAt updatedAt`;
+
+const GET_DOCUMENTS = `query IngestionDocuments($status: DocumentStatus, $documentType: DocumentType, $search: String, $page: Int, $limit: Int) {
+  ingestionDocuments(status: $status, documentType: $documentType, search: $search, page: $page, limit: $limit) {
+    items { ${DOCUMENT_FIELDS} }
+    meta { total page limit totalPages hasNextPage hasPreviousPage }
   }
 }`;
 
 const GET_DOCUMENT = `query IngestionDocument($id: ID!) {
   ingestionDocument(id: $id) {
-    id status avStatus avSignature documentType originalFilename ocrRawText extractedData errorMessage reviewedBy reviewNotes createdAt updatedAt
+    ${DOCUMENT_FIELDS}
   }
 }`;
 
@@ -34,6 +37,10 @@ const PROCESS_DOCUMENT = `mutation IngestionProcess($ingestionProcessInput: Inge
 
 const REVIEW_DOCUMENT = `mutation IngestionReview($input: ReviewDocumentInput!) {
   ingestionReview(input: $input)
+}`;
+
+const RECLASSIFY_DOCUMENT = `mutation IngestionReclassify($input: ReclassifyDocumentInput!) {
+  ingestionReclassify(input: $input)
 }`;
 
 const DELETE_DOCUMENT = `mutation DeleteIngestionDocument($id: ID!) {
@@ -145,8 +152,15 @@ export async function uploadDocument(files, documentType) {
 /* ─── Queries / Mutations estándar ───────────────────────────────────────── */
 
 /** Lista todos los documentos de ingesta (opcionalmente filtrados por status). */
-export async function fetchDocuments(status) {
-  const variables = status ? { status } : {};
+export async function fetchDocuments(filters = {}, page = 1, limit = 25) {
+  const { status, documentType, search } = filters;
+  const variables = {
+    page,
+    limit,
+    ...(status ? { status } : {}),
+    ...(documentType ? { documentType } : {}),
+    ...(search?.trim() ? { search: search.trim() } : {}),
+  };
   const data = await graphqlRequest(GET_DOCUMENTS, variables, { auth: true });
   return data.ingestionDocuments;
 }
@@ -184,6 +198,26 @@ export async function reviewDocument({ documentId, decision, notes, correctedDat
 
   const data = await graphqlRequest(REVIEW_DOCUMENT, { input }, { auth: true });
   return data.ingestionReview; // boolean
+}
+
+/** Cambia el tipo de un documento en REVIEW y relanza el LLM con el nuevo prompt. */
+export async function reclassifyDocument(documentId, documentType) {
+  const data = await graphqlRequest(
+    RECLASSIFY_DOCUMENT,
+    { input: { documentId, documentType } },
+    { auth: true },
+  );
+  return data.ingestionReclassify; // boolean
+}
+
+/** Reabre un documento aprobado/rechazado para volver a revisarlo. */
+export async function reopenDocument(id) {
+  const data = await graphqlRequest(
+    `mutation IngestionReopen($id: ID!) { ingestionReopen(id: $id) }`,
+    { id },
+    { auth: true },
+  );
+  return data.ingestionReopen; // boolean
 }
 
 /** Elimina un documento de ingesta y sus archivos asociados. */

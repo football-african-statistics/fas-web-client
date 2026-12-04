@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
-import { useReviewDocument } from "../hooks/useIngest";
+import { useReviewDocument, useReclassifyDocument } from "../hooks/useIngest";
 import EntitySearch from "./EntitySearch";
 import ProfilePhotoCropper from "./ProfilePhotoCropper";
 import {
@@ -504,6 +504,7 @@ const PLAYER_PROFILE_FIELDS = [
   { key: "placeOfBirth", label: "Place of Birth" },
   { key: "languages", label: "Languages", wide: true },
   { key: "email", label: "Email", type: "email" },
+  { key: "phone", label: "Phone", type: "tel" },
 ];
 
 const CAREER_COLUMNS = [
@@ -698,8 +699,8 @@ const PlayerCvReview = ({ data, onChange, imageUrls, onCropProfile, croppedProfi
                 <img
                   src={croppedProfile.dataUrl}
                   alt="Cropped profile photo preview"
-                  className="rounded-full"
-                  style={{ width: 180, height: 180, objectFit: "cover", border: "2px solid var(--green)" }}
+                  className="rounded"
+                  style={{ maxWidth: 220, maxHeight: 300, width: "auto", height: "auto", objectFit: "contain", border: "2px solid var(--green)" }}
                 />
                 <span className="text-xs" style={{ color: "var(--green)" }}>
                   Cropped profile photo preview
@@ -1683,6 +1684,24 @@ AppointmentTeamResolver.propTypes = {
 const ReviewPanel = ({ document, onComplete }) => {
   const { t } = useTranslation();
   const review = useReviewDocument();
+  const reclassify = useReclassifyDocument();
+
+  const DOCUMENT_TYPE_OPTIONS = [
+    "COACH_PROFILE", "MATCH_SHEET", "PLAYER_CV", "REFEREE_APPOINTMENT",
+    "REFEREE_EVALUATION", "REFEREE_LIST", "REFEREE_PROFILE", "SQUAD_LIST", "TRANSFER_DOC", "UNCLASSIFIED",
+  ];
+  const [selectedType, setSelectedType] = useState(document.documentType);
+
+  const handleReclassify = async () => {
+    if (selectedType === document.documentType) return;
+    setResolveError(null);
+    try {
+      await reclassify.mutateAsync({ documentId: document.id, documentType: selectedType });
+      onComplete?.(); // el documento vuelve a LLM_PROCESSING; se cierra el panel
+    } catch (e) {
+      setResolveError(e.message || "Could not reclassify the document.");
+    }
+  };
 
   const extracted = useMemo(() => {
     if (!document.extractedData) return {};
@@ -1693,6 +1712,7 @@ const ReviewPanel = ({ document, onComplete }) => {
   }, [document.extractedData, document.documentType]);
 
   const [formData, setFormData] = useState(extracted);
+  const [showRawText, setShowRawText] = useState(false);
   const [jsonText, setJsonText] = useState(() => JSON.stringify(extracted, null, 2));
   const [notes, setNotes] = useState("");
   const [resolved, setResolved] = useState({}); // { [refKey]: resolution|null }
@@ -2043,12 +2063,95 @@ const ReviewPanel = ({ document, onComplete }) => {
   };
 
   return (
-    <Card>
+    <Card
+      style={{
+        maxHeight: "70vh",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+      }}
+    >
       <CardHead
         title={t("ingest.review", "Review Document")}
         right={<Badge variant="gold">{document.documentType}</Badge>}
+        style={{ flexShrink: 0 }}
       />
-      <CardBody>
+      <CardBody style={{ overflowY: "auto", minHeight: 0, flex: 1 }}>
+        {/* Type override: re-run the LLM with the prompt of the chosen type */}
+        <div
+          className="mb-4 pb-4 border-b flex flex-wrap items-center gap-2"
+          style={{ borderColor: "var(--border)" }}
+        >
+          <span className="text-xs font-semibold" style={{ color: "var(--text2)" }}>
+            {t("ingest.documentType", "Document type")}
+          </span>
+          <select
+            className="dash-input text-xs"
+            style={{ width: "auto" }}
+            value={selectedType}
+            onChange={(e) => setSelectedType(e.target.value)}
+            disabled={reclassify.isPending}
+            aria-label={t("ingest.reviewType", "Document type for review")}
+          >
+            {DOCUMENT_TYPE_OPTIONS.map((type) => (
+              <option key={type} value={type}>{type}</option>
+            ))}
+          </select>
+          {selectedType !== document.documentType && (
+            <button
+              type="button"
+              className="dash-btn dash-btn-g text-xs"
+              onClick={handleReclassify}
+              disabled={reclassify.isPending}
+              title={t("ingest.reclassifyHint", "Re-extract with this type's prompt")}
+            >
+              {reclassify.isPending
+                ? t("ingest.reclassifying", "Re-extracting…")
+                : t("ingest.reclassify", "Apply type & re-extract")}
+            </button>
+          )}
+        </div>
+
+        {/* Original document + raw OCR text (debugging / verification) */}
+        <div className="mb-4 pb-4 border-b flex flex-wrap items-center gap-3" style={{ borderColor: "var(--border)" }}>
+          {document.originalUrl ? (
+            <a
+              href={document.originalUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="dash-btn dash-btn-o text-xs"
+            >
+              {t("ingest.viewOriginal", "View original document")}
+            </a>
+          ) : (
+            <span className="text-xs" style={{ color: "var(--text3)" }}>
+              {t("ingest.originalUnavailable", "Original document unavailable")}
+            </span>
+          )}
+          {document.ocrRawText && (
+            <button
+              type="button"
+              className="dash-btn dash-btn-o text-xs"
+              onClick={() => setShowRawText((v) => !v)}
+            >
+              {showRawText
+                ? t("ingest.hideOcrText", "Hide OCR text")
+                : t("ingest.showOcrText", "Show OCR text")}
+            </button>
+          )}
+          <span className="text-xs" style={{ color: "var(--text3)" }}>
+            {document.originalFilename}
+          </span>
+        </div>
+        {showRawText && document.ocrRawText && (
+          <pre
+            className="mb-4 p-3 rounded text-xs overflow-auto whitespace-pre-wrap"
+            style={{ background: "var(--card2)", color: "var(--text2)", maxHeight: 260 }}
+          >
+            {document.ocrRawText}
+          </pre>
+        )}
+
         {/* Type-specific review */}
         {renderTypeReview()}
 
@@ -2243,6 +2346,8 @@ ReviewPanel.propTypes = {
   document: PropTypes.shape({
     id: PropTypes.string.isRequired,
     documentType: PropTypes.string.isRequired,
+    originalFilename: PropTypes.string,
+    originalUrl: PropTypes.string,
     extractedData: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
     ocrRawText: PropTypes.string,
   }).isRequired,

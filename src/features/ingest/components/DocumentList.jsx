@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
-import { useDocuments, useDeleteDocument } from "../hooks/useIngest";
+import { useDocument, useDocuments, useDeleteDocument, useReopenDocument } from "../hooks/useIngest";
 
 const STATUS_VARIANT = {
   UPLOADED: "dim",
@@ -13,7 +13,7 @@ const STATUS_VARIANT = {
   REVIEW: "gold",
   APPROVED: "green",
   REJECTED: "red",
-  POOR_QUALITY: "gold",
+  POOR_QUALITY: "red",
   FAILED: "red",
 };
 
@@ -83,23 +83,251 @@ ConfirmDialog.propTypes = {
 };
 
 /**
+ * Modal para ver TODOS los archivos de un documento (páginas de un mismo envío).
+ * La página 1 es el original; las demás vienen en `additionalFileUrls`.
+ */
+const FilesModal = ({ open, doc, onClose, onReview, onDelete }) => {
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    if (open) setActive(0);
+  }, [open, doc?.id]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open || !doc) return null;
+
+  const baseName = doc.originalFilename || "document";
+  const isImage = /\.(jpe?g|png|gif|webp)$/i.test(baseName);
+  const isPdf = /\.pdf$/i.test(baseName);
+  const files = [
+    { url: doc.originalUrl, label: `1 · ${baseName}` },
+    ...(doc.additionalFileUrls || []).map((url, i) => ({
+      url,
+      label: `${i + 2} · ${baseName} (p${i + 2})`,
+    })),
+  ].filter((f) => !!f.url);
+  const current = files[active] || files[0];
+  const canReview = ["REVIEW", "EXTRACTED"].includes(doc.status);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 overflow-hidden"
+      style={{ background: "rgba(0,0,0,.7)" }}
+      onClick={onClose}
+    >
+      <div
+        className="rounded-lg w-full max-w-4xl shadow-xl flex flex-col min-h-0"
+        style={{
+          background: "var(--card1, #1e1e2e)",
+          border: "1px solid var(--border)",
+          maxHeight: "calc(100vh - 1.5rem)",
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className="flex items-center justify-between px-5 py-3 border-b"
+          style={{ borderColor: "var(--border)" }}
+        >
+          <div className="min-w-0">
+            <h3 className="text-base font-semibold truncate" style={{ color: "var(--text1)" }}>
+              {baseName}
+            </h3>
+            <p className="text-xs" style={{ color: "var(--text3)" }}>
+              {files.length} {files.length === 1 ? "file" : "files"}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {canReview && (
+              <button
+                type="button"
+                className="dash-btn dash-btn-g text-xs"
+                onClick={() => { onClose?.(); onReview?.(doc); }}
+              >
+                Review
+              </button>
+            )}
+            <button
+              type="button"
+              className="dash-btn text-xs"
+              style={{ background: "var(--red)", color: "#fff" }}
+              onClick={() => { onClose?.(); onDelete?.(doc); }}
+            >
+              Delete
+            </button>
+            <button
+              type="button"
+              className="dash-btn dash-btn-o text-sm"
+              onClick={onClose}
+              aria-label="Close"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-1 min-h-0">
+          {/* Tira de miniaturas */}
+          <div
+            className="w-28 sm:w-36 overflow-y-auto p-2 flex flex-col gap-2 border-r shrink-0"
+            style={{ borderColor: "var(--border)" }}
+          >
+            {files.map((file, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setActive(i)}
+                className="rounded p-1 text-left transition-colors"
+                style={{
+                  background: i === active ? "var(--card2, rgba(255,255,255,.08))" : "transparent",
+                  border: `1px solid ${i === active ? "var(--blue, #3b82f6)" : "var(--border)"}`,
+                }}
+                title={file.label}
+              >
+                {isImage ? (
+                  <img
+                    src={file.url}
+                    alt={`Page ${i + 1}`}
+                    className="w-full h-20 object-cover rounded"
+                  />
+                ) : (
+                  <div className="w-full h-20 flex items-center justify-center text-3xl">
+                    {isPdf ? "📄" : "📎"}
+                  </div>
+                )}
+                <span className="block text-xs mt-1 truncate" style={{ color: "var(--text2)" }}>
+                  {i + 1}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* Visor del archivo seleccionado */}
+          <div className="flex-1 min-w-0 flex flex-col p-4">
+            <div className="flex-1 min-h-0 flex items-center justify-center overflow-auto">
+              {isImage ? (
+                <img
+                  src={current.url}
+                  alt={current.label}
+                  className="max-h-[52vh] max-w-full object-contain"
+                />
+              ) : isPdf ? (
+                <iframe
+                  src={current.url}
+                  title={current.label}
+                  className="w-full h-[52vh] rounded"
+                />
+              ) : (
+                <a
+                  href={current.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                  style={{ color: "var(--blue, #3b82f6)" }}
+                >
+                  {current.label}
+                </a>
+              )}
+            </div>
+            <div
+              className="flex items-center justify-between gap-2 pt-3 mt-3 border-t"
+              style={{ borderColor: "var(--border)" }}
+            >
+              <span className="text-xs truncate max-w-[45%]" style={{ color: "var(--text2)" }} title={current.label}>
+                {current.label}
+              </span>
+              <div className="flex gap-2 shrink-0">
+                <a
+                  href={current.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="dash-btn dash-btn-o text-xs"
+                >
+                  ↗ Open
+                </a>
+                <a href={current.url} download={current.label} className="dash-btn dash-btn-g text-xs">
+                  ↓ Download
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+FilesModal.propTypes = {
+  open: PropTypes.bool.isRequired,
+  doc: PropTypes.object,
+  onClose: PropTypes.func.isRequired,
+  onReview: PropTypes.func,
+  onDelete: PropTypes.func,
+};
+
+/**
  * Tabla de documentos de ingesta. Muestra filename, tipo, status, fecha.
  * Click en un documento dispara onSelect para abrir tracker o review.
  */
 const STATUS_FILTERS = [
   { value: null, label: "All" },
-  { value: "REVIEW", label: "Pending Review" },
+  { value: "UPLOADED", label: "Uploaded" },
   { value: "PROCESSING", label: "Processing" },
+  { value: "EXTRACTED", label: "Extracted" },
+  { value: "REVIEW", label: "Pending Review" },
   { value: "APPROVED", label: "Approved" },
   { value: "REJECTED", label: "Rejected" },
+  { value: "POOR_QUALITY", label: "Poor Quality" },
 ];
+
+const DOCUMENT_TYPES = [
+  "COACH_PROFILE", "MATCH_SHEET", "PLAYER_CV", "REFEREE_APPOINTMENT",
+  "REFEREE_EVALUATION", "REFEREE_LIST", "REFEREE_PROFILE", "SQUAD_LIST", "TRANSFER_DOC", "UNCLASSIFIED",
+];
+
+/** Corta un nombre largo para que no desborde la tabla; el título muestra el completo. */
+const truncate = (value, max = 42) => {
+  const s = String(value ?? "");
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+};
 
 const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
   const { t } = useTranslation();
   const [statusFilter, setStatusFilter] = useState(null);
-  const { data: documents, isLoading, error } = useDocuments(statusFilter);
+  const [typeFilter, setTypeFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const { data: documents, isLoading, error } = useDocuments(
+    { status: statusFilter, documentType: typeFilter || undefined, search },
+    page,
+  );
   const deleteMutation = useDeleteDocument();
+  const reopenMutation = useReopenDocument();
+  const [reopenError, setReopenError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [filesTarget, setFilesTarget] = useState(null);
+  /* Consulta fresca al abrir el modal: las presigned URLs de la lista pueden
+     haber caducado (staleTime de 30 s, sin refetch en documentos terminales). */
+  const { data: freshDoc } = useDocument(filesTarget?.id ?? null);
+
+  const handleFilter = (value) => {
+    setStatusFilter(value);
+    setPage(1);
+  };
+
+  const handleType = (value) => {
+    setTypeFilter(value);
+    setPage(1);
+  };
+
+  const handleSearch = (value) => {
+    setSearch(value);
+    setPage(1);
+  };
 
   if (isLoading) {
     return (
@@ -123,14 +351,29 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
     );
   }
 
-  const rows = documents ?? [];
+  const rows = documents?.items ?? [];
+  const meta = documents?.meta;
 
   return (
-    <Card style={{ overflowX: "auto" }}>
-      <CardHead title={t("ingest.documents", "Documents")} right={<Badge variant="dim">{rows.length}</Badge>} />
-      <CardBody>
+    <Card
+      style={{
+        maxHeight: "55vh",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+      }}
+    >
+      <CardHead
+        title={t("ingest.documents", "Documents")}
+        right={<Badge variant="dim">{meta?.total ?? rows.length}</Badge>}
+        style={{ flexShrink: 0 }}
+      />
+      <CardBody style={{ overflowY: "auto", overflowX: "auto", minHeight: 0, flex: 1 }}>
+        {reopenError && (
+          <p className="text-xs mb-2" style={{ color: "var(--red)" }}>{reopenError}</p>
+        )}
         {/* Status filter tabs */}
-        <div className="flex gap-1 mb-4 flex-wrap">
+        <div className="flex gap-1 mb-3 flex-wrap">
           {STATUS_FILTERS.map((f) => (
             <button
               key={f.value ?? "all"}
@@ -145,11 +388,45 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                   ? { background: "var(--blue, #3b82f6)" }
                   : { color: "var(--text2)", border: "1px solid var(--border)" }
               }
-              onClick={() => setStatusFilter(f.value)}
+              onClick={() => handleFilter(f.value)}
             >
               {f.label}
             </button>
           ))}
+        </div>
+
+        {/* Type + filename filters */}
+        <div className="flex gap-2 mb-4 flex-wrap items-center">
+          <select
+            className="dash-input text-xs"
+            style={{ width: "auto" }}
+            value={typeFilter}
+            onChange={(e) => handleType(e.target.value)}
+            aria-label={t("ingest.filterType", "Filter by document type")}
+          >
+            <option value="">{t("ingest.allTypes", "All types")}</option>
+            {DOCUMENT_TYPES.map((type) => (
+              <option key={type} value={type}>{type}</option>
+            ))}
+          </select>
+          <input
+            className="dash-input text-xs"
+            style={{ width: 240 }}
+            type="text"
+            value={search}
+            onChange={(e) => handleSearch(e.target.value)}
+            placeholder={t("ingest.searchFilename", "Search filename…")}
+            aria-label={t("ingest.searchFilename", "Search filename…")}
+          />
+          {(typeFilter || search) && (
+            <button
+              type="button"
+              className="dash-btn dash-btn-o text-xs"
+              onClick={() => { setTypeFilter(""); setSearch(""); setPage(1); }}
+            >
+              {t("common.clear", "Clear")}
+            </button>
+          )}
         </div>
 
         {rows.length === 0 ? (
@@ -161,6 +438,7 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                 <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>ID</th>
                 <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>Filename</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Type</th>
+                {/* <th className="text-left text-xs pb-2" style={{ color: "var(--text3)" }}>Entity</th> */}
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Status</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Antivirus</th>
                 <th className="text-center text-xs pb-2" style={{ color: "var(--text3)" }}>Quality</th>
@@ -173,19 +451,52 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                 const isActive = doc.id === selectedId;
                 const isProcessing = ["PROCESSING", "EXTRACTED", "LLM_PROCESSING", "UPLOADED"].includes(doc.status);
                 const isReviewable = doc.status === "REVIEW";
+                const isPoor = doc.status === "POOR_QUALITY";
 
                 return (
                   <tr
                     key={doc.id}
-                    className={`border-t cursor-pointer transition-colors ${isActive ? "bg-blue-500/10" : "hover:bg-white/5"}`}
-                    style={{ borderColor: "var(--border)" }}
+                    className={`border-t cursor-pointer transition-colors ${
+                      isActive
+                        ? "bg-blue-500/10"
+                        : isPoor
+                          ? "bg-red-500/5 hover:bg-red-500/10"
+                          : "hover:bg-white/5"
+                    }`}
+                    style={{ borderColor: isPoor ? "rgba(230,57,70,.35)" : "var(--border)" }}
+                    title={isPoor ? (doc.errorMessage || t("ingest.poorQualityHint", "Low quality — little or unreadable text")) : undefined}
                     onClick={() => onSelect?.(doc)}
                   >
-                    <td className="py-2 text-xs font-mono" style={{ color: "var(--text3)" }}>{doc.id}</td>
-                    <td className="py-2 text-sm">{doc.originalFilename}</td>
+                    <td className="py-2 text-xs font-mono" style={{ color: "var(--text3)" }}>
+                      <span title={doc.id}>{truncate(doc.id, 12)}</span>
+                    </td>
+                    <td className="py-2 text-sm">
+                      <span title={doc.originalFilename} className="block max-w-[180px] truncate">
+                        {truncate(doc.originalFilename, 28)}
+                      </span>
+                    </td>
                     <td className="py-2 text-center">
                       <Badge variant="blue">{doc.documentType}</Badge>
                     </td>
+                    {/* <td className="py-2 text-xs" style={{ color: "var(--text2)" }}>
+                      {doc.targetEntityLabel ? (
+                        doc.targetEntityId ? (
+                          <a
+                            href={`/${doc.documentType === "MATCH_SHEET" ? "matches" : "players"}/${doc.targetEntityId}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="underline"
+                            style={{ color: "var(--blue, #3b82f6)" }}
+                            title={doc.targetEntityId}
+                          >
+                            {truncate(doc.targetEntityLabel, 32)}
+                          </a>
+                        ) : (
+                          <span title={doc.targetEntityLabel}>{truncate(doc.targetEntityLabel, 32)}</span>
+                        )
+                      ) : (
+                        <span style={{ color: "var(--text3)" }}>—</span>
+                      )}
+                    </td> */}
                     <td className="py-2 text-center">
                       <Badge variant={STATUS_VARIANT[doc.status] || "dim"}>{doc.status}</Badge>
                     </td>
@@ -196,7 +507,7 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                     </td>
                     <td className="py-2 text-center">
                       {doc.status === "POOR_QUALITY" ? (
-                        <Badge variant="gold">Poor</Badge>
+                        <Badge variant="red">Poor</Badge>
                       ) : doc.status === "APPROVED" ? (
                         <span className="text-xs" style={{ color: "var(--green)" }}>✓ OK</span>
                       ) : doc.status === "REVIEW" || doc.status === "EXTRACTED" ? (
@@ -217,6 +528,49 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                           Review
                         </button>
                       )}
+                      {(doc.status === "APPROVED" || doc.status === "REJECTED") && (
+                        <button
+                          type="button"
+                          className="dash-btn dash-btn-o text-xs"
+                          title={t("ingest.reopenHint", "Reopen for review. The existing entity will be updated on re-approval.")}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setReopenError("");
+                            reopenMutation.mutate(doc.id, {
+                              onSuccess: () => onSelect?.({ ...doc, status: "REVIEW" }),
+                              onError: (err) => setReopenError(err?.message || "Could not reopen"),
+                            });
+                          }}
+                        >
+                          Reopen
+                        </button>
+                      )}
+                      {doc.originalUrl && (
+                        <>
+                          <button
+                            type="button"
+                            className="dash-btn dash-btn-o text-xs"
+                            onClick={(e) => { e.stopPropagation(); setFilesTarget(doc); }}
+                            title={t("ingest.viewFiles", "View all files")}
+                          >
+                            👁 {t("ingest.files", "Files")}
+                            {(doc.additionalFileUrls?.length || 0) > 0
+                              ? ` (${doc.additionalFileUrls.length + 1})`
+                              : ""}
+                          </button>
+                          <a
+                            href={doc.originalUrl}
+                            download={doc.originalFilename || "document"}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="dash-btn dash-btn-o text-xs"
+                            onClick={(e) => e.stopPropagation()}
+                            title={t("ingest.downloadOriginal", "Download original document")}
+                          >
+                            ↓ {t("ingest.download", "Download")}
+                          </a>
+                        </>
+                      )}
                       <button
                         type="button"
                         className="dash-btn text-xs"
@@ -236,7 +590,43 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
             </tbody>
           </table>
         )}
+
+        {/* Pagination */}
+        {meta && meta.totalPages > 1 && (
+          <div className="flex items-center justify-between mt-4 gap-2 flex-wrap">
+            <button
+              type="button"
+              className="dash-btn dash-btn-o text-xs"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              ‹ {t("common.previous", "Previous")}
+            </button>
+            <span className="text-xs" style={{ color: "var(--text3)" }}>
+              {t("ingest.page", "Page")} {meta.page} / {meta.totalPages}
+              {" · "}
+              {meta.total} {t("ingest.documents", "documents").toLowerCase()}
+            </span>
+            <button
+              type="button"
+              className="dash-btn dash-btn-o text-xs"
+              disabled={!meta.hasNextPage}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              {t("common.next", "Next")} ›
+            </button>
+          </div>
+        )}
       </CardBody>
+
+      {/* Visor de todos los archivos del documento */}
+      <FilesModal
+        open={!!filesTarget}
+        doc={(freshDoc?.id === filesTarget?.id ? freshDoc : filesTarget) || null}
+        onClose={() => setFilesTarget(null)}
+        onReview={(d) => onSelect?.(d)}
+        onDelete={(d) => { deleteMutation.reset(); setDeleteTarget(d); }}
+      />
 
       {/* Delete confirmation popup */}
       <ConfirmDialog

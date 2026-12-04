@@ -1455,6 +1455,8 @@ export default {
       kHeight: "Height",
       kWeight: "Weight",
       kFoot: "Preferred Foot",
+      kEmail: "Email",
+      kPhone: "Phone",
       kContract: "Contract",
       kAgent: "Agent",
       kMarital: "Marital Status",

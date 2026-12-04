@@ -86,6 +86,8 @@ const PlayerPage = () => {
     { k: t("pages.player.kHeight"), v: player.heightCm ? `${player.heightCm} cm` : "—" },
     { k: t("pages.player.kWeight"), v: player.weightKg ? `${player.weightKg} kg` : "—" },
     { k: t("pages.player.kFoot"), v: player.preferredFoot || "—" },
+    { k: t("pages.player.kEmail", "Email"), v: player.email || "—" },
+    { k: t("pages.player.kPhone", "Phone"), v: player.phone || "—" },
     {
       k: t("pages.player.kContract"),
       v: team?.name || t("pages.playersList.freeAgent", "Free agent"),
