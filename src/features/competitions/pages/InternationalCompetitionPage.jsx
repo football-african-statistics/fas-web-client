@@ -14,6 +14,7 @@ import { intlCompetition, pickEdition, teamKey, teamLabel, teamPath, isPlayed } 
 import { clubCrestSrc } from "../../country/data/clubBadge";
 import YouTubeGallery from "../../media/components/YouTubeGallery";
 import { competitionVideos } from "../../media/data/youtubeVideos";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { nationalCrestOf, nationalCrestUrl, nationalBadgeUrl } from "../../nationalTeams/data/teams";
 
 const Stat = ({ label, children }) => (
@@ -127,7 +128,7 @@ const InternationalCompetitionPage = ({ code: codeProp, apiCode = null }) => {
   if (!comp) {
     return (
       <div className="wrap">
-        <div className="dash-empty" style={{ marginTop: 12 }}>{t("intlComp.notFound", "Competition not found.")}</div>
+        <StatusMessage kind="notFound" title={t("intlComp.notFound", "Competition not found.")} />
       </div>
     );
   }

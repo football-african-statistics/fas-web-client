@@ -26,12 +26,31 @@ describe("SearchPage", () => {
     mockGraphqlByOperation(graphqlRequest, API);
   });
 
-  it("does not query the API for terms shorter than 2 characters", () => {
+  it("does not search for terms shorter than 2 characters", () => {
     render(<SearchPage />, { route: "/search?q=e" });
-    expect(graphqlRequest).not.toHaveBeenCalled();
+    expect(graphqlRequest.mock.calls.some((c) => c[0].includes("query Search"))).toBe(false);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("shows API results grouped by type, linking to each profile", async () => {
+  it("finds a squad player by exact name and links to the same profile as the club page", async () => {
+    render(<SearchPage />, { route: "/search?q=Solomon%20Agbasi" });
+    const link = await screen.findByRole("link", { name: /^Solomon Agbasi/ }, { timeout: 15000 }); // carga todas las plantillas
+    expect(link).toHaveAttribute("href", "/country/ghana/club/hearts-of-oak/player/solomon-agbasi");
+  }, 20000);
+
+  it("finds a country without typing its accents and links to the country page", async () => {
+    render(<SearchPage />, { route: "/search?q=cote" });
+    const links = await screen.findAllByRole("link", { name: /^Côte d.Ivoire/ });
+    expect(links.map((a) => a.getAttribute("href"))).toContain("/country/ivory-coast");
+  });
+
+  it("puts the exact club name first and links to its country page", async () => {
+    render(<SearchPage />, { route: "/search?q=hearts%20of%20oak" });
+    const link = await screen.findByRole("link", { name: /^Hearts of Oak/ });
+    expect(link).toHaveAttribute("href", "/country/ghana/club/hearts-of-oak");
+  });
+
+  it("adds the API results to their groups, linking to each profile", async () => {
     render(<SearchPage />, { route: "/search?q=en" });
 
     expect(await screen.findByRole("link", { name: "Stephen Adeyemi" })).toHaveAttribute("href", "/player/p1");

@@ -23,6 +23,7 @@ describe("DashboardLayout", () => {
 
   it("renders admin sections for the platform admin", () => {
     renderShell("platform_admin");
-    expect(screen.getByRole("link", { name: /User Management/ })).toBeInTheDocument();
+    // Desde el panel por rutas, "User Management" es un grupo desplegable.
+    expect(screen.getByRole("button", { name: /User Management/ })).toBeInTheDocument();
   });
 });

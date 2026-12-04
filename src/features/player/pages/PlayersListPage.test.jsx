@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { Routes, Route } from "react-router-dom";
-import { render, screen, userEvent, waitFor } from "../../../test/test-utils";
+import { render, screen, waitFor } from "../../../test/test-utils";
 import PlayersListPage from "./PlayersListPage";
 import PlayerPage from "./PlayerPage";
 
@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 describe("PlayersListPage", () => {
-  it("lists players with position, nationality and club", async () => {
+  it("keeps the FAS directory design even when the API has players (no separate API table)", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ data: mockData }) })),
@@ -39,29 +39,11 @@ describe("PlayersListPage", () => {
 
     renderAt("/player");
 
-    await waitFor(() => expect(screen.getByText("Sadio Mané")).toBeInTheDocument());
-    expect(screen.getByText("Forward")).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "Senegal" })).toBeInTheDocument();
-    expect(screen.getByRole("cell", { name: "Al Nassr" })).toBeInTheDocument();
-    expect(screen.getByText("Achraf Hakimi")).toBeInTheDocument();
-    expect(screen.getByText(/free agent/i)).toBeInTheDocument();
-  });
+    await waitFor(() => expect(document.querySelectorAll(".player-tile").length).toBeGreaterThan(20), { timeout: 60000 });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  }, 90000);
 
-  it("navigates to the player's detail panel when a row is clicked", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ data: mockData }) })),
-    );
-
-    renderAt("/player");
-
-    await waitFor(() => expect(screen.getByText("Sadio Mané")).toBeInTheDocument());
-    await userEvent.click(screen.getByText("Sadio Mané"));
-
-    await waitFor(() => expect(screen.getByText("Player Profile")).toBeInTheDocument());
-  });
-
-  it("shows the FAS players (league squads and internationals abroad) while the API has none", async () => {
+  it("shows the FAS players (league squads and internationals abroad), each linked to its page", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() =>

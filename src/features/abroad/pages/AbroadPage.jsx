@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
@@ -12,6 +11,7 @@ import { formatEuros } from "../../country/data/clubProfile";
 import { nationalityName } from "../../../lib/nationality";
 import { REGIONS, hostFlagUrl, hostName } from "../data/hosts";
 import { useNationalPlayers, abroadSummary, nationalPlayerPath } from "../data/abroad";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { NationalPlayerTile, FlagImg, BarRow, HostClub } from "../components/AbroadParts";
 
 const PAGE = 48;
@@ -30,8 +30,11 @@ const AbroadPage = () => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const [params, setParams] = useSearchParams();
-  const [shown, setShown] = useState(PAGE);
-  const all = useNationalPlayers().data;
+  // "Ver más" en la URL (`?n=`): al volver de una ficha se ve la misma parte de la lista.
+  const shown = Math.max(PAGE, Number(params.get("n")) || PAGE);
+  const showMore = () => { const p = new URLSearchParams(params); p.set("n", String(shown + PAGE)); setParams(p, { replace: true }); };
+  const national = useNationalPlayers();
+  const all = national.data;
   const region = REGIONS.includes(regionParam) ? regionParam : null;
   const gender = params.get("gender") === "women" ? "women" : "men";
   const regionLabel = (r) => t(`abroadHub.regions.${r}`, r);
@@ -46,14 +49,14 @@ const AbroadPage = () => {
     );
   }
   if (regionParam && !region) {
-    return <div className="wrap"><div className="dash-empty" style={{ marginTop: 12 }}>{t("p5.ab.notFound")}</div></div>;
+    return <div className="wrap"><StatusMessage kind="notFound" title={t("p5.ab.notFound")} /></div>;
   }
 
   const set = (k, v) => {
     const p = new URLSearchParams(params);
     if (v == null || v === "") p.delete(k); else p.set(k, v);
+    p.delete("n");
     setParams(p, { replace: true });
-    setShown(PAGE);
   };
   const called = (all ?? []).filter((p) => p.gender === gender);
   const abroad = called.filter((p) => p.host && (!region || p.host.region === region));
@@ -79,7 +82,7 @@ const AbroadPage = () => {
   const genderSwitch = (
     <div role="tablist" style={{ display: "flex", gap: 4, marginTop: 4 }}>
       {["men", "women"].map((g) => (
-        <button key={g} type="button" role="tab" aria-selected={gender === g} onClick={() => { const p = new URLSearchParams(); if (g === "women") p.set("gender", "women"); setParams(p, { replace: true }); setShown(PAGE); }} className={`dash-btn ${gender === g ? "dash-btn-g" : "dash-btn-o"}`} style={{ fontSize: "var(--fs-xs)", padding: "4px 8px" }}>
+        <button key={g} type="button" role="tab" aria-selected={gender === g} onClick={() => { const p = new URLSearchParams(); if (g === "women") p.set("gender", "women"); if (params.get("tab")) p.set("tab", params.get("tab")); setParams(p, { replace: true }); }} className={`dash-btn ${gender === g ? "dash-btn-g" : "dash-btn-o"}`} style={{ fontSize: "var(--fs-xs)", padding: "4px 8px" }}>
           {t(`nationalTeams.gender.${g}`)}
         </button>
       ))}
@@ -123,7 +126,7 @@ const AbroadPage = () => {
           ))}
         </div>
         <TabBar tabs={TABS} active={tab} />
-        {!all && <div className="dash-empty">{t("comp.loading", "Loading…")}</div>}
+        {national.isError ? <StatusMessage kind="error" onRetry={() => national.refetch()} /> : !all && <StatusMessage kind="loading" />}
 
         {all && tab === "overview" && (
           <div className="ov-grid">
@@ -201,7 +204,7 @@ const AbroadPage = () => {
             <div className="player-grid">{filtered.slice(0, shown).map((p) => <NationalPlayerTile key={`${p.nation}-${p.slug}`} p={p} />)}</div>
             {filtered.length > shown && (
               <div style={{ textAlign: "center", marginTop: 14 }}>
-                <button type="button" className="dash-btn dash-btn-o" onClick={() => setShown((n) => n + PAGE)}>{t("abroadHub.more", "Show more")} ({filtered.length - shown})</button>
+                <button type="button" className="dash-btn dash-btn-o" onClick={showMore}>{t("abroadHub.more", "Show more")} ({filtered.length - shown})</button>
               </div>
             )}
             {filtered.length === 0 && <div className="dash-empty">{t("abroadHub.none", "No players match these filters.")}</div>}

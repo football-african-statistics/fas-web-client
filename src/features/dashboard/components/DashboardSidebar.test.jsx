@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "../../../test/test-utils";
+import { render, screen, userEvent } from "../../../test/test-utils";
 import DashboardSidebar from "./DashboardSidebar";
 import { authState } from "../../auth/config/authState";
 
@@ -18,10 +18,15 @@ describe("DashboardSidebar", () => {
     expect(screen.queryByRole("link", { name: /Roster/ })).not.toBeInTheDocument();
   });
 
-  it("shows admin-only sections for the platform admin", () => {
+  it("shows admin-only sections for the platform admin", async () => {
     render(<DashboardSidebar />, { preloadedState: authState("platform_admin") });
-    expect(screen.getByRole("link", { name: /User Management/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Audit Log/ })).toBeInTheDocument();
+    // "User Management" es un grupo desplegable: se abre y muestra su ruta.
+    const group = screen.getByRole("button", { name: /User Management/ });
+    expect(group).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(group);
+    expect(screen.getByRole("link", { name: /User Management/ })).toHaveAttribute("href", "/internal/control/users/users");
+    // Grupo sin sub-secciones: enlace plano a su propia página.
+    expect(screen.getByRole("link", { name: /Ingest/ })).toBeInTheDocument();
   });
 
   it("always offers a way back to the platform", () => {

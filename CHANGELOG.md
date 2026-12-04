@@ -1,5 +1,82 @@
 # Changelog
 
+## 2026-11-25 — Listados con el mismo diseño y datos combinados
+
+### Cambiado
+
+- **`/player`:** siempre el directorio en mosaico de FAS (plantillas, convocados en el extranjero y, dentro, los
+  jugadores de la API con su valor real). Antes, si la API tenía jugadores, solo se veía su tabla.
+- **`/club`:** clubes por país y liga; los de la API, dentro de su país (sin tarjetas aparte).
+- **`/matches`:** una tarjeta por competición (ligas de ESPN + ligas y copas de la API) con las filas de las páginas
+  de liga, pestañas Resultados / Próximos partidos y enlace al resumen. Traducido.
+- **`/stats`:** goleadores, asistentes y minutos con el bloque de las páginas de liga; selector con todas las ligas
+  por país (estáticas y de la API).
+- **`/compare`:** cualquier jugador de FAS (buscador), con el mosaico de las plantillas y sus estadísticas de
+  temporada; el mejor valor en verde. Traducido.
+- **Árbitro de la API (`/referees/:id`):** cabecera `PersonHeader`, como los árbitros FIFA y los jugadores.
+- Tabla de árbitros y bloque de "Suscríbete para ver los datos de contacto" traducidos.
+
+### Añadido
+
+- **Copas nacionales de la API** en la página del país (etiqueta "Copa"), con sus partidos y resúmenes.
+- **Entrenadores de la API** en `/coaches/:iso/:club`; `/coach?coach=` redirige allí y `/coach` a `/coaches`.
+- **Fotos de los jugadores de la API** (`imageUrl`) en la plantilla y la ficha.
+- Solo se piden a la API los países que tienen competiciones (una consulta previa), no los 54.
+
+## 2026-11-25 — Datos de la API con el mismo diseño en toda la web
+
+### Añadido
+
+- **Ligas, clubes, jugadores y partidos de la API en las páginas del menú principal** (`/country/…`), combinados
+  con los de Wikipedia/ESPN y con los mismos componentes (`src/features/apiData/`):
+  - País: la liga de la API aparece junto a las estáticas (antes las sustituía).
+  - Liga: equipos, clasificación, goleadores, asistentes, próximos partidos y resultados.
+  - Club: cabecera con sus partidos, plantilla con los valores de mercado reales, entrenador, resultados.
+  - Jugador: nacimiento, altura, peso, pie y valor de la API.
+  - Partido: goles con asistencias, tarjetas, público, alineaciones (sistema deducido de los titulares) y
+    estadísticas reales; lo que la API no tiene (pases, paradas…) sigue generado.
+- **Rutas antiguas → páginas nuevas:** `/club?team=`, `/player/:id`, `/league/:id`, `/match/:id` y
+  `/national-squad/:id` redirigen a `/country/…`, `/national-teams/:iso` o la página de la competición
+  internacional (AFCON…). Si la entidad no se encuentra, queda la página antigua.
+- **Interruptor `VITE_API_DATA=off`:** solo datos estáticos (para enseñar la web mientras la API de dev tenga
+  datos de prueba).
+
+### Cambiado
+
+- Clasificación, goleadores, asistentes, minutos, cuadro de copa e historial de árbitros piden el equipo y el
+  jugador en la misma consulta: `LeaguePage`, `StatsHubPage`, `CompetitionStages` y las páginas de árbitro ya no
+  descargan las listas completas de equipos (300) y jugadores (500).
+- La miga de pan se actualiza cuando llegan los datos de la API (nombre de la liga en lugar de su id).
+
+## 2026-11-25 — Auditoría de la API y reutilización en las fichas
+
+### Cambiado
+
+- **Cabecera de país** con datos reales (antes los mismos valores de Camerún en los 54 países: "5× CAN",
+  "8 Mundiales", "Ranking #47", "FIFA desde 1962", "28 academias"):
+  - Insignias: títulos o participaciones en la CAN, participaciones en Mundiales, ranking FIFA (Wikipedia; la API
+    solo si falta) y nº de academias.
+  - Zona de la CAF (UNAF, WAFU, COSAFA, CECAFA, UNIFFAC) en lugar de "África Central" para todos.
+  - Tira de cifras: jugadores de las plantillas, divisiones de `countryLeagues`, año del primer partido
+    internacional (sustituye a "Miembro FIFA desde") y academias reales.
+- **Mapa:** se ignoran los contadores de `continentMap`, que la API devuelve con el mismo relleno en todos los países.
+- **Partidos filtrados en el servidor** (`matches(teamId, status…)`) en la ficha de club, de entrenador y en el
+  historial del jugador.
+
+### Añadido
+
+- **Fotos y vídeos** (`MediaGallery`, con duración) en las fichas de club, entrenador, árbitro, partido y liga.
+  Si la entidad no tiene media, no se muestra nada.
+- **Noticias relacionadas** (`RelatedNews`) en club, jugador, partido y liga: noticias de la redacción vinculadas a
+  la entidad.
+- **Favoritos ☆** en las fichas de club, jugador y entrenador de la API.
+- **Estadio y aforo reales** en la ficha de club cuando sus partidos traen estadio.
+
+### Corregido
+
+- Buscador de eventos del gestor de media: `matchEvents(matchId:)` falla en la API, ahora filtra en el cliente.
+- Tests del menú lateral del admin adaptados a los grupos desplegables.
+
 ## 2026-10-20 — Competiciones femeninas de clubes
 
 ### Añadido

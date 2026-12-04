@@ -58,5 +58,6 @@ describe("breadcrumbs", () => {
     expect(labels("/news/42")).toEqual(["Inicio", "Noticias", "Detalle"]);
     expect(labels("/transfers")).toEqual(["Inicio", "Traspasos"]);
     expect(labels("/fas-tv")).toEqual(["Inicio", "FAS TV"]);
+    expect(labels("/fascast")).toEqual(["Inicio", "FASCAST"]);
   });
 });

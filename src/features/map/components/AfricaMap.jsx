@@ -4,11 +4,15 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { setSelectedCountry } from "../../../app/slices/countrySlice";
 import { AFRICA_COUNTRY_LIST } from "../data/africaCountries";
-import { COUNTRY_CENTROIDS, flagUrl } from "../data/countryCentroids";
+import { COUNTRY_CENTROIDS, ISLAND_ISOS, flagUrl } from "../data/countryCentroids";
 import { flagMaterial } from "../utils/flagMaterials";
 import { useAfricaCountries } from "../hooks/useAfricaCountries";
-import { isAfricanFeature, resolveCountry, isOnVisibleSide, fitAltitude } from "../utils/mapHelpers";
+import { isAfricanFeature, isoFromProperties, resolveCountry, isOnVisibleSide, fitAltitude, polygonAltitudeFor, islandShapePath } from "../utils/mapHelpers";
+import { nationalityName } from "../../../lib/nationality";
 import CountrySearch from "../../sidebar/components/CountrySearch";
+import AfricaMapFallback from "./AfricaMapFallback";
+import MapErrorBoundary from "./MapErrorBoundary";
+import { hasWebGL } from "../utils/webgl";
 import Globe from "react-globe.gl";
 
 /** slug → ISO, para volar la cámara al país seleccionado desde el sidebar o la búsqueda. */
@@ -16,56 +20,87 @@ const ISO_BY_SLUG = Object.fromEntries(AFRICA_COUNTRY_LIST.map((c) => [c.slug, c
 const coordsForSlug = (slug) => COUNTRY_CENTROIDS[ISO_BY_SLUG[slug]];
 
 /**
- * Marcador de un país sin polígono en el mapa (estados insulares): un punto que
- * al pasar el ratón se convierte en su bandera. Se puede pulsar para ir a la
- * página del país. Los demás países no llevan marcador: su bandera aparece
- * cubriendo el polígono solo durante el hover.
+ * Marcador de un estado insular (o de un país sin polígono en el mapa): un punto
+ * que se puede pulsar para ir a la página del país. A la escala del continente
+ * las islas miden unos píxeles, así que en hover el marcador muestra lo mismo que
+ * los demás países: la silueta del país (ampliada) rellena con su bandera y la
+ * ficha con clubes, jugadores y divisiones.
  *
  * El renderizador CSS2D reescribe el `transform` del elemento raíz en cada
  * fotograma para colocarlo (ya centrado en el punto), así que la raíz es un
- * contenedor y el cambio punto → bandera se aplica al botón interior.
+ * contenedor y el resto se coloca de forma absoluta respecto al punto.
  */
 const DOT_STYLE = { width: "12px", height: "12px", borderRadius: "50%", border: "2px solid #FFFFFF", background: "#00D46A" };
-const FLAG_STYLE = { width: "36px", height: "24px", borderRadius: "3px", border: "1px solid rgba(255,255,255,0.8)", background: "#0C1625" };
+/* La silueta aparece encima del punto (como una chincheta) y la ficha a un lado:
+   el punto no se mueve, para que siga bajo el cursor. */
+const SHAPE_STYLE = {
+  position: "absolute", left: "50%", bottom: "100%", marginBottom: "6px", transform: "translateX(-50%)",
+  pointerEvents: "none", display: "none", filter: "drop-shadow(0 4px 10px rgba(0,0,0,0.7))",
+};
+const CARD_STYLE = { position: "absolute", top: "50%", transform: "translateY(-50%)", pointerEvents: "none", display: "none", whiteSpace: "nowrap" };
+const ISLAND_SHAPE_SIZE = 96;
+/* Archipiélagos: se dibujan más grandes para que cada isla tenga un tamaño legible. */
+const ISLAND_SHAPE_SIZE_BY_ISO = { CV: 160, KM: 150 };
 
-/** Hover sobre un marcador de isla: el punto se convierte en la bandera del país. */
-const highlightMarker = (el, on) => {
-  const btn = el.firstChild;
-  Object.assign(btn.style, on ? FLAG_STYLE : DOT_STYLE);
-  btn.firstChild.style.display = on ? "block" : "none";
+/** Silueta SVG del país con su bandera entera en cada isla (como la tapa de los demás países). */
+const shapeSvg = (iso, shape) => {
+  const id = `flag-fill-${iso}`;
+  return `<svg width="${shape.width}" height="${shape.height}" viewBox="0 0 ${shape.width} ${shape.height}" style="display:block;max-width:none;overflow:visible">
+    <defs><pattern id="${id}" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1">
+      <image href="${flagUrl(iso)}" width="1" height="1" preserveAspectRatio="none" />
+    </pattern></defs>
+    ${shape.paths.map((d) => `<path d="${d}" fill="url(#${id})" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round" />`).join("")}
+  </svg>`;
 };
 
-const createIslandMarker = (country, { selected, onClick }) => {
+/** Hover sobre un marcador de isla: aparecen su silueta con la bandera y su ficha. */
+const highlightMarker = (el, on) => {
+  el.querySelectorAll("[data-hover]").forEach((n) => { n.style.display = on ? "block" : "none"; });
+};
+
+const createIslandMarker = (country, { label, selected, shape, cardHtml, cardSide, onClick, onHover }) => {
   const root = document.createElement("div");
   root.dataset.iso = country.iso;
   root.style.transition = "opacity .25s ease";
 
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.title = country.name;
-  btn.setAttribute("aria-label", country.name);
+  btn.title = label;
+  btn.setAttribute("aria-label", label);
   btn.dataset.iso = country.iso;
   Object.assign(btn.style, {
     pointerEvents: "auto",
     cursor: "pointer",
     padding: "0",
     display: "block",
-    overflow: "hidden",
     boxShadow: selected ? "0 0 0 3px rgba(0,212,106,0.45), 0 2px 6px rgba(0,0,0,0.6)" : "0 2px 6px rgba(0,0,0,0.6)",
-    transition: "width .15s ease, height .15s ease, border-radius .15s ease",
     ...DOT_STYLE,
   });
-  const img = document.createElement("img");
-  img.src = flagUrl(country.iso);
-  img.alt = "";
-  img.draggable = false;
-  Object.assign(img.style, { width: "100%", height: "100%", objectFit: "cover", display: "none" });
-  btn.appendChild(img);
-  // El propio marcador gestiona su hover (punto → bandera): no depende de React.
-  btn.addEventListener("mouseenter", () => highlightMarker(root, true));
-  btn.addEventListener("mouseleave", () => highlightMarker(root, false));
-  btn.addEventListener("click", (e) => { e.stopPropagation(); onClick(country); });
   root.appendChild(btn);
+
+  // Silueta con la bandera; sin geometría, solo la bandera (36×24).
+  const shapeEl = document.createElement("div");
+  shapeEl.dataset.hover = "shape";
+  Object.assign(shapeEl.style, SHAPE_STYLE);
+  shapeEl.innerHTML = shape
+    ? shapeSvg(country.iso, shape)
+    : `<img src="${flagUrl(country.iso)}" alt="" draggable="false" style="display:block;width:36px;height:24px;max-width:none;object-fit:cover;border-radius:3px;border:1px solid rgba(255,255,255,.8)" />`;
+  root.appendChild(shapeEl);
+
+  if (cardHtml) {
+    const card = document.createElement("div");
+    card.dataset.hover = "card";
+    // Separada del punto lo suficiente para no tapar la silueta (centrada sobre él).
+    const gap = `${Math.max(12, Math.round((shape?.width ?? 0) / 2) + 6)}px`;
+    Object.assign(card.style, CARD_STYLE, cardSide === "left" ? { right: `calc(100% + ${gap})` } : { left: `calc(100% + ${gap})` });
+    card.innerHTML = cardHtml;
+    root.appendChild(card);
+  }
+
+  // El propio marcador gestiona su hover: no depende de React.
+  btn.addEventListener("mouseenter", () => { highlightMarker(root, true); onHover(country.iso); });
+  btn.addEventListener("mouseleave", () => { highlightMarker(root, false); onHover(null); });
+  btn.addEventListener("click", (e) => { e.stopPropagation(); onClick(country); });
   return root;
 };
 
@@ -100,10 +135,44 @@ const ALT = { base: 0.02, selected: 0.06, hovered: 0.14 };
 const FLAG_LIFT = 0.01;
 const flagAltitude = (d) => (d.selected ? ALT.selected : ALT.base) + FLAG_LIFT;
 
+/** Si las fronteras no llegan en este tiempo, se muestra el selector de países sin 3D. */
+const GEOJSON_TIMEOUT_MS = 15000;
+
+/** Título + buscador de la portada: se ven siempre, cargue o no el globo. */
+export const MapHeader = ({ show3dBadge = false }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 z-10">
+      <h3 className="text-sm font-black tracking-wider uppercase flex items-center gap-2" style={{ color: "var(--text2)" }}>
+        {t("map.selectCountry")}
+        {show3dBadge && (
+          <span className="inline-flex items-center px-2 py-0.5 bg-[#00D46A]/10 text-[#00D46A] rounded text-[11px] font-bold">
+            {t("map.globe3d")}
+          </span>
+        )}
+      </h3>
+      <div className="w-full sm:w-72">
+        <CountrySearch />
+      </div>
+    </div>
+  );
+};
+
+/** Portada sin globo: cabecera con buscador + lista de países (WebGL ausente o error). */
+export const AfricaMapWithoutGlobe = () => (
+  <div className="relative w-full h-full flex flex-col p-3 sm:p-6" style={{ background: "var(--bg)" }}>
+    <MapHeader />
+    <AfricaMapFallback />
+  </div>
+);
+
 const AfricaMap = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // Nombre del país en el idioma de la web ("Lesotho" → "Lesoto"); si no, el del dataset.
+  const lang = i18n.resolvedLanguage || i18n.language || "en";
+  const nameOf = useCallback((iso, fallback) => nationalityName(iso, lang) || fallback, [lang]);
   const selectedCountry = useSelector((state) => state.country.selectedCountry);
   const searchTerm = useSelector((state) => state.country.searchTerm);
 
@@ -111,11 +180,18 @@ const AfricaMap = () => {
   const { byIso } = useAfricaCountries();
 
   const [countriesGeoJson, setCountriesGeoJson] = useState({ features: [] });
-  const [hoveredPolygon, setHoveredPolygon] = useState(null);
+  // Sin WebGL el globo no puede dibujarse: se pasa directamente al selector de países.
+  const [webglOk] = useState(hasWebGL);
+  // "loading" | "ready" | "error" (fronteras no disponibles o fuera de tiempo).
+  const [geoStatus, setGeoStatus] = useState(webglOk ? "loading" : "error");
+  // País bajo el ratón (polígono o marcador de isla), por ISO.
+  const [hoveredIso, setHoveredIso] = useState(null);
   // Marcadores creados por el globo (para mostrarlos u ocultarlos según la cámara).
   // Es un conjunto y no un índice por país: en desarrollo (StrictMode) el globo se
   // monta dos veces y puede haber más de un elemento por isla.
   const markerElsRef = useRef(new Set());
+  // ¿Está el ratón sobre un marcador de isla? (su ficha sustituye a la del globo)
+  const markerHoverRef = useRef(false);
 
   const globeBoxRef = useRef(null);
   const globeRef = useRef(null);
@@ -141,13 +217,33 @@ const AfricaMap = () => {
     return () => resizeObserver.disconnect();
   }, [geoLoaded]);
 
-  // Cargar el GeoJSON mundial (fronteras de todos los países, incluidos los 54 africanos).
+  // Cargar el GeoJSON mundial (fronteras de todos los países, incluidos los 54 africanos
+  // con sus islas). Se genera con `node scripts/map/1-geojson.mjs`.
+  // Si falla o tarda demasiado, la portada muestra el selector de países (nunca un
+  // spinner infinito).
   useEffect(() => {
-    fetch("https://vasturiano.github.io/react-globe.gl/example/datasets/ne_110m_admin_0_countries.geojson")
-      .then((res) => res.json())
-      .then((data) => setCountriesGeoJson(data))
-      .catch((err) => console.error("Error loading GeoJSON:", err));
-  }, []);
+    if (!webglOk) return undefined;
+    const ctrl = new AbortController();
+    let unmounted = false;
+    const timer = setTimeout(() => ctrl.abort(), GEOJSON_TIMEOUT_MS);
+    fetch(`${import.meta.env.BASE_URL}geo/countries.geojson`, { signal: ctrl.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (!Array.isArray(data?.features) || !data.features.length) throw new Error("GeoJSON without features");
+        setCountriesGeoJson(data);
+        setGeoStatus("ready");
+      })
+      .catch((err) => {
+        if (unmounted) return; // la portada se cerró antes de terminar la carga
+        console.error("Error loading GeoJSON, showing the country list instead:", err);
+        setGeoStatus("error");
+      })
+      .finally(() => clearTimeout(timer));
+    return () => { unmounted = true; clearTimeout(timer); ctrl.abort(); };
+  }, [webglOk]);
 
   // Vista inicial centrada en África + límites de rotación/zoom.
   const handleGlobeReady = () => {
@@ -219,30 +315,82 @@ const AfricaMap = () => {
     [countriesGeoJson, byIso],
   );
 
-  // Marcadores (punto → bandera en hover) solo para los países sin polígono: las islas.
+  // Ficha del país (tooltip de los polígonos y de los marcadores de isla): bandera +
+  // nombre + clubs / jugadores / divisiones. Fondo sólido (sin transparencias) para
+  // que se lea bien sobre el globo y las banderas.
+  const countryCardHtml = useCallback((country) => {
+    const row = (label, value, color) => `
+      <div style="display: flex; justify-content: space-between; gap: 20px;">
+        <span style="color: #FFFFFF; font-weight: 700;">${label}</span>
+        <span style="font-weight: 800; color: ${color || "#FFFFFF"};">${value}</span>
+      </div>
+    `;
+    return `
+      <div style="min-width: 200px; background: #0C1625; border: 1px solid #2A4A7F; border-radius: 12px; padding: 12px; color: #FFFFFF; font-family: sans-serif; box-shadow: 0 12px 30px rgba(0,0,0,0.7);">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+          <img src="${flagUrl(country.iso)}" alt="" style="width: 36px; height: 24px; max-width: none; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,0.5);" />
+          <div>
+            <div style="font-weight: 800; font-size: 14px;">${nameOf(country.iso, country.name)}</div>
+            <div style="font-size: 11px; color: #FFFFFF; text-transform: uppercase; font-weight: 700;">${country.iso}</div>
+          </div>
+        </div>
+        <div style="font-size: 12px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #1E3354; padding-top: 8px;">
+          ${row(t("map.clubs"), country.clubs ?? 0)}
+          ${row(t("map.players"), country.players ?? 0)}
+          ${row(t("map.divisions"), country.divisions ?? 0, "#00D46A")}
+        </div>
+        <div style="font-size: 10px; color: #00D46A; margin-top: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: .5px;">
+          ${t("map.clickToExplore")}
+        </div>
+      </div>
+    `;
+  }, [t, nameOf]);
+
+  // Silueta ampliada de cada isla (para su marcador), a partir de su polígono.
+  const islandShapes = useMemo(() => {
+    const shapes = {};
+    for (const f of countriesGeoJson.features) {
+      const iso = isAfricanFeature(f.properties) ? resolveCountry(f.properties, byIso)?.iso : null;
+      if (iso && ISLAND_ISOS.has(iso)) shapes[iso] = islandShapePath(f.geometry, ISLAND_SHAPE_SIZE_BY_ISO[iso] ?? ISLAND_SHAPE_SIZE, iso);
+    }
+    return shapes;
+  }, [countriesGeoJson, byIso]);
+
+  // Marcadores (punto → silueta con bandera + ficha en hover) para las islas y los
+  // países sin polígono.
   const flagsData = useMemo(
     () => AFRICA_COUNTRY_LIST
-      .filter((c) => COUNTRY_CENTROIDS[c.iso] && !polygonIsos.has(c.iso))
+      .filter((c) => COUNTRY_CENTROIDS[c.iso] && (ISLAND_ISOS.has(c.iso) || !polygonIsos.has(c.iso)))
       .map((c) => ({
         country: byIso[c.iso] || c,
         ...COUNTRY_CENTROIDS[c.iso],
         selected: c.slug === selectedKey,
+        shape: islandShapes[c.iso] ?? null,
       })),
-    [byIso, selectedKey, polygonIsos],
+    [byIso, selectedKey, polygonIsos, islandShapes],
   );
 
   // País bajo el ratón: se eleva sobre el resto y su bandera cubre todo el país.
   const polygonIso = (d) => resolveCountry(d.properties, byIso)?.iso ?? null;
-  const hoveredIso = hoveredPolygon ? polygonIso(hoveredPolygon) : null;
   const isHoveredPolygon = (d) => hoveredIso !== null && isAfricanFeature(d.properties) && polygonIso(d) === hoveredIso;
+  const handlePolygonHover = (polygon) => setHoveredIso(polygon ? polygonIso(polygon) : null);
 
   // Crea el marcador y lo registra; nace visible u oculto según la cámara actual.
   const renderFlag = useCallback((d) => {
-    const el = createIslandMarker(d.country, { selected: d.selected, onClick: openCountry });
+    const el = createIslandMarker(d.country, {
+      label: nameOf(d.country.iso, d.country.name),
+      selected: d.selected,
+      shape: d.shape,
+      cardHtml: countryCardHtml(d.country),
+      // La ficha va hacia el interior del continente (no se sale de la caja).
+      cardSide: d.lng > 20 ? "left" : "right",
+      onClick: openCountry,
+      onHover: (iso) => { markerHoverRef.current = Boolean(iso); setHoveredIso(iso); },
+    });
     markerElsRef.current.add(el);
     setFlagVisibility(el, isOnVisibleSide(globeRef.current?.pointOfView?.(), d));
     return el;
-  }, [openCountry]);
+  }, [openCountry, nameOf, countryCardHtml]);
 
   // En cada fotograma en que cambia la cámara (arrastre, zoom o vuelo animado),
   // muestra solo los marcadores de la cara visible del globo.
@@ -274,8 +422,13 @@ const AfricaMap = () => {
   // Tooltip: bandera + nombre + clubs / jugadores / divisiones. Fondo sólido (sin
   // transparencias) para que se lea bien sobre el globo y las banderas.
   const getTooltipHtml = (polygon) => {
+    // Con el ratón sobre un marcador de isla, la ficha la muestra el marcador (el
+    // globo también detecta la isla bajo el punto y la duplicaría).
+    if (markerHoverRef.current) return "";
     const isAfrica = isAfricanFeature(polygon.properties);
-    const bareName = polygon.properties.NAME || polygon.properties.name || "";
+    const rawName = polygon.properties.NAME || polygon.properties.name || "";
+    const rawIso = isoFromProperties(polygon.properties);
+    const bareName = rawIso ? nameOf(rawIso, rawName) : rawName;
     const country = resolveCountry(polygon.properties, byIso);
 
     if (!isAfrica || !country) {
@@ -285,64 +438,41 @@ const AfricaMap = () => {
         </div>
       `;
     }
-
-    const row = (label, value, color) => `
-      <div style="display: flex; justify-content: space-between; gap: 20px;">
-        <span style="color: #FFFFFF; font-weight: 700;">${label}</span>
-        <span style="font-weight: 800; color: ${color || "#FFFFFF"};">${value}</span>
-      </div>
-    `;
-
-    return `
-      <div style="min-width: 200px; background: #0C1625; border: 1px solid #2A4A7F; border-radius: 12px; padding: 12px; color: #FFFFFF; font-family: sans-serif; box-shadow: 0 12px 30px rgba(0,0,0,0.7);">
-        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
-          <img src="${flagUrl(country.iso)}" alt="" style="width: 36px; height: 24px; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,0.5);" />
-          <div>
-            <div style="font-weight: 800; font-size: 14px;">${country.name}</div>
-            <div style="font-size: 11px; color: #FFFFFF; text-transform: uppercase; font-weight: 700;">${country.iso}</div>
-          </div>
-        </div>
-        <div style="font-size: 12px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #1E3354; padding-top: 8px;">
-          ${row(t("map.clubs"), country.clubs ?? 0)}
-          ${row(t("map.players"), country.players ?? 0)}
-          ${row(t("map.divisions"), country.divisions ?? 0, "#00D46A")}
-        </div>
-        <div style="font-size: 10px; color: #00D46A; margin-top: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: .5px;">
-          ${t("map.clickToExplore")}
-        </div>
-      </div>
-    `;
+    return countryCardHtml(country);
   };
 
-  if (!countriesGeoJson.features.length) {
+  if (geoStatus === "error") return <AfricaMapWithoutGlobe />;
+
+  if (geoStatus === "loading") {
     return (
-      <div className="relative w-full h-full flex flex-col items-center justify-center min-h-[500px]" style={{ background: "var(--bg)", color: "var(--text3)" }}>
-        <div className="flex flex-col items-center space-y-4">
-          <div className="w-10 h-10 border-4 border-[#00D46A]/20 border-t-[#00D46A] rounded-full animate-spin"></div>
-          <span className="text-xs font-bold tracking-widest uppercase" style={{ color: "var(--text2)" }}>{t("map.loading")}</span>
+      <div className="relative w-full h-full flex flex-col p-3 sm:p-6" style={{ background: "var(--bg)" }}>
+        <MapHeader />
+        <div className="flex-1 flex flex-col items-center justify-center min-h-[400px]" style={{ color: "var(--text3)" }}>
+          <div className="flex flex-col items-center space-y-4">
+            <div className="w-10 h-10 border-4 border-[#00D46A]/20 border-t-[#00D46A] rounded-full animate-spin"></div>
+            <span className="text-xs font-bold tracking-widest uppercase" style={{ color: "var(--text2)" }}>{t("map.loading")}</span>
+          </div>
         </div>
       </div>
     );
   }
 
   const polygonSlug = (d) => resolveCountry(d.properties, byIso)?.slug;
+  // Altura propia de un país africano (por ISO): hover > seleccionado > base.
+  const altitudeOfIso = (iso) => {
+    // Las islas apenas se elevan: con una base de pocos píxeles, una columna alta
+    // solo deja ver sus paredes (rayas). Su silueta la muestra el marcador.
+    if (iso && iso === hoveredIso) return ISLAND_ISOS.has(iso) ? ALT.selected : ALT.hovered;
+    if (iso && selectedKey && byIso[iso]?.slug === selectedKey) return ALT.selected;
+    return ALT.base;
+  };
 
   return (
     <div className="relative w-full h-full flex flex-col p-3 sm:p-6" style={{ background: "var(--bg)" }}>
-      {/* Título + búsqueda */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 z-10">
-        <h3 className="text-sm font-black tracking-wider uppercase flex items-center gap-2" style={{ color: "var(--text2)" }}>
-          {t("map.selectCountry")}
-          <span className="inline-flex items-center px-2 py-0.5 bg-[#00D46A]/10 text-[#00D46A] rounded text-[11px] font-bold">
-            {t("map.globe3d")}
-          </span>
-        </h3>
-        <div className="w-full sm:w-72">
-          <CountrySearch />
-        </div>
-      </div>
+      <MapHeader show3dBadge />
 
-      {/* Globo 3D */}
+      {/* Globo 3D; si falla al dibujarse (WebGL), la lista de países ocupa su lugar */}
+      <MapErrorBoundary fallback={<AfricaMapFallback />}>
       <div ref={globeBoxRef} className="africa-globe flex-1 flex items-center justify-center overflow-hidden rounded-xl relative" style={{ background: "var(--bg2)", border: "1px solid var(--border)" }}>
         <Globe
           ref={globeRef}
@@ -356,11 +486,9 @@ const AfricaMap = () => {
           polygonsData={countriesGeoJson.features}
           polygonAltitude={(d) => {
             if (!isAfricanFeature(d.properties)) return 0.002;
-            const isSelected = selectedKey && polygonSlug(d) === selectedKey;
-            const isHovered = isHoveredPolygon(d);
-            if (isHovered) return ALT.hovered;
-            if (isSelected) return ALT.selected;
-            return ALT.base;
+            const iso = polygonIso(d);
+            // Lesoto, Eswatini y Gambia quedan siempre por encima de su vecino.
+            return iso ? polygonAltitudeFor(iso, altitudeOfIso) : ALT.base;
           }}
           polygonCapColor={(d) => {
             if (!isAfricanFeature(d.properties)) return "rgba(255, 255, 255, 0.04)";
@@ -372,7 +500,7 @@ const AfricaMap = () => {
           polygonSideColor={(d) => {
             if (!isAfricanFeature(d.properties)) return "rgba(255, 255, 255, 0.01)";
             const isSelected = selectedKey && polygonSlug(d) === selectedKey;
-            if (isHoveredPolygon(d)) return "rgba(255, 255, 255, 0.35)";
+            if (isHoveredPolygon(d) && !ISLAND_ISOS.has(polygonIso(d))) return "rgba(255, 255, 255, 0.35)";
             if (isSelected) return "rgba(0, 212, 106, 0.45)";
             return "rgba(24, 43, 73, 0.5)";
           }}
@@ -388,7 +516,7 @@ const AfricaMap = () => {
           polygonsTransitionDuration={250}
           polygonLabel={getTooltipHtml}
           onPolygonClick={handlePolygonClick}
-          onPolygonHover={setHoveredPolygon}
+          onPolygonHover={handlePolygonHover}
           onGlobeReady={handleGlobeReady}
           htmlElementsData={flagsData}
           htmlLat="lat"
@@ -399,6 +527,7 @@ const AfricaMap = () => {
           htmlElementVisibilityModifier={keepLibraryVisibility}
         />
       </div>
+      </MapErrorBoundary>
     </div>
   );
 };

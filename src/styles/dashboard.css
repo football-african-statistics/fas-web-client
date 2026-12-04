@@ -138,6 +138,14 @@
   padding: 16px; border: 1px dashed var(--border2); border-radius: 8px;
   color: var(--text3); font-size: 12px; text-align: center;
 }
+/* Mensajes de estado (StatusMessage): error, no encontrado, sin datos */
+.status-msg .status-title { font-size: 14px; font-weight: 800; color: var(--text); }
+.status-msg .status-detail { margin: 6px auto 0; max-width: 560px; font-size: 13px; color: var(--text2); line-height: 1.45; }
+.status-msg .status-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+.status-msg .status-actions a { text-decoration: none; }
+.status-error { border-color: rgba(255, 184, 0, .45); }
+.api-banner { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; margin: 10px 20px 0; padding: 10px 14px; border-radius: 10px; background: rgba(255, 184, 0, .1); border: 1px solid rgba(255, 184, 0, .4); color: var(--text); font-size: 13px; line-height: 1.45; }
+.api-banner-close { background: none; border: 0; color: var(--text2); cursor: pointer; font-size: 14px; padding: 2px 4px; }
 
 /* ── RESPONSIVE ── */
 @media (max-width: 860px) {

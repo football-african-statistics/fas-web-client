@@ -13,7 +13,6 @@ vi.mock("../../../lib/graphqlClient", async (orig) => ({
 }));
 import { graphqlRequest } from "../../../lib/graphqlClient";
 import PlayerPage from "./PlayerPage";
-import PlayersListPage from "./PlayersListPage";
 
 const PLAYER = {
   id: "p1", firstName: "Vincent", lastName: "Aboubakar", dateOfBirth: "1992-01-22", nationality: "CMR",
@@ -78,14 +77,4 @@ describe("PlayerPage with real API details", () => {
     expect(screen.queryByText("@ Canon Yaoundé")).not.toBeInTheDocument();
   });
 
-  it("PlayersListPage filters by name and sorts by market value", async () => {
-    const { default: userEvent } = await import("@testing-library/user-event");
-    render(<PlayersListPage />);
-    expect(await screen.findByText(/Vincent Aboubakar/)).toBeInTheDocument();
-    expect(screen.getAllByText("€8M").length).toBeGreaterThan(0);
-
-    await userEvent.type(screen.getByRole("textbox", { name: "Search players" }), "young");
-    expect(screen.queryByText(/Vincent Aboubakar/)).not.toBeInTheDocument();
-    expect(screen.getByText("Young Talent")).toBeInTheDocument();
-  });
 });

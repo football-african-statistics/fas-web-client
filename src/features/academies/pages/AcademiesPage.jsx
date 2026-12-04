@@ -1,13 +1,14 @@
 import { academyLogoUrl } from "../data/academyLogos";
 import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
 import { ACADEMIES, AGE_GROUPS, GENDERS, genderOf, sortName } from "../data/academies";
 import { AFRICA_COUNTRIES } from "../../map/data/africaCountries";
 import { useCountryFilter } from "../../country/hooks/useCountryFilter";
 import { CountryPicker, PendingCountry } from "../../country/components/CountryBrowse";
+import { useUrlParams } from "../../../lib/useUrlParams";
 
+const ACADEMY_FILTERS = { letter: "", q: "", gender: "", age: "" };
 const academyCounts = ACADEMIES.reduce((acc, a) => { acc[a.iso] = (acc[a.iso] ?? 0) + 1; return acc; }, {});
 const initialOf = (a) => sortName(a).charAt(0).toUpperCase();
 
@@ -20,10 +21,8 @@ const initialOf = (a) => sortName(a).charAt(0).toUpperCase();
  */
 const AcademiesPage = () => {
   const { t } = useTranslation();
-  const [letter, setLetter] = useState("");
-  const [q, setQ] = useState("");
-  const [gender, setGender] = useState("");
-  const [age, setAge] = useState("");
+  // Filtros en la URL: se conservan al volver de la ficha de una academia.
+  const [{ letter, q, gender, age }, update] = useUrlParams(ACADEMY_FILTERS);
   const [iso, setIso] = useCountryFilter();
 
   const sorted = [...ACADEMIES].sort((a, b) => sortName(a).localeCompare(sortName(b)));
@@ -52,28 +51,28 @@ const AcademiesPage = () => {
         subtitle={t("pages.academies.dirSubReal", { count: ACADEMIES.length, countries: Object.keys(academyCounts).length, defaultValue: "{{count}} academies in {{countries}} countries · Browse by country, gender or name" })}
       >
         <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 14 }}>
-          <button type="button" style={pill(!letter)} onClick={() => setLetter("")}>{t("pages.academies.all", "All")}</button>
+          <button type="button" style={pill(!letter)} onClick={() => update({ letter: "" })}>{t("pages.academies.all", "All")}</button>
           {letters.map((l) => (
-            <button type="button" key={l} style={pill(letter === l)} onClick={() => setLetter(l)}>{l}</button>
+            <button type="button" key={l} style={pill(letter === l)} onClick={() => update({ letter: l })}>{l}</button>
           ))}
         </div>
       </PageHero>
 
       <div className="wrap">
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-          <input className="dash-input" style={{ maxWidth: 260 }} aria-label="Search academies" placeholder={t("pages.academies.search", "Search by name, city or country…")} value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="dash-input" style={{ maxWidth: 260 }} aria-label="Search academies" placeholder={t("pages.academies.search", "Search by name, city or country…")} value={q} onChange={(e) => update({ q: e.target.value })} />
           <CountryPicker value={iso} onChange={setIso} counts={academyCounts} />
-          <select className="dash-select" style={{ maxWidth: 200 }} aria-label="Gender" value={gender} onChange={(e) => setGender(e.target.value)}>
+          <select className="dash-select" style={{ maxWidth: 200 }} aria-label="Gender" value={gender} onChange={(e) => update({ gender: e.target.value })}>
             <option value="">{t("pages.academies.allGenders", "All genders")}</option>
             {GENDERS.map((g) => <option key={g} value={g}>{t(`pages.academies.gender.${g}`)}</option>)}
           </select>
-          <select className="dash-select" style={{ maxWidth: 180 }} aria-label="Age group" value={age} onChange={(e) => setAge(e.target.value)}>
+          <select className="dash-select" style={{ maxWidth: 180 }} aria-label="Age group" value={age} onChange={(e) => update({ age: e.target.value })}>
             <option value="">{t("pages.academies.allAgeGroups", "All age groups")}</option>
             {AGE_GROUPS.map((n) => <option key={n} value={n}>U{n}</option>)}
           </select>
           <span className="mn" style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{t("pages.academies.resultCount", { count: rows.length, defaultValue: "{{count}} academies" })}</span>
           {(letter || q || gender || age) && (
-            <button type="button" className="dash-btn dash-btn-o" onClick={() => { setLetter(""); setQ(""); setGender(""); setAge(""); }}>{t("pages.academies.clearFilters", "Clear filters")}</button>
+            <button type="button" className="dash-btn dash-btn-o" onClick={() => update({ letter: "", q: "", gender: "", age: "" })}>{t("pages.academies.clearFilters", "Clear filters")}</button>
           )}
         </div>
 

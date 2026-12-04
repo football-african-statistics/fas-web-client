@@ -92,7 +92,7 @@ const AgentsDirectoryPage = () => {
         </Card>
         )}
         <div style={{ maxWidth: 480, marginTop: 16 }}>
-          <PlanGate feature="agent contact details">
+          <PlanGate feature={t("planGate.agentContact", "agent contact details")}>
             <div style={{ fontSize: 12, color: "var(--text3)" }}>You have contact access on your current plan.</div>
           </PlanGate>
         </div>

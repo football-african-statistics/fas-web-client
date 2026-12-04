@@ -1,4 +1,3 @@
-import { useState } from "react";
 import PropTypes from "prop-types";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -22,6 +21,7 @@ import { usePlayers } from "../../players/hooks/usePlayers";
 import { useTeams } from "../../teams/hooks/useTeams";
 import { hostFlagUrl, hostName } from "../../abroad/data/hosts";
 import { FlagImg, BarRow } from "../../abroad/components/AbroadParts";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { useValuedPlayers, sumBy } from "../data/marketValue";
 
 const PAGE = 48;
@@ -52,20 +52,28 @@ const MarketValuePage = () => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const [params, setParams] = useSearchParams();
-  const [shown, setShown] = useState(PAGE);
-  const all = useValuedPlayers().data;
+  const shown = Math.max(PAGE, Number(params.get("n")) || PAGE);
+  const valued = useValuedPlayers();
+  const all = valued.data;
   const apiPlayers = usePlayers({ page: 1, limit: 1000 });
   const apiTeams = useTeams({ page: 1, limit: 500 });
   const gender = params.get("gender") === "women" ? "women" : "men";
 
-  const teamName = (id) => (apiTeams.data?.items ?? []).find((tm) => tm.id === id)?.name;
-  const ranked = (apiPlayers.data?.items ?? []).filter((p) => p.marketValue).sort((a, b) => b.marketValue - a.marketValue).slice(0, 20);
+  const teamOf = (id) => (apiTeams.data?.items ?? []).find((tm) => tm.id === id);
+  const teamName = (id) => teamOf(id)?.name;
+  // Ranking de la API solo con los jugadores de la vista elegida (por el sexo de su
+  // equipo): antes la vista femenina mostraba jugadores de equipos masculinos.
+  const API_GENDER = { men: "MASCULINE", women: "FEMININE" };
+  const ranked = (apiPlayers.data?.items ?? [])
+    .filter((p) => p.marketValue && teamOf(p.teamId)?.teamGender === API_GENDER[gender])
+    .sort((a, b) => b.marketValue - a.marketValue).slice(0, 20);
+  const genderLabel = t(`mv.genders.${gender}`);
 
   const set = (k, v) => {
     const p = new URLSearchParams(params);
     if (v == null || v === "") p.delete(k); else p.set(k, v);
+    p.delete("n"); // un filtro nuevo vuelve a la primera página
     setParams(p, { replace: true });
-    setShown(PAGE);
   };
   const list = (all ?? []).filter((p) => p.gender === gender);
   const total = list.reduce((s, p) => s + p.value, 0);
@@ -90,8 +98,14 @@ const MarketValuePage = () => {
   const genderSwitch = (
     <div role="tablist" style={{ display: "flex", gap: 4, marginTop: 4 }}>
       {["men", "women"].map((g) => (
-        <button key={g} type="button" role="tab" aria-selected={gender === g} onClick={() => { const p = new URLSearchParams(); if (g === "women") p.set("gender", "women"); setParams(p, { replace: true }); setShown(PAGE); }} className={`dash-btn ${gender === g ? "dash-btn-g" : "dash-btn-o"}`} style={{ fontSize: "var(--fs-xs)", padding: "4px 8px" }}>
-          {t(`nationalTeams.gender.${g}`)}
+        <button key={g} type="button" role="tab" aria-selected={gender === g} onClick={() => {
+          // Se conserva la pestaña; los filtros (selección, posición…) son de la otra vista y se quitan.
+          const p = new URLSearchParams();
+          if (g === "women") p.set("gender", "women");
+          if (params.get("tab")) p.set("tab", params.get("tab"));
+          setParams(p, { replace: true });
+        }} className={`dash-btn ${gender === g ? "dash-btn-g" : "dash-btn-o"}`} style={{ fontSize: "var(--fs-xs)", padding: "4px 8px" }}>
+          {t(`mv.genders.${g}`)}
         </button>
       ))}
     </div>
@@ -114,7 +128,9 @@ const MarketValuePage = () => {
       <PersonHeader
         photo={<span style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#fff" }}><EntityLogo src={null} name="CAF" size={72} /></span>}
         name={t("mv.title", "Market value")}
-        lines={[t("mv.sub", "African league squads and African internationals playing abroad")]}
+        lines={[gender === "women"
+          ? t("mv.subWomen", "Women only: squads of the African women's leagues and African women internationals playing abroad")
+          : t("mv.subMen", "Men only: squads of the African men's leagues and African internationals playing abroad")]}
         badges={genderSwitch}
         stats={[
           { label: t("mv.players", "Players valued"), value: list.length || "—" },
@@ -136,14 +152,14 @@ const MarketValuePage = () => {
 
       <div className="wrap">
         <TabBar tabs={TABS} active={tab} />
-        {!all && <div className="dash-empty">{t("comp.loading", "Loading…")}</div>}
+        {valued.isError ? <StatusMessage kind="error" onRetry={() => valued.refetch()} /> : !all && <StatusMessage kind="loading" />}
 
         {all && tab === "overview" && (
           <div className="ov-grid">
             <div style={{ minWidth: 0, display: "grid", gap: 14 }}>
               {ranked.length > 0 && (
                 <Card>
-                  <CardHead title={t("mv.fasRanking", "FAS ranking")} />
+                  <CardHead title={`${t("mv.fasRanking", "FAS ranking")} · ${genderLabel}`} />
                   <div style={{ padding: "4px 16px" }}>
                     {ranked.map((p, i) => (
                       <Link key={p.id} to={`/player/${p.id}`} className="mv-row" style={{ color: "inherit" }}>
@@ -156,13 +172,13 @@ const MarketValuePage = () => {
                 </Card>
               )}
               <Card>
-                <CardHead title={`💎 ${t("mv.top20", "Top 20")}`} />
+                <CardHead title={`💎 ${t("mv.top20", "Top 20")} · ${genderLabel}`} />
                 <div style={{ padding: "4px 16px" }}>{list.slice(0, 20).map(row)}</div>
               </Card>
             </div>
             <div style={{ display: "grid", gap: 14 }}>
               <Card>
-                <CardHead title={`🛡 ${t("mv.byNation", "Value by nationality")}`} />
+                <CardHead title={`🛡 ${t("mv.byNation", "Value by nationality")} · ${genderLabel}`} />
                 <CardBody>
                   {byNation.slice(0, 10).map(([iso, v]) => (
                     <Link key={iso} to={`?${new URLSearchParams({ ...(gender === "women" ? { gender } : {}), tab: "players", nation: iso })}`} style={{ color: "inherit", display: "block" }}>
@@ -173,7 +189,7 @@ const MarketValuePage = () => {
                 </CardBody>
               </Card>
               <Card>
-                <CardHead title={`🏆 ${t("mv.byLeague", "Value by African league")}`} />
+                <CardHead title={`🏆 ${t("mv.byLeague", "Value by African league")} · ${genderLabel}`} />
                 <CardBody>
                   {byLeague.slice(0, 10).map(([iso, v]) => (
                     <Link key={iso} to={`/country/${AFRICA_COUNTRIES[iso]?.slug}`} style={{ color: "inherit", display: "block" }}>
@@ -225,7 +241,7 @@ const MarketValuePage = () => {
             </div>
             {filtered.length > shown && (
               <div style={{ textAlign: "center", marginTop: 14 }}>
-                <button type="button" className="dash-btn dash-btn-o" onClick={() => setShown((n) => n + PAGE)}>{t("abroadHub.more", "Show more")} ({filtered.length - shown})</button>
+                <button type="button" className="dash-btn dash-btn-o" onClick={() => { const p = new URLSearchParams(params); p.set("n", String(shown + PAGE)); setParams(p, { replace: true }); }}>{t("abroadHub.more", "Show more")} ({filtered.length - shown})</button>
               </div>
             )}
           </>

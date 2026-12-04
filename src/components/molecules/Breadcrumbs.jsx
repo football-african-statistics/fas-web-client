@@ -2,6 +2,7 @@ import { useContext, useLayoutEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { crumbsFor, PageCrumbContext } from "../organisms/breadcrumbs";
+import { useApiRegistryVersion } from "../../features/apiData/hooks/useApiRegistryVersion";
 
 /**
  * Barra de navegación de cada página (salvo el inicio): botón "← Volver" y
@@ -17,6 +18,8 @@ const Breadcrumbs = () => {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const { crumb } = useContext(PageCrumbContext);
+  // Ligas y clubes de la API: se repinta cuando se cargan (leaguesFor / findClub).
+  useApiRegistryVersion();
   const crumbs = crumbsFor(pathname, search, { t, lang: i18n.language, pageLabel: crumb?.path === pathname ? crumb.label : null });
   const ref = useRef(null);
   const key = crumbs.map((c) => c.label).join("|");

@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
 import { nationalityName } from "../../../lib/nationality";
 import { useNationalPlayers, countBy } from "../../abroad/data/abroad";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { NationalPlayerTile } from "../../abroad/components/AbroadParts";
 
 const POSITIONS = ["GK", "DF", "MF", "FW"];
@@ -19,15 +19,18 @@ const NationalPlayersPage = () => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const [params, setParams] = useSearchParams();
-  const [shown, setShown] = useState(PAGE);
-  const all = useNationalPlayers().data;
+  // "Ver más" en la URL (`?n=`): al volver de una ficha se ve la misma parte de la lista.
+  const shown = Math.max(PAGE, Number(params.get("n")) || PAGE);
+  const showMore = () => { const p = new URLSearchParams(params); p.set("n", String(shown + PAGE)); setParams(p, { replace: true }); };
+  const national = useNationalPlayers();
+  const all = national.data;
   const gender = params.get("gender") === "women" ? "women" : "men";
   const fNation = params.get("nation"), fWhere = params.get("where"), fPos = params.get("pos"), q = params.get("q") ?? "";
   const set = (k, v) => {
     const p = new URLSearchParams(params);
     if (v) p.set(k, v); else p.delete(k);
+    p.delete("n");
     setParams(p, { replace: true });
-    setShown(PAGE);
   };
 
   const ofGender = (all ?? []).filter((p) => p.gender === gender);
@@ -76,13 +79,13 @@ const NationalPlayersPage = () => {
           <input type="search" value={q} onChange={(e) => set("q", e.target.value)} placeholder={t("natPlayers.search", "Search player")} aria-label={t("natPlayers.search", "Search player")} className="dash-input" style={{ maxWidth: 200 }} />
           <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--text2)" }}>{t("abroadHub.nPlayers", { count: list.length, defaultValue: "{{count}} players" })}</span>
         </div>
-        {!all && <div className="dash-empty">{t("comp.loading", "Loading…")}</div>}
+        {national.isError ? <StatusMessage kind="error" onRetry={() => national.refetch()} /> : !all && <StatusMessage kind="loading" />}
         {all && (
           <>
             <div className="player-grid">{list.slice(0, shown).map((p) => <NationalPlayerTile key={`${p.nation}-${p.slug}`} p={p} />)}</div>
             {list.length > shown && (
               <div style={{ textAlign: "center", marginTop: 14 }}>
-                <button type="button" className="dash-btn dash-btn-o" onClick={() => setShown((n) => n + PAGE)}>{t("abroadHub.more", "Show more")} ({list.length - shown})</button>
+                <button type="button" className="dash-btn dash-btn-o" onClick={showMore}>{t("abroadHub.more", "Show more")} ({list.length - shown})</button>
               </div>
             )}
             {list.length === 0 && <div className="dash-empty">{t("abroadHub.none", "No players match these filters.")}</div>}

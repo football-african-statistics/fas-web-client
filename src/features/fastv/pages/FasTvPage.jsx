@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
 import { Card, CardHead } from "../../../components/atoms/Card";
 import { YouTubePlayer } from "../../media/components/YouTubeGallery";
+import { useUrlParams } from "../../../lib/useUrlParams";
 import { VIDEOS, VIDEO_CHANNELS, youtubeThumb } from "../../media/data/youtubeVideos";
 
 /**
@@ -11,9 +12,12 @@ import { VIDEOS, VIDEO_CHANNELS, youtubeThumb } from "../../media/data/youtubeVi
  * insertados con el reproductor de YouTube. Filtro por canal; el elegido se
  * reproduce a la izquierda y la lista sigue a la derecha.
  */
+const CHANNEL_PARAM = { channel: "" };
+
 const FasTvPage = () => {
   const { t, i18n } = useTranslation();
-  const [channel, setChannel] = useState("");
+  // Canal elegido en la URL (`?channel=`): se conserva al volver.
+  const [{ channel }, update] = useUrlParams(CHANNEL_PARAM);
   const [current, setCurrent] = useState(null);
   const list = channel ? VIDEOS.filter((v) => v.channel === channel) : VIDEOS;
   const playing = list.find((v) => v.id === current?.id) ?? list[0] ?? null;
@@ -31,7 +35,7 @@ const FasTvPage = () => {
       <div className="wrap">
         <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
           {[["", t("fastv.allChannels", "All channels")], ...channels.map(([k, c]) => [k, c.name])].map(([k, label]) => (
-            <button key={k || "all"} type="button" role="tab" aria-selected={channel === k} className={`dash-btn ${channel === k ? "dash-btn-g" : "dash-btn-o"}`} onClick={() => { setChannel(k); setCurrent(null); }}>
+            <button key={k || "all"} type="button" role="tab" aria-selected={channel === k} className={`dash-btn ${channel === k ? "dash-btn-g" : "dash-btn-o"}`} onClick={() => { update({ channel: k }); setCurrent(null); }}>
               {label}
             </button>
           ))}

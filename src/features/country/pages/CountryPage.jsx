@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import { useApiCountry } from "../../apiData/hooks/useApiCountry";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
@@ -8,14 +9,13 @@ import { useAfricaCountries } from "../../map/hooks/useAfricaCountries";
 import { flagUrl } from "../../map/data/countryCentroids";
 import { useCoaches } from "../../coaching/hooks/useCoaching";
 import { useTeams } from "../../teams/hooks/useTeams";
-import { useCompetitions } from "../../competitions/hooks/useCompetitions";
 import { fullName, yearOf, isWomenGender } from "../../../lib/entityFormat";
 import { leaguesFor } from "../data/countryLeagues";
 import { LeagueDivisionCards } from "../components/CountryLeagues";
 import { isWomenLeague } from "../data/countryLeagues";
 import { useCountrySquads } from "../hooks/useCountrySquads";
 import { coachPath } from "../../coaching/data/coachProfile";
-import { teamOf, competitionOf, federationOf, nationalCrestOf, nationalCrestUrl, GENDERS, AFCON_RE, WORLD_CUP_RE } from "../../nationalTeams/data/teams";
+import { teamOf, competitionOf, federationOf, nationalCrestOf, nationalCrestUrl, titlesOf, GENDERS, AFCON_RE, WORLD_CUP_RE } from "../../nationalTeams/data/teams";
 import { academyLogoUrl } from "../../academies/data/academyLogos";
 import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
 import { nationalBadgeUrl } from "../../nationalTeams/data/teams";
@@ -82,17 +82,12 @@ const CountryPage = () => {
   const country = slug ? bySlug[slug] : null;
   const iso = country ? country.iso ?? Object.keys(byIso).find((k) => byIso[k].slug === slug) : undefined;
 
-  // Competiciones nacionales reales del país (divisiones). Sin ellas se
-  // mantienen las tarjetas de demostración.
-  const apiCompetitions = useCompetitions({ page: 1, limit: 50, international: false, countryCode: iso });
-  const countryComps = iso ? [...(apiCompetitions.data?.items ?? [])].sort((a, b) => a.divisionLevel - b.divisionLevel) : [];
-  const usingApiDivisions = countryComps.length > 0;
-  const mensComps = countryComps.filter((c) => !isWomenGender(c.gender));
-  const womensComps = countryComps.filter((c) => isWomenGender(c.gender));
 
   // Ligas y equipos reales del país (data/countryLeagues.js) mientras la API no
   // tenga sus competiciones. Sin país seleccionado, la demo es Camerún.
   const leaguesIso = iso ?? (slug ? null : "CM");
+  // Ligas, clubes y plantillas de la API del país (se combinan con las estáticas).
+  useApiCountry(leaguesIso);
   const leagueData = leaguesFor(leaguesIso);
   const menLeagues = (leagueData?.leagues ?? []).filter((l) => !isWomenLeague(l));
   const womenLeagues = (leagueData?.leagues ?? []).filter(isWomenLeague);
@@ -153,6 +148,37 @@ const CountryPage = () => {
   const summary = squadsSummary[leaguesIso] ?? { clubs: 0, coaches: 0, players: 0 };
   const leagueClubs = menLeagues.reduce((n, l) => n + l.teams.length, 0);
 
+  // Insignias de la cabecera con datos reales de la selección masculina
+  // (Wikipedia, nationalTeams.json). Ranking FIFA: primero Wikipedia (fechado y
+  // real); el `fifaRanking` de la API solo si Wikipedia no lo tiene, porque en
+  // dev son valores de seed (nov. 2026: NG 28 vs 26 real). Sin dato, no hay insignia.
+  const ntName = (country?.name ?? (isCameroonDemo ? "Cameroon" : "")).toLowerCase();
+  const apiNationalTeam = ntName
+    ? (apiTeams.data?.items ?? []).find((tm) => tm.isNationalTeam && !isWomenGender(tm.teamGender) && tm.name?.toLowerCase() === ntName)
+    : null;
+  const ntAfcon = competitionOf(nt, AFCON_RE);
+  const afconTitles = titlesOf(ntAfcon?.best);
+  const wcApps = competitionOf(nt, WORLD_CUP_RE)?.appearances?.count ?? 0;
+  const fifaRank = nt?.ranking?.current?.value ?? apiNationalTeam?.fifaRanking ?? null;
+  const heroBadges = [
+    afconTitles > 0
+      ? { key: "afcon", variant: "green", label: t("pages.country.bAfconTitles", { count: afconTitles }) }
+      : ntAfcon?.appearances?.count > 0
+        ? { key: "afcon", variant: "green", label: t("pages.country.bAfconApps", { count: ntAfcon.appearances.count }) }
+        : null,
+    wcApps > 0 ? { key: "wc", variant: "gold", label: t("pages.country.bWc", { count: wcApps }) } : null,
+    fifaRank ? { key: "rank", variant: "blue", label: t("pages.country.bRank", { rank: fifaRank }) } : null,
+    countryAcademies.length > 0 ? { key: "acad", variant: "green", label: t("pages.country.bAcademies", { count: countryAcademies.length }) } : null,
+  ].filter(Boolean);
+
+  // Tira de cifras: plantillas reales (squadsSummary) y divisiones de
+  // countryLeagues antes que los contadores agregados del mapa.
+  const stripPlayers = summary.players || country?.players || null;
+  const stripDivisions = leagueData?.leagues?.filter((l) => !l.cup).length || country?.divisions || null;
+  // Zona de la CAF del país ("UNAF (North Africa)" → "UNAF"), de nationalTeams.json.
+  const zoneAcronym = String(nt?.subConfederation ?? "").match(/^[A-Z]{3,}/)?.[0] ?? null;
+  const firstMatchYear =Number(String(nt?.firstMatch ?? "").match(/\b(18|19|20)\d\d\b/)?.[0]) || null;
+
   return (
     <div>
       <div className="country-hero" style={{ background: "var(--bg2)" }}>
@@ -169,7 +195,7 @@ const CountryPage = () => {
           )}
           <div>
             <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", letterSpacing: ".8px", textTransform: "uppercase", marginBottom: 4 }}>
-              {t("pages.country.eyebrow")}
+              {zoneAcronym ? `${zoneAcronym} · CAF` : "CAF"}
             </div>
             <div className="ch-name">{country ? country.name : t("pages.country.title")}</div>
             <div className="ch-sub">
@@ -177,12 +203,11 @@ const CountryPage = () => {
                 ? t("pages.country.sub")
                 : t("pages.country.subLeague", { league: topLeague.name, defaultValue: "Top flight: {{league}}" })}
             </div>
-            <div className="ch-badges">
-              <Badge variant="green">{t("pages.country.bAfcon")}</Badge>
-              <Badge variant="gold">{t("pages.country.bWc")}</Badge>
-              <Badge variant="blue">{t("pages.country.bRank")}</Badge>
-              <Badge variant="green">{t("pages.country.bAcademies")}</Badge>
-            </div>
+            {heroBadges.length > 0 && (
+              <div className="ch-badges">
+                {heroBadges.map((b) => <Badge key={b.key} variant={b.variant}>{b.label}</Badge>)}
+              </div>
+            )}
           </div>
           <div className="ch-iso" aria-hidden="true">{country ? country.iso : "CMR"}</div>
         </div>
@@ -194,19 +219,18 @@ const CountryPage = () => {
             <div className="ss-val">{topLeague ? topLeague.teams.length : (country ? country.clubs : 16)}</div>
             <div className="ss-lbl">{isCameroonDemo || !topLeague ? t("pages.country.sEliteClubs") : t("pages.country.sTopClubs", "Top-flight clubs")}</div>
           </div>
-          <div className="ss-item"><div className="ss-val">{country ? country.players : "420+"}</div><div className="ss-lbl">{t("pages.country.sPlayers")}</div></div>
-          <div className="ss-item"><div className="ss-val gold">{country ? country.divisions : 4}</div><div className="ss-lbl">{t("pages.country.sDivisions")}</div></div>
-          <div className="ss-item"><div className="ss-val blue">1962</div><div className="ss-lbl">{t("pages.country.sMember")}</div></div>
-          <div className="ss-item"><div className="ss-val">28</div><div className="ss-lbl">{t("pages.country.sAcademies")}</div></div>
+          <div className="ss-item"><div className="ss-val">{stripPlayers ?? "—"}</div><div className="ss-lbl">{t("pages.country.sPlayers")}</div></div>
+          <div className="ss-item"><div className="ss-val gold">{stripDivisions ?? "—"}</div><div className="ss-lbl">{t("pages.country.sDivisions")}</div></div>
+          <div className="ss-item"><div className="ss-val blue">{firstMatchYear ?? "—"}</div><div className="ss-lbl">{t("pages.country.sFirstMatch")}</div></div>
+          <div className="ss-item"><div className="ss-val">{countryAcademies.length}</div><div className="ss-lbl">{t("pages.country.sAcademies")}</div></div>
         </div>
       </div>
 
       <div className="wrap">
         {/* Men's leagues */}
         <SectionTop title={t("pages.country.mensTitle")} subtitle={t("pages.country.mensSub")} />
-        {usingApiDivisions ? (
-          <DivisionCards competitions={mensComps} emptyLabel={t("pages.country.notTracked")} t={t} iso={leaguesIso} />
-        ) : leagueData ? (
+        {/* Ligas estáticas (Wikipedia) y, detrás, las de la API del país (useApiCountry). */}
+        {leagueData ? (
           <LeagueDivisionCards leagues={menLeagues} countrySlug={leaguesSlug} />
         ) : (
         <div className="div-cards" style={{ marginTop: 0 }}>
@@ -241,9 +265,7 @@ const CountryPage = () => {
         <div style={{ marginTop: 24 }}>
           <SectionTop title={t("pages.country.womensTitle")} subtitle={t("pages.country.womensSub", { federation: federationOf(leaguesIso) ?? byIso[leaguesIso]?.name ?? "" })} />
         </div>
-        {usingApiDivisions ? (
-          <DivisionCards competitions={womensComps} emptyLabel={t("pages.country.notTracked")} t={t} iso={leaguesIso} />
-        ) : !isCameroonDemo ? (
+        {!isCameroonDemo ? (
           womenLeagues.length ? <LeagueDivisionCards leagues={womenLeagues} countrySlug={leaguesSlug} /> : <DivisionCards competitions={[]} emptyLabel={t("pages.country.womensPending", "Women's league data pending")} t={t} />
         ) : (
         <div className="div-cards" style={{ marginTop: 0 }}>

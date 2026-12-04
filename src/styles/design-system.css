@@ -114,19 +114,20 @@ body.fas{background:var(--bg);color:var(--text);font-family:var(--body);font-siz
 .nav-search{width:230px;padding:7px 12px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:12px}
 .nav-search:focus{outline:none;border-color:var(--green)}
 @media (max-width:1280px){.nav-search{width:160px}}
-/* Buscador compacto: botón 🔍 que abre el campo debajo (1280–1536 px), para que quepan los 8 botones */
+/* Buscador compacto: botón 🔍 que abre el campo debajo (1280–1700 px), para que quepan los 9 botones
+   (hasta FASCAST, 03/12/2026, el tramo era 1280–1536 px y en 1280–1366 el padding era 7px) */
 .nav-search-box{position:relative;display:flex;align-items:center}
 .nav-search-form{display:flex;align-items:center}
 .nav-search-btn{display:none;background:transparent;border:none;cursor:pointer;font-size:17px;line-height:1;padding:4px;color:inherit}
 .nav-search-pop{position:absolute;right:0;top:calc(100% + 12px);background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px;box-shadow:0 12px 32px rgba(0,0,0,.4);z-index:60}
 .nav-search-pop .nav-search{width:280px}
-@media (min-width:1280px) and (max-width:1536px){
+@media (min-width:1280px) and (max-width:1700px){
   .nav-search-form{display:none}
   .nav-search-btn{display:inline-flex}
   .nav-link{padding:0 9px;letter-spacing:.2px}
   .nav-logo{margin-right:14px}
 }
-@media (min-width:1280px) and (max-width:1366px){ .nav-link{padding:0 7px} }
+@media (min-width:1280px) and (max-width:1366px){ .nav-link{padding:0 5px;letter-spacing:0} }
 @media (max-width:1279px){ .nav-search-pop{display:none} .nav-search-box,.nav-search-form{width:100%} }
 
 .nav-actions{display:flex;gap:8px;align-items:center;margin-left:8px;flex-shrink:0}
@@ -812,4 +813,38 @@ a.btn-sub,.fas a.btn-sub{color:#000}
 .fastv-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;font-weight:700;line-height:1.25}
 .fastv-meta{display:block;font-size:var(--fs-xs);color:var(--text3);margin-top:2px}
 @media (max-width: 900px){ .fastv-grid{grid-template-columns:1fr !important} .fastv-list{max-height:none} }
+/* Portada sin globo 3D (sin WebGL, error o fronteras no disponibles): lista de países */
+.map-fallback{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.map-fallback-note{margin:0;font-size:13px;color:var(--text2);background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.map-fallback-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;overflow-y:auto;max-height:560px}
+.map-fallback-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:13px;font-weight:700;text-decoration:none}
+.map-fallback-item:hover,.map-fallback-item:focus-visible{border-color:var(--green);color:var(--green)}
+.map-fallback-item img{width:30px;height:20px;object-fit:cover;border-radius:3px;flex-shrink:0}
+/* FASCAST (/fascast): portada cuadrada con la marca, número de episodio y el escudo o logo del tema principal */
+.fascast-cover{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex-shrink:0;border-radius:10px;overflow:hidden;color:#fff;background:radial-gradient(circle at 30% 20%,#00D46A 0,#0A7A45 38%,#0C1625 100%)}
+.fascast-cover img{width:46%;height:46%;object-fit:contain;background:#fff;border-radius:50%;padding:6%}
+.fascast-cover-brand{font-family:var(--head);font-weight:900;letter-spacing:.5px;line-height:1}
+.fascast-cover-brand b{color:#FFC93C}
+.fascast-cover-ep{font-weight:800;line-height:1;opacity:.9}
+.fascast-cover-lg{width:180px;height:180px}
+.fascast-cover-lg .fascast-cover-brand{font-size:24px}
+.fascast-cover-lg .fascast-cover-ep{font-size:13px}
+.fascast-cover-sm{width:60px;height:60px;border-radius:6px;gap:2px}
+.fascast-cover-sm .fascast-cover-brand{font-size:11px;letter-spacing:0}
+.fascast-cover-sm .fascast-cover-ep{display:none}
+.fascast-cover-sm img{width:50%;height:50%}
+.fascast-player{display:flex;gap:18px;padding:16px;align-items:flex-start}
+.fascast-kicker{font-size:var(--fs-xs);color:var(--green);font-weight:800;text-transform:uppercase;letter-spacing:.4px}
+.fascast-title{font-family:var(--head);font-size:22px;font-weight:800;margin:6px 0 8px;line-height:1.2}
+.fascast-desc{font-size:13px;color:var(--text2);margin:0 0 14px}
+.fascast-bar{display:flex;align-items:center;gap:10px}
+.fascast-play{width:44px;height:44px;border-radius:50%;border:none;background:var(--green);color:#04140B;font-size:16px;cursor:pointer;flex-shrink:0}
+.fascast-track{flex:1;height:6px;border-radius:3px;background:var(--card2);overflow:hidden}
+.fascast-time{font-size:var(--fs-xs);color:var(--text3);font-variant-numeric:tabular-nums}
+.fascast-soon{margin-top:10px;font-size:12px;color:var(--text2);background:var(--card2);border-radius:8px;padding:8px 10px}
+.fascast-topics-head{font-size:var(--fs-xs);font-weight:800;text-transform:uppercase;color:var(--text3);margin:8px 0 6px;letter-spacing:.4px}
+.fascast-topics{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.fascast-topics a{color:var(--text)}
+.fascast-topics a:hover{color:var(--green)}
+@media (max-width: 600px){ .fascast-player{flex-direction:column;align-items:center;text-align:center} .fascast-cover-lg{width:150px;height:150px} }
 .yt-main{max-width:860px;width:100%;margin:0 auto}

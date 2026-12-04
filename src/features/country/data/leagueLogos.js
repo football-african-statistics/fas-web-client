@@ -1,6 +1,7 @@
 import LOGOS from "./leagueLogos.json";
 import { nationalBadgeUrl } from "../../nationalTeams/data/teams";
 import { womenLeagueLogoUrl } from "../../women/data/womenLeagues";
+import { apiLeagueById } from "../../apiData/data/apiRegistry";
 
 /**
  * Logos de las ligas nacionales (`pnpm data:logos`): ficheros en
@@ -10,6 +11,9 @@ import { womenLeagueLogoUrl } from "../../women/data/womenLeagues";
  */
 export const leagueLogoUrl = (id) => {
   if (!id) return null;
+  // Liga de la API: su logo o, sin él, el escudo de la federación de su país.
+  const api = apiLeagueById(id);
+  if (api) return api.league.logo ?? nationalBadgeUrl(api.iso);
   if (LOGOS[id]) return `${import.meta.env.BASE_URL}logos/leagues/${id}.png`;
   const women = /^([a-z]{2})-w\d$/.exec(id)?.[1];
   if (women) return womenLeagueLogoUrl(women);

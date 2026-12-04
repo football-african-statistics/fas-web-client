@@ -12,9 +12,9 @@ import { playerTransfers } from "../../player/data/playerSeason";
  * real de Wikipedia cuando la hay; importes generados).
  */
 
-/** Club de nuestras ligas a partir del nombre que trae la trayectoria (o null). */
-const clubRef = (name) => {
-  const hit = name ? findClubAnywhere(name) : null;
+/** Club de nuestras ligas a partir del nombre que trae la trayectoria (o null); primero en el país de la liga del jugador. */
+const clubRef = (name, iso) => {
+  const hit = name ? findClubAnywhere(name, { prefer: iso }) : null;
   return hit ? { iso: hit.iso, name: hit.club.name, path: `/country/${AFRICA_COUNTRIES[hit.iso]?.slug}/club/${clubSlug(hit.club.name)}` } : null;
 };
 
@@ -40,7 +40,7 @@ export const loadTransfers = async () => {
           rows.push({
             id: `${iso}|${club}|${pl.name}|${i}`, year: r.year, type: r.type, fee: r.fee, iso,
             player: { name: pl.name, pos: pl.pos, nat: pl.nat, path: playerPath(country?.slug, club, pl.name) },
-            from: r.from, to: r.to, fromClub: clubRef(r.from), toClub: clubRef(r.to),
+            from: r.from, to: r.to, fromClub: clubRef(r.from, iso), toClub: clubRef(r.to, iso),
           });
         });
       }

@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useNavigate, useLocation, Link } from "react-router-dom";
+import { useNavigate, useLocation, useSearchParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody } from "../../../components/atoms/Card";
-import { useCheckout } from "../hooks/useCheckout";
+import { useCheckout, usePlans } from "../hooks/useCheckout";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import PaymentForm from "../components/PaymentForm";
 
 /** Obtiene la IP pública del cliente (el backend la exige). Fallback a "0.0.0.0". */
@@ -17,8 +18,11 @@ async function resolveClientIp() {
 }
 
 /**
- * Checkout real: el plan llega por router state desde MembershipPage con
- * { id, code, name, priceAnnual, priceMonthly }. El usuario elige billing period,
+ * Checkout real: el plan va en la URL (`/checkout?plan=SCOUTS&billing=MONTHLY`) y
+ * se resuelve con los planes de la API por su código, así que se conserva al
+ * recargar, al volver del registro o al compartir el enlace. (Antes llegaba solo
+ * por router state y se perdía al recargar.) Se acepta aún el router state
+ * { plan } como respaldo. El usuario elige billing period,
  * completa sus datos y método de pago; se llama subscriptionCheckout y se
  * redirige a Payit (redirectUrl). El invoiceNumber se guarda para el polling.
  */
@@ -27,9 +31,20 @@ const CheckoutPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const checkout = useCheckout();
-  const plan = location.state?.plan;
+  const [params, setParams] = useSearchParams();
+  const plans = usePlans();
+  const code = params.get("plan") ?? location.state?.plan?.code ?? null;
+  const fromApi = code ? (plans.data?.items ?? []).find((p) => p.code === code) : null;
+  const plan = fromApi ?? location.state?.plan ?? null;
 
-  const [billingPeriod, setBillingPeriod] = useState("ANNUAL");
+  // Periodo de pago también en la URL (no los datos de pago: esos nunca se guardan).
+  const billingPeriod = params.get("billing") === "MONTHLY" ? "MONTHLY" : "ANNUAL";
+  const setBillingPeriod = (b) => {
+    const p = new URLSearchParams(params);
+    if (code) p.set("plan", code);
+    if (b === "MONTHLY") p.set("billing", b); else p.delete("billing");
+    setParams(p, { replace: true });
+  };
   const [error, setError] = useState(null);
 
   const price = billingPeriod === "ANNUAL" ? plan?.priceAnnual : plan?.priceMonthly;
@@ -53,6 +68,8 @@ const CheckoutPage = () => {
       if (result?.redirectUrl) {
         /* Guardamos el invoice para el polling al volver, y redirigimos a Payit. */
         sessionStorage.setItem("fas.checkout.invoice", result.invoiceNumber ?? "");
+        // El plan también: la pasarela no devuelve el estado y "Reintentar" debe volver a él.
+        if (plan?.code) sessionStorage.setItem("fas.checkout.plan", plan.code);
         window.location.href = result.redirectUrl;
         return;
       }
@@ -68,6 +85,9 @@ const CheckoutPage = () => {
       });
     }
   };
+
+  if (!plan && code && plans.isLoading) return <div className="wrap" style={{ maxWidth: 760 }}><StatusMessage kind="loading" /></div>;
+  if (!plan && code && plans.isError) return <div className="wrap" style={{ maxWidth: 760 }}><StatusMessage kind="error" onRetry={() => plans.refetch()} /></div>;
 
   if (!plan) {
     return (

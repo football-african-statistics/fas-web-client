@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { embed } from "../../../test/graphqlMock";
 import { render, screen } from "../../../test/test-utils";
 
 vi.mock("../../../lib/graphqlClient", async (orig) => ({
@@ -18,7 +19,7 @@ const mockApi = (data = {}) => {
     if (query.includes("query Competitions")) return Promise.resolve({ competitions: list(d.competitions) });
     if (query.includes("query Stages")) return Promise.resolve({ stages: list(d.stages) });
     if (query.includes("query Teams")) return Promise.resolve({ teams: list(d.teams) });
-    if (query.includes("query CupBracket")) return Promise.resolve({ cupBracket: d.bracket });
+    if (query.includes("query CupBracket")) return Promise.resolve({ cupBracket: embed(d.bracket, d) });
     return Promise.resolve({});
   });
 };

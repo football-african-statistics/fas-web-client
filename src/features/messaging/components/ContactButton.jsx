@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useDispatch } from "react-redux";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { startThread } from "../../../app/slices/dataSlice";
@@ -11,6 +12,7 @@ import PlanGate from "./PlanGate";
  * de mensajes. FAS-033/035/… — el contacto es una feature de membresía.
  */
 const ContactButton = ({ toEmail, toName, subject, variant = "g" }) => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -26,8 +28,8 @@ const ContactButton = ({ toEmail, toName, subject, variant = "g" }) => {
   };
 
   return (
-    <PlanGate feature="contact details">
-      <button type="button" className={`dash-btn dash-btn-${variant}`} onClick={start}>Contact {toName}</button>
+    <PlanGate feature={t("planGate.contactDetails", "contact details")}>
+      <button type="button" className={`dash-btn dash-btn-${variant}`} onClick={start}>{t("planGate.contact", { name: toName, defaultValue: "Contact {{name}}" })}</button>
     </PlanGate>
   );
 };

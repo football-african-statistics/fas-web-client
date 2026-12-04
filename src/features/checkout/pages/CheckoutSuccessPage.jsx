@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { usePaymentStatus } from "../hooks/useCheckout";
+import { useSelector } from "react-redux";
+import { selectUser } from "../../../app/slices/authSlice";
 
 /**
  * Página de retorno tras el pago. Payit redirige aquí (perdiendo el router
@@ -25,6 +27,8 @@ const CheckoutSuccessPage = () => {
   }, [location.state, location.search]);
 
   const { data: status, error, isLoading } = usePaymentStatus(invoiceNumber);
+  const user = useSelector(selectUser);
+  const retryPlan = sessionStorage.getItem("fas.checkout.plan");
 
   if (!invoiceNumber) return <Navigate to="/membership" replace />;
 
@@ -83,18 +87,22 @@ const CheckoutSuccessPage = () => {
             )}
           </div>
 
+          {/* Sin el error técnico: qué pasa y qué hacer. */}
           {error && (
-            <div className="mt-3 text-xs" style={{ color: "var(--red)" }}>{error.message}</div>
+            <div className="mt-3 text-xs" role="alert" style={{ color: "var(--text2)" }}>
+              {t("checkout.statusError", "We can't check the payment status right now. If the payment went through, your access will be activated anyway: check again in a few minutes or sign in later.")}
+            </div>
           )}
 
           <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 22 }}>
             {isCompleted && (
-              <button type="button" className="btn-explore" style={{ width: "auto", padding: "10px 18px" }} onClick={() => navigate("/dashboard")}>
-                {t("checkout.goToDashboard", "Go to dashboard")}
+              // El acceso del plan llega en la sesión: sin sesión, se entra y se vuelve a Mi cuenta.
+              <button type="button" className="btn-explore" style={{ width: "auto", padding: "10px 18px" }} onClick={() => navigate(user ? "/dashboard/account" : `/login?next=${encodeURIComponent("/dashboard/account")}`)}>
+                {user ? t("checkout.goToAccount", "Go to my account") : t("checkout.signInToUse", "Sign in to use your plan")}
               </button>
             )}
             {isFailed && (
-              <button type="button" className="btn-explore" style={{ width: "auto", padding: "10px 18px" }} onClick={() => navigate("/membership")}>
+              <button type="button" className="btn-explore" style={{ width: "auto", padding: "10px 18px" }} onClick={() => navigate(retryPlan ? `/checkout?plan=${encodeURIComponent(retryPlan)}` : "/membership")}>
                 {t("checkout.tryAgain", "Try again")}
               </button>
             )}

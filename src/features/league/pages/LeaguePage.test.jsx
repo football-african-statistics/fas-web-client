@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { embed } from "../../../test/graphqlMock";
 import { render, screen, waitFor } from "../../../test/test-utils";
 
 vi.mock("../../../lib/graphqlClient", async (orig) => ({
@@ -19,10 +20,10 @@ const mockApi = (data = {}) => {
     if (query.includes("query Stages")) return Promise.resolve({ stages: list(d.stages) });
     if (query.includes("query Teams")) return Promise.resolve({ teams: list(d.teams) });
     if (query.includes("query Players")) return Promise.resolve({ players: list(d.players) });
-    if (query.includes("query Standings")) return Promise.resolve({ standings: d.standings });
-    if (query.includes("query TopScorers")) return Promise.resolve({ topScorers: d.scorers });
-    if (query.includes("query TopMinutesPlayers")) return Promise.resolve({ topMinutesPlayers: d.minutes });
-    if (query.includes("query TopAssists")) return Promise.resolve({ topAssists: d.assists });
+    if (query.includes("query Standings")) return Promise.resolve({ standings: embed(d.standings, d) });
+    if (query.includes("query TopScorers")) return Promise.resolve({ topScorers: embed(d.scorers, d) });
+    if (query.includes("query TopMinutesPlayers")) return Promise.resolve({ topMinutesPlayers: embed(d.minutes, d) });
+    if (query.includes("query TopAssists")) return Promise.resolve({ topAssists: embed(d.assists, d) });
     if (query.includes("query TeamForm")) return Promise.resolve({ teamForm: { teamId: vars.teamId, form: d.forms[vars.teamId] ?? "", results: [] } });
     return Promise.resolve({});
   });
