@@ -19,6 +19,7 @@ import { findFifaReferee, refereeProfile, refereePerformance, refereePath, displ
 import { cafMatchesOf, cafCompetitionsOf, refereeBodies } from "../data/refereeBodies";
 import RefereeBodies from "../components/RefereeBodies";
 import { MatchRow } from "../../competitions/components/IntlParts";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { roundKey } from "../../competitions/data/international";
 
 const ROLE_VARIANT = { referee: "gold", assistant: "blue", vmo: "green", futsal: "dim", beach: "dim" };
@@ -40,7 +41,7 @@ const FifaRefereePage = () => {
   const iso = String(isoParam ?? "").toUpperCase();
   const country = AFRICA_COUNTRIES[iso] ?? null;
   const ref = country ? findFifaReferee(iso, slug) : null;
-  if (!ref) return <div className="wrap"><div className="dash-empty">{t("pages.referee.notFound", "Referee not found.")}</div></div>;
+  if (!ref) return <div className="wrap"><StatusMessage kind="notFound" title={t("pages.referee.notFound", "Referee not found.")} /></div>;
 
   const p = refereeProfile(iso, ref);
   const perf = refereePerformance(iso, ref);

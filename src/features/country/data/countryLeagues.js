@@ -16,6 +16,8 @@
  */
 
 import WOMEN_RAW from "../../women/data/womenLeagues.json" with { type: "json" };
+import IDENTITY from "./clubIdentity.json" with { type: "json" };
+import { apiLeaguesOf, apiStoreVersion } from "../../apiData/data/apiRegistry.js";
 
 const wiki = (title) => `https://en.wikipedia.org/wiki/${title}`;
 
@@ -783,8 +785,15 @@ export const leaguesFor = (iso) => {
     const women = buildWomenLeague(up);
     leaguesCache.set(up, !men && !women ? null : { source: men?.source ?? null, leagues: [...(men?.leagues ?? []), ...(women ? [women] : [])] });
   }
-  return leaguesCache.get(up);
+  const base = leaguesCache.get(up);
+  // Ligas de la API del país (ya cargadas con useApiCountry), detrás de las estáticas.
+  const api = apiLeaguesOf(up);
+  if (!api.length) return base;
+  const key = `${up}:${apiStoreVersion()}`;
+  if (!mergedCache.has(key)) mergedCache.set(key, { source: base?.source ?? null, leagues: [...(base?.leagues ?? []), ...api] });
+  return mergedCache.get(key);
 };
+const mergedCache = new Map();
 
 /** Nombre de una liga para mostrar: el real o, si no se conoce, el genérico traducido. */
 export const leagueLabel = (league, t) => (league?.nameKey ? t(league.nameKey, league.name) : league?.name);
@@ -808,25 +817,54 @@ export const findClub = (iso, slug) => {
   return null;
 };
 
-/**
- * Club de liga africana por nombre en cualquier país (p. ej. el club de un
- * convocado de una selección): { iso, club } o null. Acepta sufijos
- * ("Al Ahly SC" = "Al Ahly").
- */
-export const findClubAnywhere = (name) => {
-  if (!name) return null;
-  const s = clubSlug(String(name).trim());
-  for (const iso of Object.keys(COUNTRY_LEAGUES)) {
-    const exact = findClub(iso, s);
-    if (exact) return { iso, club: exact };
-  }
-  for (const iso of Object.keys(COUNTRY_LEAGUES)) {
-    for (const league of COUNTRY_LEAGUES[iso].leagues) {
-      const hit = league.teams.find(([n]) => { const t = clubSlug(n); return s.startsWith(`${t}-`) || t.startsWith(`${s}-`); });
-      if (hit) return { iso, club: findClub(iso, clubSlug(hit[0])) };
+/** Slug sin el sufijo de club ("enyimba-f-c" → "enyimba", "rangers-international-football-club" → "rangers-international"). */
+const baseSlug = (slug) => slug.replace(/-(f-c|fc|s-c|sc|football-club|sporting-club|club)$/, "");
+
+/** Clubes de un país que corresponden a un slug: exacto, por nombre oficial (clubIdentity) o sin sufijo. */
+const exactIn = (iso, s) => {
+  const hits = [];
+  const ident = IDENTITY[iso] ?? {};
+  for (const league of leaguesFor(iso)?.leagues ?? []) {
+    for (const [n] of league.teams) {
+      const t = clubSlug(n);
+      const official = ident[t]?.fullName ? baseSlug(clubSlug(ident[t].fullName)) : null;
+      if (t === s || baseSlug(t) === baseSlug(s) || (official && official === baseSlug(s))) hits.push(n);
     }
   }
-  return null;
+  return [...new Set(hits)];
+};
+
+/** Clubes de un país cuyo nombre empieza por el otro ("Remo" ↔ "Remo Stars"). */
+const prefixIn = (iso, s) => [...new Set((leaguesFor(iso)?.leagues ?? []).flatMap((l) => l.teams.map(([n]) => n))
+  .filter((n) => { const t = clubSlug(n); return s.startsWith(`${t}-`) || t.startsWith(`${s}-`); }))];
+
+/** El único candidato de una lista [{ iso, name }] (si hay varios, el nombre es ambiguo: null). */
+const only = (list) => (list.length === 1 ? { iso: list[0].iso, club: findClub(list[0].iso, clubSlug(list[0].name)) } : null);
+const across = (isos, fn) => isos.flatMap((iso) => fn(iso).map((name) => ({ iso, name })));
+
+/**
+ * Club de liga africana por nombre: { iso, club } o null. Se usa para enlazar el
+ * club de un convocado o de la trayectoria de un jugador con su ficha.
+ * - `iso`: país del club, si se conoce: solo se busca ahí (antes, "Al-Hilal" de
+ *   Sudán acababa en el Al-Hilal de Libia y "Young Africans" de Tanzania en Namibia).
+ * - `prefer`: país más probable (el de la liga del jugador): se mira primero.
+ * Acepta el nombre oficial ("Rangers International" = Enugu Rangers) y sufijos
+ * ("Al Ahly SC" = "Al Ahly"). Si el nombre es ambiguo entre países, devuelve null:
+ * mejor sin enlace que un enlace al club equivocado.
+ */
+export const findClubAnywhere = (name, { iso = null, prefer = null } = {}) => {
+  if (!name) return null;
+  const s = clubSlug(String(name).trim());
+  if (!s) return null;
+  if (iso) return only(across([iso], (x) => exactIn(x, s))) ?? only(across([iso], (x) => prefixIn(x, s)));
+  if (prefer) {
+    const hit = only(across([prefer], (x) => exactIn(x, s))) ?? only(across([prefer], (x) => prefixIn(x, s)));
+    if (hit) return hit;
+  }
+  const all = Object.keys(COUNTRY_LEAGUES);
+  const exact = across(all, (x) => exactIn(x, s));
+  if (exact.length) return only(exact);
+  return only(across(all, (x) => prefixIn(x, s)));
 };
 
 let africanSlugs = null;

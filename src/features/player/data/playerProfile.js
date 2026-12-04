@@ -4,6 +4,7 @@ import { rngOf, completeMatch } from "../../country/data/clubMatches";
 import { playerValue } from "../../country/data/clubProfile";
 import { toPlayer } from "../../country/hooks/useCountrySquads";
 import { nationalityIso2 } from "../../../lib/nationality";
+import { loadApiCountry } from "../../apiData/data/apiCountryStore";
 
 /*
  * Ficha de un jugador de una plantilla de club de liga: datos reales de
@@ -21,7 +22,11 @@ export const playerPath = (countrySlug, club, name) => `/country/${countrySlug}/
 export function useLeaguePlayers(iso) {
   return useQuery({
     queryKey: ["leaguePlayers", iso],
-    queryFn: async () => (await import("./leaguePlayers.json")).default[String(iso).toUpperCase()] ?? {},
+    // Datos reales estáticos (Wikipedia/Wikidata) + los de los jugadores de la API del país.
+    queryFn: async () => {
+      const [mod, api] = await Promise.all([import("./leaguePlayers.json"), loadApiCountry(iso)]);
+      return { ...(mod.default[String(iso).toUpperCase()] ?? {}), ...(api?.players ?? {}) };
+    },
     enabled: Boolean(iso),
     staleTime: Infinity,
   });
@@ -56,8 +61,11 @@ export const playerProfile = ({ iso, club, player, real, country, now = new Date
   // Otras nacionalidades: solo las reales (Wikidata P27/P1532); nunca se inventan.
   const main = nationalityIso2(p.nat);
   p.otherNats = (p.nats ?? []).filter((c) => c !== main);
-  set("foot", r() < 0.74 ? "right" : r() < 0.9 ? "left" : "both");
-  p.value = playerValue(iso, club, player);
+  // Pie y valor: los de la API cuando el jugador viene de ella; si no, generados
+  // (se consume igualmente el aleatorio para no alterar los demás valores).
+  const foot = r() < 0.74 ? "right" : r() < 0.9 ? "left" : "both";
+  if (!p.foot) set("foot", foot);
+  p.value = p.marketValue ?? playerValue(iso, club, player);
   // llegada: último tramo abierto en el club actual (real) o generado
   const here = (p.clubs ?? []).filter(([c, , to]) => to == null || c === club).at(-1);
   if (here?.[1]) p.joined = here[1];

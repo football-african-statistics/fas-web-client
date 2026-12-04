@@ -110,6 +110,7 @@ export const NAV_SECTIONS = [
   { id: "marketValue", labelKey: "nav2.marketValue", to: "/market-value", groups: [] },
   { id: "news", labelKey: "nav2.news", to: "/news", groups: [] },
   { id: "fastv", labelKey: "nav2.fasTv", to: "/fas-tv", groups: [] },
+  { id: "fascast", labelKey: "nav2.fascast", to: "/fascast", groups: [] },
 ];
 
 const under = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);
@@ -128,6 +129,7 @@ export const sectionOf = (pathname) => {
   if (under(p, "/market-value")) return "marketValue";
   if (under(p, "/news")) return "news";
   if (under(p, "/fas-tv")) return "fastv";
+  if (under(p, "/fascast")) return "fascast";
   if (["/international", "/club-international", "/leagues", "/league", "/country", "/women"].some((x) => under(p, x))) return "competitions";
   return null;
 };

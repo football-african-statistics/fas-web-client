@@ -90,7 +90,7 @@ const RefereesDirectoryPage = () => {
           <CardHead title={t("browse.onPlatform", "On FAS")} />
           <table>
             <thead>
-              <tr><th>Name</th><th>Nationality</th><th>Category</th><th className="c">Division</th><th>Federation</th><th className="r">Contact</th></tr>
+              <tr><th>{t("referees.colName", "Name")}</th><th>{t("referees.colNationality", "Nationality")}</th><th>{t("referees.colCategory", "Category")}</th><th className="c">{t("referees.colDivision", "Division")}</th><th>{t("referees.colFederation", "Federation")}</th><th className="r">{t("referees.colContact", "Contact")}</th></tr>
             </thead>
             <tbody>
               {rows.map((r) => (

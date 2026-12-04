@@ -6,22 +6,31 @@ import EntityLogo from "../../../components/atoms/EntityLogo";
 import { formatDayMonthYear } from "../../../lib/dateTime";
 import { MatchRow, TeamLink } from "../../competitions/components/IntlParts";
 import { teamKey } from "../../competitions/data/international";
-import { useNews } from "../data/useNews";
+import { useNewsFeed, fromApiArticle } from "../data/useNews";
+import { useNewsItem } from "../hooks/useNewsApi";
 import { newsText, newsImage } from "../components/newsText";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
+
+/** Los artículos de la API tienen id UUID; las noticias generadas, un slug. */
+const isApiId = (id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id));
 
 /**
  * Artículo de una noticia (`/news/:id`): imagen, categoría, fecha, título y
  * texto; los partidos o grupos de los que habla; enlaces a sus fichas
- * (competición, clasificación, club) y más noticias.
+ * (competición, clasificación, club) y más noticias. Un artículo publicado
+ * que no está en la lista (más antiguo) se pide a la API por id.
  */
 const NewsArticlePage = () => {
   const { id } = useParams();
   const { t, i18n } = useTranslation();
-  const all = useNews();
-  const n = all.find((x) => x.id === id) ?? null;
+  const { news: all, isLoading } = useNewsFeed();
+  const listed = all.find((x) => x.id === id) ?? null;
+  const single = useNewsItem(id, { enabled: !listed && !isLoading && isApiId(id) });
+  const n = listed ?? (single.data?.status === "PUBLISHED" ? fromApiArticle(single.data) : null);
   usePageCrumb(n ? newsText(n, t, i18n.language).title : null);
-  if (!n) return <div className="wrap"><div className="dash-empty" style={{ marginTop: 12 }}>{t("news.notFound", "News not found.")}</div></div>;
+  if (!n && (isLoading || single.isLoading)) return <div className="wrap"><div className="dash-empty" style={{ marginTop: 12 }}>{t("news.loading", "Loading…")}</div></div>;
+  if (!n) return <div className="wrap"><StatusMessage kind="notFound" title={t("news.notFound", "News not found.")} /></div>;
   const x = newsText(n, t, i18n.language);
   const more = all.filter((o) => o.id !== n.id && (o.comp ? o.comp === n.comp : o.cat === n.cat)).slice(0, 5);
 

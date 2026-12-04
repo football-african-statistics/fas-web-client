@@ -26,7 +26,7 @@ describe("useRegister", () => {
     graphqlRequest.mockReset();
   });
 
-  it("sends the userType UPPERCASE (and no admin role), trims the email, and enters the code step", async () => {
+  it("sends a userType the API accepts and the least-privileged role, trims the email, and enters the code step", async () => {
     graphqlRequest.mockResolvedValueOnce({ signUp: { userSub: "u1", confirmed: false } });
     render(<Probe />);
     await userEvent.click(screen.getByRole("button", { name: "reg" }));
@@ -36,8 +36,8 @@ describe("useRegister", () => {
       email: "new@fas.africa",
       password: "Secret123",
       userType: "COACH",
+      role: "PUBLIC",
     });
-    expect(vars.input).not.toHaveProperty("role");
   });
 
   it("confirms the code with the pending email and marks confirmed", async () => {

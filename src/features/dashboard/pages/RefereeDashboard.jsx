@@ -22,7 +22,6 @@ import {
   useRefereeEvaluationSummary,
   useMyReferee,
 } from "../../officials/hooks/useOfficials";
-import { useTeamLookup } from "../../competitions/hooks/useEntityLookup";
 import { getLinkedRefereeId, setLinkedRefereeId, clearLinkedRefereeId } from "../../../lib/myRefereeLink";
 import { getIdToken } from "../../../lib/authToken";
 import { fullName } from "../../../lib/entityFormat";
@@ -81,7 +80,6 @@ const RefereeDashboard = () => {
   const history = useRefereeMatchHistory(linkedId);
   const evaluations = useRefereeEvaluations(linkedId);
   const summary = useRefereeEvaluationSummary(linkedId);
-  const team = useTeamLookup();
   const appointments = useSelector(selectAppointments);
   const mine = appointments.filter((a) => a.refereeEmail === user?.email);
 
@@ -93,7 +91,7 @@ const RefereeDashboard = () => {
     const { date } = splitDateTime(h.kickOff);
     return {
       id: `${h.matchId}-${h.role}`,
-      match: `${team(h.homeTeamId)?.name ?? "—"} vs ${team(h.awayTeamId)?.name ?? "—"}`,
+      match: `${h.homeTeam?.name ?? "—"} vs ${h.awayTeam?.name ?? "—"}`,
       date: date || "—",
       role: h.role,
       score: h.homeScore === null || h.homeScore === undefined ? "—" : `${h.homeScore} - ${h.awayScore ?? 0}`,

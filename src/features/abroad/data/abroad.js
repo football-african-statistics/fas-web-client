@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { clubSlug, findClubAnywhere } from "../../country/data/countryLeagues";
+import { nationalityIso2 } from "../../../lib/nationality";
 import { rngOf } from "../../country/data/clubMatches";
 import { playerValue } from "../../country/data/clubProfile";
 import { ageFromDob } from "../../../lib/entityFormat";
@@ -56,7 +57,8 @@ export const nationalPlayersFrom = (squads) => Object.entries(squads).flatMap(([
   ["men", "women"].flatMap((gender) => (byGender?.[gender]?.players ?? []).map((raw) => {
     const p = { ...raw, nation, gender, slug: nationalPlayerSlug(raw.name) };
     const host = hostOf(raw.clubNat);
-    const african = !host && raw.club ? findClubAnywhere(raw.club) : null;
+    // El club se busca en su país (clubNat), o primero en el de la selección si no se conoce.
+    const african = !host && raw.club ? findClubAnywhere(raw.club, { iso: nationalityIso2(raw.clubNat), prefer: nation }) : null;
     return {
       ...p,
       host,

@@ -14,6 +14,8 @@ import { fullName, ageFromDob, formatValue } from "../../../lib/entityFormat";
 import { splitDateTime } from "../../../lib/dateTime";
 import { setLinkedPlayerId } from "../../../lib/myPlayerLink";
 import MediaGallery from "../../media/components/MediaGallery";
+import RelatedNews from "../../news/components/RelatedNews";
+import FavoriteStar from "../../favorites/components/FavoriteStar";
 
 /** Quita duplicados según una clave (la API devuelve a veces filas repetidas). */
 const uniqueBy = (items, key) => {
@@ -118,7 +120,10 @@ const PlayerPage = () => {
             <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", letterSpacing: ".8px", textTransform: "uppercase", marginBottom: 6 }}>
               {[player.position, player.shirtNumber != null ? `#${player.shirtNumber}` : null, age != null ? `${age}` : null].filter(Boolean).join(" · ")}
             </div>
-            <div className="pl-name">{fullName(player)}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div className="pl-name">{fullName(player)}</div>
+              <FavoriteStar kind="player" refId={`/player/${player.id}`} to={`/player/${player.id}`} label={fullName(player)} sub={team?.name} />
+            </div>
             <div className="pl-pos-badge">{player.position || "—"}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
               {team ? (
@@ -250,6 +255,9 @@ const PlayerPage = () => {
 
         <div style={{ marginTop: 14 }}>
           <MediaGallery ownerType="PLAYER" ownerId={player.id} />
+        </div>
+        <div style={{ marginTop: 14 }}>
+          <RelatedNews entityType="PLAYER" entityId={player.id} />
         </div>
       </div>
     </div>

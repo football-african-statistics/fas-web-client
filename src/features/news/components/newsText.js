@@ -12,13 +12,35 @@ export const newsImage = (n) => {
   return n.logo ?? null;
 };
 
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'", nbsp: " " };
+
+/**
+ * Cuerpo de un artículo de la redacción (HTML o Markdown según la API) como
+ * párrafos de texto plano. Nunca se inserta como HTML: así un artículo no
+ * puede meter scripts ni estilos en la web.
+ */
+export const articleParagraphs = (body) =>
+  String(body ?? "")
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|h[1-6]|li|blockquote)>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (_, e) => ENTITIES[e])
+    .split(/\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
 /**
  * Título y cuerpo de una noticia generada en el idioma de la web (plantillas
- * news.kinds.<kind>.title / body). Los artículos de la redacción (store)
- * traen su propio texto.
+ * news.kinds.<kind>.title / body). Los artículos de la redacción (API) traen
+ * su propio texto: el resumen, si lo hay, abre el cuerpo.
  */
 export const newsText = (n, t, lang) => {
-  if (n.article) return { title: n.article.title, body: [n.article.body] };
+  if (n.article) {
+    const body = articleParagraphs(n.article.body);
+    const lead = n.article.summary?.trim();
+    return { title: n.article.title, body: lead && body[0] !== lead ? [lead, ...body] : body };
+  }
   const p = n.params;
   const name = (team) => (team ? teamLabel(team, lang) : "");
   // Ronda en minúscula dentro de la frase ("la fase de grupos"), salvo en árabe, que no tiene mayúsculas.

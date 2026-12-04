@@ -37,8 +37,8 @@ const CheckoutFailedPage = () => {
               type="button"
               className="btn-explore"
               style={{ width: "auto", padding: "10px 18px" }}
-              onClick={() => navigate("/checkout", { state: { plan }, replace: true })}
-              disabled={!plan}
+              onClick={() => navigate(`/checkout?plan=${encodeURIComponent(plan?.code ?? sessionStorage.getItem("fas.checkout.plan") ?? "")}`, { replace: true })}
+              disabled={!plan?.code && !sessionStorage.getItem("fas.checkout.plan")}
             >
               {t("checkout.tryAgain")}
             </button>

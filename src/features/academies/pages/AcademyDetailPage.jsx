@@ -15,6 +15,7 @@ import { ACADEMIES, GENDER_VARIANT, findAcademy, genderOf, academyPerformance } 
 import ClubProfileStats from "../../country/components/ClubProfileStats";
 import { academySquads, refereeNamePool } from "../data/mockAcademies";
 import { useCountrySquads, toPlayer } from "../../country/hooks/useCountrySquads";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { FIFA_CODES } from "../../country/data/fifaCodes";
 
 const POSITIONS = ["GK", "DF", "MF", "FW"];
@@ -42,7 +43,7 @@ const AcademyDetailPage = () => {
   if (!academy) {
     return (
       <div className="wrap">
-        <div className="dash-empty">{t("pages.academies.notFound", "Academy not found.")}</div>
+        <StatusMessage kind="notFound" title={t("pages.academies.notFound", "Academy not found.")} />
       </div>
     );
   }

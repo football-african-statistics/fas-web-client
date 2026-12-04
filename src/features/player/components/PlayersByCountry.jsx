@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
@@ -10,9 +9,13 @@ import { useCountrySquads, toPlayer } from "../../country/hooks/useCountrySquads
 import ClubCrest from "../../country/components/ClubCrest";
 import { playerPath } from "../data/playerProfile";
 import { CountryPicker, CountryGrid, PendingCountry, Flag } from "../../country/components/CountryBrowse";
+import StatusMessage from "../../../components/molecules/StatusMessage";
+import { useUrlParams } from "../../../lib/useUrlParams";
 
 const playerCounts = Object.fromEntries(Object.entries(squadsSummary).map(([iso, s]) => [iso, s.players]));
 const POSITIONS = ["GK", "DF", "MF", "FW"];
+/** Filtros en la URL (`?q=&club=&pos=`), junto a `?country=`: se conservan al volver de una ficha. */
+const FILTERS = { q: "", club: "", pos: "" };
 
 /**
  * Jugadores de las plantillas actuales de los clubes de cada país (Wikipedia,
@@ -22,10 +25,8 @@ const POSITIONS = ["GK", "DF", "MF", "FW"];
  */
 const PlayersByCountry = () => {
   const { t } = useTranslation();
-  const [iso, setIso] = useCountryFilter();
-  const [q, setQ] = useState("");
-  const [club, setClub] = useState("");
-  const [pos, setPos] = useState("");
+  const [iso] = useCountryFilter();
+  const [{ q, club, pos }, update] = useUrlParams(FILTERS);
   const country = iso ? AFRICA_COUNTRIES[iso] : null;
   const squads = useCountrySquads(iso);
 
@@ -38,7 +39,8 @@ const PlayersByCountry = () => {
     .flatMap((name) => squads.data[name].squad.map((row) => ({ ...toPlayer(row), club: name })))
     .filter((p) => (!pos || p.pos === pos) && (!term || p.name.toLowerCase().includes(term)));
 
-  const pick = (next) => { setIso(next); setClub(""); };
+  // País y filtros en un solo cambio de URL (dos cambios seguidos se pisarían).
+  const pick = (next) => update({ country: next || "", q: "", club: "", pos: "" });
 
   return (
     <Card style={{ marginTop: 18, overflowX: "auto" }}>
@@ -52,12 +54,12 @@ const PlayersByCountry = () => {
           <CountryPicker value={iso} onChange={pick} counts={playerCounts} allLabel={t("browse.pickCountry", "Choose a country")} />
           {iso && clubs.length > 0 && (
             <>
-              <input className="dash-input" style={{ maxWidth: 220 }} aria-label="Search players by country" placeholder={t("pages.playersList.search", "Search by name…")} value={q} onChange={(e) => setQ(e.target.value)} />
-              <select className="dash-select" style={{ maxWidth: 220 }} aria-label="Club" value={club} onChange={(e) => setClub(e.target.value)}>
+              <input className="dash-input" style={{ maxWidth: 220 }} aria-label="Search players by country" placeholder={t("pages.playersList.search", "Search by name…")} value={q} onChange={(e) => update({ q: e.target.value })} />
+              <select className="dash-select" style={{ maxWidth: 220 }} aria-label="Club" value={club} onChange={(e) => update({ club: e.target.value })}>
                 <option value="">{t("pages.playersList.allClubs", "All clubs")}</option>
                 {clubs.map((name) => <option key={name} value={name}>{name}</option>)}
               </select>
-              <select className="dash-select" style={{ maxWidth: 160 }} aria-label="Position" value={pos} onChange={(e) => setPos(e.target.value)}>
+              <select className="dash-select" style={{ maxWidth: 160 }} aria-label="Position" value={pos} onChange={(e) => update({ pos: e.target.value })}>
                 <option value="">{t("pages.playersList.allPositions", "All positions")}</option>
                 {POSITIONS.map((p) => <option key={p} value={p}>{t(`pages.countryClub.pos.${p}`)}</option>)}
               </select>
@@ -66,7 +68,7 @@ const PlayersByCountry = () => {
         </div>
 
         {!iso && <CountryGrid counts={playerCounts} unit={t("browse.playersUnit", "players")} onPick={pick} />}
-        {iso && squads.isLoading && <div className="dash-empty">Loading…</div>}
+        {iso && squads.isLoading && <StatusMessage kind="loading" />}
         {iso && !squads.isLoading && clubs.length === 0 && <PendingCountry iso={iso} what={t("browse.playersWhat", "club squads")} />}
         {iso && clubs.length > 0 && (
           <>

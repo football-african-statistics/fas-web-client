@@ -1,5 +1,6 @@
 import PHOTOS from "./playerPhotos.json";
 import { clubSlug } from "../../country/data/countryLeagues";
+import { getApiCountry } from "../../apiData/data/apiRegistry.js";
 
 /**
  * Fotos libres (Wikimedia Commons) de los jugadores de liga con artículo en
@@ -9,9 +10,11 @@ import { clubSlug } from "../../country/data/countryLeagues";
  */
 export const playerPhotoOf = (iso, club, name) => (iso && club && name ? PHOTOS[String(iso).toUpperCase()]?.[clubSlug(club)]?.[clubSlug(name)] ?? null : null);
 
-export const playerPhotoUrl = (iso, club, name) => (playerPhotoOf(iso, club, name)
-  ? `${import.meta.env.BASE_URL}players/${String(iso).toLowerCase()}/${clubSlug(club)}/${clubSlug(name)}.jpg`
-  : null);
+export const playerPhotoUrl = (iso, club, name) => {
+  if (playerPhotoOf(iso, club, name)) return `${import.meta.env.BASE_URL}players/${String(iso).toLowerCase()}/${clubSlug(club)}/${clubSlug(name)}.jpg`;
+  // Jugador de la API con foto propia (`imageUrl`).
+  return (iso && club && name ? getApiCountry(iso)?.players?.[clubSlug(club)]?.[clubSlug(name)]?.imageUrl : null) ?? null;
+};
 
 /** Mención que exige la licencia de la foto ("Foto: autor · licencia"), o null. */
 export const playerPhotoCredit = (iso, club, name) => {

@@ -1,4 +1,8 @@
 import { useEffect, useRef } from "react";
+import { apiMatchById } from "../../apiData/data/apiRegistry";
+import { useMatchLineups, useTeamMatchStatistics } from "../../matches/hooks/useMatches";
+import { toLineups, toStats } from "../../apiData/data/convert";
+import { useApiCountry } from "../../apiData/hooks/useApiCountry";
 import PropTypes from "prop-types";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -12,6 +16,7 @@ import { useClubMatches } from "../hooks/useClubMatches";
 import ClubCrest from "../components/ClubCrest";
 import { YouTubePlayer } from "../../media/components/YouTubeGallery";
 import { videoForMatch, VIDEO_CHANNELS } from "../../media/data/youtubeVideos";
+import StatusMessage from "../../../components/molecules/StatusMessage";
 import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
 
 const STATS = ["possession", "shots", "onTarget", "headShots", "keyPasses", "crosses", "dribbles", "duelsWon", "lostPossessions", "corners", "fouls", "yellow", "red", "offsides", "saves", "passes", "passPct"];
@@ -126,17 +131,31 @@ const CountryMatchPage = () => {
   const { bySlug } = useAfricaCountries();
   const country = bySlug[slug] ?? null;
   const iso = country?.iso ?? null;
+  const apiCountry = useApiCountry(iso);
   const club = iso ? findClub(iso, clubParam) : null;
-  const { matches, season, isLoading } = useClubMatches(iso, club);
+  const { matches, season, isLoading, isError, retry } = useClubMatches(iso, club);
   const squads = useCountrySquads(club ? iso : null).data;
 
-  const raw = matches.find((m) => m.id === matchId);
+  // Partido de la API de otra competición del club (p. ej. la copa): se busca en todas.
+  const apiFound = apiCountry.data ? apiMatchById(matchId) : null;
+  const raw = matches.find((m) => m.id === matchId) ?? apiFound?.match;
+  const matchLeague = apiFound?.league ?? club?.league;
+  // Partido de la API: alineaciones y estadísticas reales (si las tiene).
+  const apiLineups = useMatchLineups(raw?.apiId);
+  const apiStats = useTeamMatchStatistics(raw?.apiId);
   usePageCrumb(raw ? `${raw.home.team} – ${raw.away.team}` : null);
-  if (!club || (!isLoading && !raw)) return <div className="wrap"><div className="dash-empty">{t("match.notFound", "Match not found.")}</div></div>;
-  if (!raw) return <div className="wrap"><div className="dash-empty">Loading…</div></div>;
+  if (!club && apiCountry.isLoading) return <div className="wrap"><StatusMessage kind="loading" /></div>;
+  if (club && isError) return <div className="wrap"><StatusMessage kind="error" onRetry={retry} /></div>;
+  if (!club || (!isLoading && !raw)) return <div className="wrap"><StatusMessage kind="notFound" title={t("match.notFound", "Match not found.")} /></div>;
+  if (!raw) return <div className="wrap"><StatusMessage kind="loading" /></div>;
 
   const squadOf = (side) => (squads?.[side.club ?? side.team]?.squad ?? []).map(toPlayer);
-  const m = completeMatch(raw, { h: squadOf(raw.home), a: squadOf(raw.away) });
+  const playerOf = (id) => apiCountry.data?.ids.player[id] ?? null;
+  const realLineups = raw.apiId ? toLineups(raw, apiLineups.data, playerOf) : null;
+  const realStats = raw.apiId ? toStats(raw, apiStats.data) : null;
+  const completed = completeMatch(realLineups ? { ...raw, lineups: realLineups } : raw, { h: squadOf(raw.home), a: squadOf(raw.away) });
+  // Las estadísticas que la API no tiene (pases, paradas…) siguen generadas.
+  const m = realStats ? { ...completed, stats: { ...completed.stats, ...realStats } } : completed;
   const date = new Date(m.date);
   const venue = m.venue ?? identityOf(iso, m.home.club ?? m.home.team).stadium ?? null;
   const timeline = [
@@ -150,8 +169,8 @@ const CountryMatchPage = () => {
       <div className="club-hero">
         <div className="wrap" style={{ paddingTop: 20, paddingBottom: 20 }}>
           <div style={{ textAlign: "center", fontSize: "var(--fs-sm)", color: "var(--text3)", marginBottom: 14 }}>
-            <Link to={`/country/${slug}/league/${club.league.id}`} style={{ color: "var(--green)", fontWeight: 700 }}>{club.league.name}</Link>
-            {season && <> · {t("pages.country.seasonLabel", { season, defaultValue: "Season {{season}}" })}</>}
+            <Link to={`/country/${slug}/league/${matchLeague.id}`} style={{ color: "var(--green)", fontWeight: 700 }}>{matchLeague.name}</Link>
+            {(apiFound ? matchLeague.season : season) && <> · {t("pages.country.seasonLabel", { season: apiFound ? matchLeague.season : season, defaultValue: "Season {{season}}" })}</>}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 16, maxWidth: 720, margin: "0 auto" }}>
             <TeamHead side={m.home} iso={iso} countrySlug={slug} />

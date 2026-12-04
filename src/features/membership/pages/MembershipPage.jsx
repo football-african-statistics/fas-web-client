@@ -43,7 +43,8 @@ const MembershipPage = () => {
    */
   const goCheckout = ({ code, name, price }) => {
     const plan = plansByCode[code];
-    navigate("/checkout", {
+    // El código del plan va en la URL: el checkout lo conserva si se recarga.
+    navigate(`/checkout?plan=${encodeURIComponent(code)}`, {
       state: {
         plan: {
           id: plan?.id ?? null,

@@ -7,12 +7,18 @@ import { render, screen, fireEvent, waitFor, act } from "../../../test/test-util
 // (loading state, data fetching, header/search composition). The stub keeps
 // the last props it received so the flags layer can be inspected.
 const globeProps = { current: null };
+// `globeCrash.on`: el globo lanza al dibujarse (como three.js sin contexto WebGL).
+const globeCrash = { on: false };
 vi.mock("react-globe.gl", () => ({
   default: (props) => {
+    if (globeCrash.on) throw new Error("Error creating WebGL context.");
     globeProps.current = props;
     return <div data-testid="globe-stub" />;
   },
 }));
+// jsdom no tiene WebGL: por defecto se simula un navegador que sí lo tiene.
+const webgl = { ok: true };
+vi.mock("../utils/webgl", () => ({ hasWebGL: () => webgl.ok }));
 
 import AfricaMap from "./AfricaMap";
 import { AFRICA_COUNTRY_LIST } from "../data/africaCountries";
@@ -46,6 +52,8 @@ describe("AfricaMap", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();
+    webgl.ok = true;
+    globeCrash.on = false;
   });
 
   it("shows a loading state before the GeoJSON has loaded", () => {
@@ -57,7 +65,7 @@ describe("AfricaMap", () => {
 
   it("fetches the world GeoJSON dataset on mount", () => {
     render(<AfricaMap />);
-    expect(fetch).toHaveBeenCalledWith(expect.stringContaining(".geojson"));
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining(".geojson"), expect.objectContaining({ signal: expect.anything() }));
   });
 
   it("renders the globe, title and search once data has loaded", async () => {
@@ -79,20 +87,22 @@ describe("AfricaMap", () => {
     expect(cv).toMatchObject({ lat: 16.0, lng: -24.0, selected: false });
 
     const btn = globeProps.current.htmlElement(cv).querySelector("button");
-    expect(btn.getAttribute("aria-label")).toBe(cv.country.name);
-    expect(btn.querySelector("img").getAttribute("src")).toBe("/flags/cv.png");
-    expect(btn.querySelector("img").style.display).toBe("none"); // punto, sin bandera
+    expect(btn.getAttribute("aria-label")).toMatch(/^(Cape|Cabo) Verde$/); // nombre en el idioma de la web
+    expect(btn.parentElement.querySelector("[data-hover=shape] img").getAttribute("src")).toBe("/flags/cv.png"); // sin polígono en el fixture: solo la bandera
+    expect(btn.parentElement.querySelector("[data-hover=shape]").style.display).toBe("none"); // punto, sin bandera
+    expect(btn.parentElement.querySelector("[data-hover=card]").textContent).toMatch(/(Cape|Cabo) Verde/); // ficha como los demás países
   });
 
-  it("turns an island marker into its flag on hover", async () => {
+  it("shows the island shape with its flag and its card on hover", async () => {
     render(<AfricaMap />);
     await screen.findByTestId("globe-stub");
     const cv = globeProps.current.htmlElementsData.find((f) => f.country.iso === "CV");
     const btn = globeProps.current.htmlElement(cv).querySelector("button");
     fireEvent.mouseEnter(btn);
-    await waitFor(() => expect(btn.querySelector("img").style.display).toBe("block"));
+    await waitFor(() => expect(btn.parentElement.querySelector("[data-hover=shape]").style.display).toBe("block"));
+    expect(btn.parentElement.querySelector("[data-hover=card]").style.display).toBe("block");
     fireEvent.mouseLeave(btn);
-    await waitFor(() => expect(btn.querySelector("img").style.display).toBe("none"));
+    await waitFor(() => expect(btn.parentElement.querySelector("[data-hover=shape]").style.display).toBe("none"));
   });
 
   it("paints the flag over a country only while it is hovered", async () => {
@@ -106,6 +116,26 @@ describe("AfricaMap", () => {
     expect(flagTextureUrl("NG")).toBe("/flags/320/ng.png");
     act(() => globeProps.current.onPolygonHover(null));
     expect(globeProps.current.polygonCapMaterial(nigeria)).toBeUndefined();
+  });
+
+  it("raises the island in 3D (with its flag) while its marker is hovered", async () => {
+    render(<AfricaMap />);
+    await screen.findByTestId("globe-stub");
+    const seychelles = { properties: { NAME: "Seychelles", CONTINENT: "Africa", ISO_A2: "SC" } };
+    const sc = globeProps.current.htmlElementsData.find((f) => f.country.iso === "SC");
+    const base = globeProps.current.polygonAltitude(seychelles);
+    act(() => fireEvent.mouseEnter(globeProps.current.htmlElement(sc).querySelector("button")));
+    expect(globeProps.current.polygonAltitude(seychelles)).toBeGreaterThan(base);
+    expect(globeProps.current.polygonCapMaterial(seychelles)).toBe(flagMaterial("SC"));
+  });
+
+  it("keeps Lesotho above South Africa when South Africa is hovered", async () => {
+    render(<AfricaMap />);
+    await screen.findByTestId("globe-stub");
+    const za = { properties: { NAME: "South Africa", CONTINENT: "Africa", ISO_A2: "ZA" } };
+    const ls = { properties: { NAME: "Lesotho", CONTINENT: "Africa", ISO_A2: "LS" } };
+    act(() => globeProps.current.onPolygonHover(za));
+    expect(globeProps.current.polygonAltitude(ls)).toBeGreaterThan(globeProps.current.polygonAltitude(za));
   });
 
   it("opens the country page when a marker is clicked", async () => {
@@ -122,12 +152,87 @@ describe("AfricaMap", () => {
   });
 });
 
+describe("AfricaMap without a working 3D globe", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(routeFetch));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    webgl.ok = true;
+    globeCrash.on = false;
+  });
+
+  const expectCountryList = async () => {
+    expect(await screen.findByText(/3D map isn't available/)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Search country...")).toBeInTheDocument();
+    expect(screen.queryByTestId("globe-stub")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/country/"))).toHaveLength(54);
+  };
+
+  it("lists the 54 countries when the browser has no WebGL (and does not download the borders)", async () => {
+    webgl.ok = false;
+    render(<AfricaMap />);
+    await expectCountryList();
+    expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining(".geojson"), expect.anything());
+  });
+
+  it("lists the countries when the borders cannot be loaded, instead of loading forever", async () => {
+    vi.stubGlobal("fetch", vi.fn((url) => (String(url).includes(".geojson")
+      ? Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) })
+      : routeFetch(url))));
+    render(<AfricaMap />);
+    await expectCountryList();
+  });
+
+  it("lists the countries when the globe crashes while drawing, keeping the search", async () => {
+    globeCrash.on = true;
+    render(<AfricaMap />);
+    await expectCountryList();
+  });
+
+  it("shows the search while the borders are still loading", () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    render(<AfricaMap />);
+    expect(screen.getByText(/LOADING 3D PROJECTION/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Search country...")).toBeInTheDocument();
+  });
+
+  it("filters the list with the search (accents ignored) and opens the country page", async () => {
+    webgl.ok = false;
+    render(
+      <Routes>
+        <Route path="/" element={<AfricaMap />} />
+        <Route path="/country/:slug" element={<div>Country page</div>} />
+      </Routes>,
+    );
+    fireEvent.change(screen.getByPlaceholderText("Search country..."), { target: { value: "cote" } });
+    const links = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/country/"));
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/country/ivory-coast"]);
+    fireEvent.change(screen.getByPlaceholderText("Search country..."), { target: { value: "zzz" } });
+    expect(screen.getByText("No country matches your search.")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("Search country..."), { target: { value: "lesoth" } });
+    fireEvent.click(screen.getByRole("link", { name: /Lesotho/ }));
+    expect(await screen.findByText("Country page")).toBeInTheDocument();
+  });
+});
+
 describe("country centroids and flags", () => {
   it("has a reference point for each of the 54 countries", () => {
     expect(AFRICA_COUNTRY_LIST).toHaveLength(54);
     AFRICA_COUNTRY_LIST.forEach((c) => {
       expect(COUNTRY_CENTROIDS[c.iso], c.iso).toBeDefined();
     });
+  });
+
+  it("ships map borders with a polygon for each of the 54 countries, islands included", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolveCountry } = await import("../utils/mapHelpers");
+    const geo = JSON.parse(readFileSync("public/geo/countries.geojson", "utf8"));
+    const lookup = Object.fromEntries(AFRICA_COUNTRY_LIST.map((c) => [c.iso, c]));
+    const drawn = new Set(geo.features.map((f) => resolveCountry(f.properties, lookup)?.iso).filter(Boolean));
+    expect([...drawn].sort()).toEqual(AFRICA_COUNTRY_LIST.map((c) => c.iso).sort());
   });
 
   it("ships a flag image for each country", async () => {

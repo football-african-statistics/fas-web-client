@@ -31,7 +31,11 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = location.state?.from?.pathname;
+  // Adónde volver: la página protegida de origen o `?next=` (p. ej. el pago del plan
+  // elegido al registrarse). Solo rutas internas ("/…", nunca "//otro-sitio").
+  const nextParam = new URLSearchParams(location.search).get("next");
+  const safeNext = nextParam && /^\/(?!\/)/.test(nextParam) ? nextParam : null;
+  const from = location.state?.from ? `${location.state.from.pathname}${location.state.from.search ?? ""}` : safeNext;
 
   useEffect(() => {
     if (user) navigate(from || homeForRole(user.role), { replace: true });

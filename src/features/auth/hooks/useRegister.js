@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useSignUp, useSignUpConfirm } from "./useAuthApi";
-import { toBackendUserType } from "../config/roles";
+import { registrationProfile, SIGN_UP_ROLE } from "../config/roles";
 
 /**
  * Orquesta el registro público en dos pasos contra el backend (Cognito):
@@ -12,10 +12,11 @@ import { toBackendUserType } from "../config/roles";
  *        → valida el código (`signUpConfirm`). Si es correcto, `confirmed`
  *          pasa a true (la página redirige al login); si no, se expone `error`.
  *
- * `userType` es el tipo de usuario del fútbol (coach/player/…) y se envía en
- * MAYÚSCULAS (enum UserType!). NO enviamos `role`: ese campo es el rol
- * administrativo RBAC del backend (SUPER_ADMIN/ADMIN/EDITOR/VIEWER), no algo que
- * elija un usuario público; el backend le asigna un valor por defecto.
+ * `userType` es el perfil de registro (scout/club/coach/…, config/roles.js
+ * REGISTRATION_PROFILES) y se envía como el enum UserType que acepta la API
+ * (CLUB_ADMIN, COACH, REFEREE o PUBLIC). `role` es obligatorio en la API
+ * (SignUpInput.role: String!) y se pide siempre el de menos permisos (PUBLIC);
+ * el backend lo sube al pagar el plan.
  */
 export const useRegister = () => {
   const signUpMut = useSignUp();
@@ -33,7 +34,8 @@ export const useRegister = () => {
         await signUpMut.mutateAsync({
           email: cleanEmail,
           password,
-          userType: toBackendUserType(userType),
+          userType: registrationProfile(userType)?.userType ?? "PUBLIC",
+          role: SIGN_UP_ROLE,
         });
         setPendingEmail(cleanEmail);
         setAwaitingCode(true);

@@ -11,7 +11,7 @@ import { useTeamLookup } from "../../competitions/hooks/useEntityLookup";
 
 const indexById = (items) => new Map((items ?? []).map((x) => [x.id, x]));
 
-/** @returns {{ teamName: (id)=>string|undefined, venueName: (id)=>string|undefined, leagueOf: (match)=>string|undefined }} */
+/** @returns {{ teamName: (id)=>string|undefined, venueName: (id)=>string|undefined, stadiumOf: (id)=>object|null, leagueOf: (match)=>string|undefined }} */
 export function useMatchContext() {
   const team = useTeamLookup();
   const fixtures = useFixtures({ page: 1, limit: 500 });
@@ -27,6 +27,7 @@ export function useMatchContext() {
     return {
       teamName: (id) => team(id)?.name,
       venueName: (id) => stadiumsById.get(id)?.name,
+      stadiumOf: (id) => stadiumsById.get(id) ?? null,
       leagueOf: (match) => {
         const stage = stagesById.get(fixturesById.get(match.fixtureId)?.stageId);
         return competitionsById.get(stage?.competitionId)?.name;

@@ -9,9 +9,9 @@ describe("Layout", () => {
     expect(main).toHaveTextContent("Page content");
   });
 
-  it("renders the new navigation (4 sections and 4 direct buttons) and footer by default", () => {
+  it("renders the new navigation (4 sections and 5 direct buttons) and footer by default", () => {
     render(<Layout><p>body</p></Layout>, { route: "/news" });
-    expect(document.querySelectorAll(".nav-items > .nav-item")).toHaveLength(8);
+    expect(document.querySelectorAll(".nav-items > .nav-item")).toHaveLength(9);
     expect(screen.getByText(/Football African Statistics/i)).toBeInTheDocument();
   });
 

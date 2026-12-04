@@ -9,6 +9,8 @@ import { PageCrumbContext } from "./breadcrumbs";
 import LegacyTopNav from "./legacy-nav/LegacyTopNav";
 import LegacySubNav from "./legacy-nav/LegacySubNav";
 import LegacyFooter from "./legacy-nav/LegacyFooter";
+import PageErrorBoundary from "./PageErrorBoundary";
+import ApiStatusBanner from "./ApiStatusBanner";
 import { NAV_VERSION, SHOW_SUBNAV } from "../../config/navigation";
 
 /**
@@ -37,7 +39,7 @@ const Layout = ({ children, showSubNav = true, nav = NAV_VERSION }) => {
         <Top />
         {showSubNav && Sub && <Sub />}
         {showSubNav && Crumbs && <Crumbs />}
-        <main className="page">{children}</main>
+        <main className="page"><ApiStatusBanner /><PageErrorBoundary>{children}</PageErrorBoundary></main>
         <Foot />
       </div>
     </PageCrumbContext.Provider>
