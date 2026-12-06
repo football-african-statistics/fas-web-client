@@ -135,6 +135,7 @@ export const ADMIN_NAV = [
     children: [
       { slug: "agents", component: "agents", labelKey: "sections.agents", fallback: "Agents" },
       { slug: "news", component: "newsAdmin", labelKey: "sections.newsAdmin", fallback: "News" },
+      { slug: "fascast", component: "fascastAdmin", labelKey: "sections.fascastAdmin", fallback: "FASCAST" },
       { slug: "call-ups", component: "callUps", labelKey: "sections.squads", fallback: "National Squads" },
     ],
   },

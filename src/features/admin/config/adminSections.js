@@ -31,6 +31,7 @@ import MediaManager from "../../media/components/MediaManager";
 import ModerationQueue from "../../media/components/ModerationQueue";
 import AgentsAdmin from "../../agents/components/AgentsAdmin";
 import NewsAdmin from "../../news/components/NewsAdmin";
+import FascastAdmin from "../../fascast/components/FascastAdmin";
 import CallUpsAdmin from "../../squads/components/CallUpsAdmin";
 import PlansAdmin from "../../plans/components/PlansAdmin";
 import SubscriptionsAdmin from "../../plans/components/SubscriptionsAdmin";
@@ -89,6 +90,7 @@ export const ADMIN_SECTIONS = {
   // Contenido
   agents: AgentsAdmin,
   newsAdmin: NewsAdmin,
+  fascastAdmin: FascastAdmin,
   callUps: CallUpsAdmin,
   // Facturación
   plans: PlansAdmin,
