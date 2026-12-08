@@ -7,6 +7,7 @@ vi.mock("../../../lib/graphqlClient", async (orig) => ({
 import { graphqlRequest } from "../../../lib/graphqlClient";
 import {
   fetchTeams,
+  fetchAllTeams,
   createTeam,
   updateTeam,
   deleteTeam,
@@ -27,6 +28,31 @@ describe("teamsApi", () => {
     const [, vars, opts] = graphqlRequest.mock.calls[0];
     expect(vars).toEqual({ page: 2, limit: 10 });
     expect(opts?.auth).toBeFalsy();
+  });
+
+  it("fetchAllTeams concatena todas las páginas para resolver equipos fuera de la primera", async () => {
+    graphqlRequest
+      .mockResolvedValueOnce({
+        teams: {
+          items: [{ id: "t1" }],
+          meta: { total: 3, totalPages: 3, limit: 200 },
+        },
+      })
+      .mockResolvedValueOnce({
+        teams: { items: [{ id: "t2" }], meta: { total: 3, totalPages: 3, limit: 200 } },
+      })
+      .mockResolvedValueOnce({
+        teams: { items: [{ id: "t3" }], meta: { total: 3, totalPages: 3, limit: 200 } },
+      });
+
+    const res = await fetchAllTeams();
+
+    expect(res.items.map((team) => team.id)).toEqual(["t1", "t2", "t3"]);
+    expect(graphqlRequest.mock.calls.map((call) => call[1])).toEqual([
+      { page: 1, limit: 200 },
+      { page: 2, limit: 200 },
+      { page: 3, limit: 200 },
+    ]);
   });
 
   it("createTeam sends the input and requires auth", async () => {

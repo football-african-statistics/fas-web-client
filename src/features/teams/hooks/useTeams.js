@@ -7,6 +7,7 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   fetchTeams,
+  fetchAllTeams,
   fetchTeam,
   createTeam,
   updateTeam,
@@ -24,6 +25,7 @@ import {
 /** Claves de cache de react-query para equipos. */
 export const teamKeys = {
   teams: (page, limit) => ["teams", "list", { page, limit }],
+  allTeams: () => ["teams", "all"],
   team: (id) => ["teams", "detail", id],
   featuredTeams: (page, limit) => ["featuredTeams", "list", { page, limit }],
   featuredTeam: (id) => ["featuredTeams", "detail", id],
@@ -32,10 +34,20 @@ export const teamKeys = {
 
 /* ─────────────── Equipos ─────────────── */
 
-export function useTeams({ page = 1, limit = 20 } = {}) {
+export function useTeams({ page = 1, limit = 20, isNationalTeam } = {}) {
   return useQuery({
-    queryKey: teamKeys.teams(page, limit),
-    queryFn: ({ signal }) => fetchTeams({ page, limit, signal }),
+    queryKey: [...teamKeys.teams(page, limit), isNationalTeam],
+    queryFn: ({ signal }) => fetchTeams({ page, limit, isNationalTeam, signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Catálogo completo para selectores y resolución id→nombre. */
+export function useAllTeams() {
+  return useQuery({
+    queryKey: teamKeys.allTeams(),
+    queryFn: ({ signal }) => fetchAllTeams({ signal }),
+    staleTime: 5 * 60 * 1000,
     placeholderData: keepPreviousData,
   });
 }

@@ -40,17 +40,19 @@ describe("home sidebar with API data", () => {
   beforeEach(() => {
     graphqlRequest.mockReset();
     mockGraphqlByOperation(graphqlRequest, {
-      Teams: { teams: list([{ id: "t1", isNationalTeam: false }, { id: "t2", isNationalTeam: false }, { id: "n1", isNationalTeam: true }]) },
+      Teams: { teams: { items: [{ id: "t1", isNationalTeam: false }, { id: "t2", isNationalTeam: false }], meta: meta(714) } },
       Players: { players: { items: [{ id: "p1" }], meta: meta(93) } },
       Competitions: { competitions: { items: COMPETITIONS, meta: meta(4) } },
+      Countries: { countries: { items: [{ id: "country-1" }], meta: meta(54) } },
     });
   });
 
-  it("StatsCard shows real club, player and competition totals", async () => {
+  it("StatsCard shows real club, player, competition and country totals", async () => {
     render(<StatsCard />);
     expect(await screen.findByText("93")).toBeInTheDocument();
-    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByText("714")).toBeInTheDocument();
     expect(screen.getByText("4")).toBeInTheDocument();
+    expect(screen.getByText("54")).toBeInTheDocument();
     expect(screen.queryByText("48K+")).not.toBeInTheDocument();
   });
 

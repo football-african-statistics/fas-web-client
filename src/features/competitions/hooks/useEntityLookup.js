@@ -4,12 +4,16 @@
  * amplia de la lista en cache de react-query y búsqueda en cliente.
  */
 import { useMemo } from "react";
-import { useTeams } from "../../teams/hooks/useTeams";
+import { useAllTeams } from "../../teams/hooks/useTeams";
 import { usePlayers } from "../../players/hooks/usePlayers";
 
-/** Devuelve `(teamId) => team | undefined`. */
+/**
+ * Devuelve `(teamId) => team | undefined`.
+ * Usa el catálogo completo: una sola página de 300 equipos dejaba IDs sin
+ * resolver y las tablas de partidos mostraban "—" para equipos existentes.
+ */
 export function useTeamLookup() {
-  const teams = useTeams({ page: 1, limit: 300 });
+  const teams = useAllTeams();
   return useMemo(() => {
     const byId = new Map((teams.data?.items ?? []).map((t) => [t.id, t]));
     return (id) => byId.get(id);

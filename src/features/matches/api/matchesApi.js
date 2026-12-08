@@ -34,6 +34,8 @@ const MATCH_FIELDS = `
   fixtureId
   homeTeamId
   awayTeamId
+  homeTeam { id name }
+  awayTeam { id name }
   stadiumId
   refereeId
   kickOff

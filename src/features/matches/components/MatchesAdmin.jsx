@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
 import { useMatches, useCreateMatch, useUpdateMatch, useDeleteMatch, useFixtures } from "../hooks/useMatches";
 import { useMatchContext } from "../hooks/useMatchContext";
-import { useTeams } from "../../teams/hooks/useTeams";
+import { useAllTeams } from "../../teams/hooks/useTeams";
 import { useStadiums } from "../../locations/hooks/useLocations";
 import { useReferees } from "../../officials/hooks/useOfficials";
 import { useStages, useCompetitions } from "../../competitions/hooks/useCompetitions";
@@ -26,7 +26,7 @@ const MatchesAdmin = () => {
   const fixtures = useFixtures({ page: 1, limit: 500 });
   const stages = useStages({ page: 1, limit: 200 });
   const competitions = useCompetitions({ page: 1, limit: 200 });
-  const teams = useTeams({ page: 1, limit: 300 });
+  const teams = useAllTeams();
   const stadiums = useStadiums({ page: 1, limit: 300 });
   const referees = useReferees({ page: 1, limit: 300 });
   const ctx = useMatchContext();
@@ -47,7 +47,7 @@ const MatchesAdmin = () => {
 
   const rows = (matches.data?.items ?? []).map((m) => ({
     ...m,
-    name: `${ctx.teamName(m.homeTeamId) ?? "—"} vs ${ctx.teamName(m.awayTeamId) ?? "—"}`,
+    name: `${m.homeTeam?.name ?? ctx.teamName(m.homeTeamId) ?? "—"} vs ${m.awayTeam?.name ?? ctx.teamName(m.awayTeamId) ?? "—"}`,
   }));
 
   return (

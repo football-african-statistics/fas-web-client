@@ -3,7 +3,7 @@
  * confederaciones, federaciones y asociaciones.
  * Documentos GraphQL + funciones de request (sin React).
  *
- * Relaciones: Federation -> Confederation, Association -> Confederation.
+ * Relaciones: Federation -> Confederation/Association/Country; Association -> Confederation.
  * Las mutations CRUD requieren Bearer token (auth: true).
  */
 import { graphqlRequest } from "../../../lib/graphqlClient";
@@ -17,13 +17,13 @@ const CONFEDERATION_FIELDS = `
   createdAt
 `;
 
-/* NOTE: `countryCode` se omite temporalmente. Las federaciones sembradas lo
-   tienen en null, pero el schema lo declara String! (non-nullable), lo que hace
-   fallar toda la query. Reponer cuando el backend lo haga nullable o rellene los datos. */
 const FEDERATION_FIELDS = `
   id
   name
+  code
   confederation { id name acronym }
+  association { id name code }
+  country { id name isoCode flagUrl }
   createdAt
 `;
 
@@ -74,8 +74,16 @@ const CONFEDERATION_DELETE = `
 `;
 
 /** Lista paginada de confederaciones. Devuelve { items, meta }. */
-export async function fetchConfederations({ page = 1, limit = 20, signal } = {}) {
-  const data = await graphqlRequest(CONFEDERATIONS_QUERY, { page, limit }, { signal });
+export async function fetchConfederations({
+  page = 1,
+  limit = 20,
+  signal,
+} = {}) {
+  const data = await graphqlRequest(
+    CONFEDERATIONS_QUERY,
+    { page, limit },
+    { signal },
+  );
   return data.confederations;
 }
 
@@ -87,7 +95,11 @@ export async function fetchConfederation(id, { signal } = {}) {
 
 /** Crea una confederación. @param {{name, acronym}} input */
 export async function createConfederation(input) {
-  const data = await graphqlRequest(CONFEDERATION_CREATE, { input }, { auth: true });
+  const data = await graphqlRequest(
+    CONFEDERATION_CREATE,
+    { input },
+    { auth: true },
+  );
   return data.confederationCreate;
 }
 
@@ -103,7 +115,11 @@ export async function updateConfederation(id, input) {
 
 /** Elimina una confederación. Devuelve Boolean. */
 export async function deleteConfederation(id) {
-  const data = await graphqlRequest(CONFEDERATION_DELETE, { id }, { auth: true });
+  const data = await graphqlRequest(
+    CONFEDERATION_DELETE,
+    { id },
+    { auth: true },
+  );
   return data.confederationDelete;
 }
 
@@ -144,7 +160,11 @@ const FEDERATION_DELETE = `
 
 /** Lista paginada de federaciones. Devuelve { items, meta }. */
 export async function fetchFederations({ page = 1, limit = 20, signal } = {}) {
-  const data = await graphqlRequest(FEDERATIONS_QUERY, { page, limit }, { signal });
+  const data = await graphqlRequest(
+    FEDERATIONS_QUERY,
+    { page, limit },
+    { signal },
+  );
   return data.federations;
 }
 
@@ -162,7 +182,11 @@ export async function fetchFederation(id, { signal } = {}) {
  * Nota: `countryCode` es solo un campo de salida de FederationType, NO de entrada.
  */
 export async function createFederation(input) {
-  const data = await graphqlRequest(FEDERATION_CREATE, { input }, { auth: true });
+  const data = await graphqlRequest(
+    FEDERATION_CREATE,
+    { input },
+    { auth: true },
+  );
   return data.federationCreate;
 }
 
@@ -223,7 +247,11 @@ const ASSOCIATION_DELETE = `
 
 /** Lista paginada de asociaciones. Devuelve { items, meta }. */
 export async function fetchAssociations({ page = 1, limit = 20, signal } = {}) {
-  const data = await graphqlRequest(ASSOCIATIONS_QUERY, { page, limit }, { signal });
+  const data = await graphqlRequest(
+    ASSOCIATIONS_QUERY,
+    { page, limit },
+    { signal },
+  );
   return data.associations;
 }
 
@@ -235,7 +263,11 @@ export async function fetchAssociation(id, { signal } = {}) {
 
 /** Crea una asociación. @param {{name, code, confederationId}} input */
 export async function createAssociation(input) {
-  const data = await graphqlRequest(ASSOCIATION_CREATE, { input }, { auth: true });
+  const data = await graphqlRequest(
+    ASSOCIATION_CREATE,
+    { input },
+    { auth: true },
+  );
   return data.associationCreate;
 }
 

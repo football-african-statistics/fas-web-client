@@ -9,6 +9,10 @@ import { ADMIN_NAV, firstChildPath } from "../config/adminNav";
 import {
   selectCountries, selectLeagues, selectClubs, selectPlayers,
 } from "../../../app/slices/dataSlice";
+import { useCountries } from "../../countries/hooks/useCountries";
+import { useCompetitions } from "../../competitions/hooks/useCompetitions";
+import { useTeams } from "../../teams/hooks/useTeams";
+import { usePlayers } from "../../players/hooks/usePlayers";
 
 /**
  * Hidden platform control panel — index (overview). Reachable only at
@@ -18,10 +22,25 @@ import {
  */
 const AdminDashboard = () => {
   const { t } = useTranslation();
-  const countries = useSelector(selectCountries);
-  const leagues = useSelector(selectLeagues);
-  const clubs = useSelector(selectClubs);
-  const players = useSelector(selectPlayers);
+  // Los datos de Redux son seeds de demo (2/2/2/2); el resumen debe leer los
+  // totales reales de la API igual que la portada.
+  const demoCountries = useSelector(selectCountries);
+  const demoLeagues = useSelector(selectLeagues);
+  const demoClubs = useSelector(selectClubs);
+  const demoPlayers = useSelector(selectPlayers);
+
+  const countries = useCountries({ page: 1, limit: 1 });
+  const leagues = useCompetitions({ page: 1, limit: 1 });
+  const clubs = useTeams({ page: 1, limit: 1, isNationalTeam: false });
+  const players = usePlayers({ page: 1, limit: 1 });
+
+  const totals = {
+    countries: countries.data?.meta?.total ?? demoCountries.length,
+    leagues: leagues.data?.meta?.total ?? demoLeagues.length,
+    clubs: clubs.data?.meta?.total ?? demoClubs.length,
+    players: players.data?.meta?.total ?? demoPlayers.length,
+  };
+  const fmt = (n) => Number(n ?? 0).toLocaleString("en-US");
 
   return (
     <>
@@ -29,10 +48,10 @@ const AdminDashboard = () => {
 
       <DashSection id="overview" title={t("sections.control")} icon="🛡">
         <DashStats items={[
-          { value: countries.length, label: t("sections.countries") },
-          { value: leagues.length, label: t("sections.leagues"), variant: "blue" },
-          { value: clubs.length, label: t("sections.clubs"), variant: "gold" },
-          { value: players.length, label: "Players", variant: "white" },
+          { value: fmt(totals.countries), label: t("sections.countries") },
+          { value: fmt(totals.leagues), label: t("sections.leagues"), variant: "blue" },
+          { value: fmt(totals.clubs), label: t("sections.clubs"), variant: "gold" },
+          { value: fmt(totals.players), label: "Players", variant: "white" },
         ]} />
       </DashSection>
 
