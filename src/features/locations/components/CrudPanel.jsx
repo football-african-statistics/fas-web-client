@@ -5,6 +5,7 @@ import DashSection from "../../dashboard/components/DashSection";
 import DashField from "../../dashboard/components/DashField";
 import DashAction from "../../dashboard/components/DashAction";
 import StatusMessage from "../../../components/molecules/StatusMessage";
+import Pagination from "../../../components/molecules/Pagination";
 import { Card, CardBody } from "../../../components/atoms/Card";
 
 const emptyValues = (fields) => Object.fromEntries(fields.map((f) => [f.name, ""]));
@@ -250,14 +251,28 @@ const CrudPanel = ({
               </table>
             )}
             {hasPagination && (
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, padding: "10px 12px", fontSize: 12, color: "var(--text2)" }}>
-                <button type="button" className="dash-btn dash-btn-o" onClick={() => onPageChange(page - 1)} disabled={page <= 1 || busy}>
-                  ‹ Prev
-                </button>
-                <span className="mn">{page} / {totalPages}</span>
-                <button type="button" className="dash-btn dash-btn-o" onClick={() => onPageChange(page + 1)} disabled={page >= totalPages || busy}>
-                  Next ›
-                </button>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "flex-end",
+                  gap: 10,
+                  padding: "10px 12px",
+                  fontSize: 12,
+                  color: "var(--text2)",
+                }}
+              >
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  onPageChange={onPageChange}
+                  disabled={busy}
+                  previousLabel="Prev"
+                  nextLabel="Next"
+                />
+                <span className="mn">
+                  {page} / {totalPages}
+                </span>
               </div>
             )}
           </Card>

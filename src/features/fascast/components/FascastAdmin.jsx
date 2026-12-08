@@ -4,6 +4,7 @@ import DashSection from "../../dashboard/components/DashSection";
 import DashAction from "../../dashboard/components/DashAction";
 import Badge from "../../../components/atoms/Badge";
 import StatusMessage from "../../../components/molecules/StatusMessage";
+import Pagination from "../../../components/molecules/Pagination";
 import { Card, CardBody } from "../../../components/atoms/Card";
 import { formatDayMonthYear } from "../../../lib/dateTime";
 import {
@@ -681,31 +682,23 @@ const FascastAdmin = () => {
             <div
               style={{
                 display: "flex",
+                alignItems: "center",
                 justifyContent: "flex-end",
                 gap: 10,
                 padding: "10px 12px",
                 fontSize: 12,
               }}
             >
-              <button
-                type="button"
-                className="dash-btn dash-btn-o"
-                onClick={() => setPage((p) => p - 1)}
-                disabled={page <= 1}
-              >
-                ‹ Prev
-              </button>
+              <Pagination
+                page={page}
+                totalPages={episodes.data.meta.totalPages}
+                onPageChange={setPage}
+                previousLabel="Prev"
+                nextLabel="Next"
+              />
               <span className="mn">
                 {page} / {episodes.data.meta.totalPages}
               </span>
-              <button
-                type="button"
-                className="dash-btn dash-btn-o"
-                onClick={() => setPage((p) => p + 1)}
-                disabled={page >= episodes.data.meta.totalPages}
-              >
-                Next ›
-              </button>
             </div>
           )}
         </Card>

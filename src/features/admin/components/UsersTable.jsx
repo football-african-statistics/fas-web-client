@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Card } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import DashAction from "../../dashboard/components/DashAction";
+import Pagination from "../../../components/molecules/Pagination";
 import AdminUserRow from "./AdminUserRow";
 import { MOCK_USERS } from "../../auth/config/mockUsers";
 import { useRoles, useUsers, useSuspendUser, useReactivateUser } from "../../auth/hooks/useAuthApi";
@@ -113,10 +114,27 @@ const UsersTable = () => {
         </table>
       )}
       {totalPages > 1 && (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, padding: "10px 12px", fontSize: 12, color: "var(--text2)" }}>
-          <button type="button" className="dash-btn dash-btn-o" onClick={() => setPage(page - 1)} disabled={page <= 1}>‹ Prev</button>
-          <span className="mn">{page} / {totalPages}</span>
-          <button type="button" className="dash-btn dash-btn-o" onClick={() => setPage(page + 1)} disabled={page >= totalPages}>Next ›</button>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: 10,
+            padding: "10px 12px",
+            fontSize: 12,
+            color: "var(--text2)",
+          }}
+        >
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            previousLabel="Prev"
+            nextLabel="Next"
+          />
+          <span className="mn">
+            {page} / {totalPages}
+          </span>
         </div>
       )}
     </Card>

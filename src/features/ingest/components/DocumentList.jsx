@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
+import Pagination from "../../../components/molecules/Pagination";
 import { useDocument, useDocuments, useDeleteDocument, useReopenDocument } from "../hooks/useIngest";
 
 const STATUS_VARIANT = {
@@ -591,30 +592,21 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
           </table>
         )}
 
-        {/* Pagination */}
+        {/* Pagination numerada: 1 … 4 5 6 … 100 */}
         {meta && meta.totalPages > 1 && (
           <div className="flex items-center justify-between mt-4 gap-2 flex-wrap">
-            <button
-              type="button"
-              className="dash-btn dash-btn-o text-xs"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              ‹ {t("common.previous", "Previous")}
-            </button>
+            <Pagination
+              page={meta.page}
+              totalPages={meta.totalPages}
+              onPageChange={setPage}
+              previousLabel={t("common.previous", "Previous")}
+              nextLabel={t("common.next", "Next")}
+            />
             <span className="text-xs" style={{ color: "var(--text3)" }}>
               {t("ingest.page", "Page")} {meta.page} / {meta.totalPages}
               {" · "}
               {meta.total} {t("ingest.documents", "documents").toLowerCase()}
             </span>
-            <button
-              type="button"
-              className="dash-btn dash-btn-o text-xs"
-              disabled={!meta.hasNextPage}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              {t("common.next", "Next")} ›
-            </button>
           </div>
         )}
       </CardBody>

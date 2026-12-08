@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Card, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import VideoLink from "../../../components/atoms/VideoLink";
+import Pagination from "../../../components/molecules/Pagination";
 
 const PAGE_SIZES = [10, 25, 50];
 const RESULT_ORDER = { W: 2, D: 1, L: 0 };
@@ -133,11 +134,13 @@ const MatchesTable = ({ title, items, columns, selects = [], moreSelects = [], r
             </select>
           </label>
           <span className="fm-sep" aria-hidden="true" />
-          <button type="button" className="dash-btn dash-btn-o" disabled={cur <= 1} onClick={() => setPage(cur - 1)}>{t("player.fm.previous", "Previous")}</button>
-          {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-            <button key={n} type="button" className={`dash-btn ${n === cur ? "dash-btn-g" : "dash-btn-o"}`} aria-current={n === cur ? "page" : undefined} onClick={() => setPage(n)}>{n}</button>
-          ))}
-          <button type="button" className="dash-btn dash-btn-o" disabled={cur >= pages} onClick={() => setPage(cur + 1)}>{t("player.fm.next", "Next")}</button>
+          <Pagination
+            page={cur}
+            totalPages={pages}
+            onPageChange={setPage}
+            previousLabel={t("player.fm.previous", "Previous")}
+            nextLabel={t("player.fm.next", "Next")}
+          />
         </span>
       </div>
     </Card>
