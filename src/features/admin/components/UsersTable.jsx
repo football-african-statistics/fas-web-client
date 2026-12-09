@@ -62,8 +62,8 @@ const UsersTable = () => {
   const busy = suspend.isPending || reactivate.isPending;
 
   return (
-    <Card style={{ overflowX: "auto" }}>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "12px 12px 0" }}>
+    <>
+      <div className="table-controls table-controls-top">
         <input
           className="dash-input"
           style={{ maxWidth: 260 }}
@@ -78,11 +78,12 @@ const UsersTable = () => {
         </select>
         {data && <span style={{ alignSelf: "center", fontSize: 12, color: "var(--text3)" }}>{data.total} account(s)</span>}
       </div>
-      {result && (
-        <div role="alert" style={{ margin: "12px 12px 0", padding: "9px 12px", borderRadius: 6, fontSize: 12, background: result.ok ? "rgba(0,212,106,.1)" : "rgba(230,57,70,.1)", color: result.ok ? "var(--green)" : "var(--red)" }}>
-          {result.text}
-        </div>
-      )}
+      <Card style={{ overflowX: "auto" }}>
+        {result && (
+          <div role="alert" style={{ margin: "12px 12px 0", padding: "9px 12px", borderRadius: 6, fontSize: 12, background: result.ok ? "rgba(0,212,106,.1)" : "rgba(230,57,70,.1)", color: result.ok ? "var(--green)" : "var(--red)" }}>
+            {result.text}
+          </div>
+        )}
       {users.isLoading ? (
         <div className="dash-empty">Loading…</div>
       ) : users.isError ? (
@@ -112,15 +113,13 @@ const UsersTable = () => {
             ))}
           </tbody>
         </table>
-      )}
+        )}
+      </Card>
       {totalPages > 1 && (
         <div
+          className="table-controls table-controls-bottom"
           style={{
-            display: "flex",
-            alignItems: "center",
             justifyContent: "flex-end",
-            gap: 10,
-            padding: "10px 12px",
             fontSize: 12,
             color: "var(--text2)",
           }}
@@ -137,7 +136,7 @@ const UsersTable = () => {
           </span>
         </div>
       )}
-    </Card>
+    </>
   );
 };
 

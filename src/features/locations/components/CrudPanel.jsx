@@ -250,32 +250,29 @@ const CrudPanel = ({
                 </tbody>
               </table>
             )}
-            {hasPagination && (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-end",
-                  gap: 10,
-                  padding: "10px 12px",
-                  fontSize: 12,
-                  color: "var(--text2)",
-                }}
-              >
-                <Pagination
-                  page={page}
-                  totalPages={totalPages}
-                  onPageChange={onPageChange}
-                  disabled={busy}
-                  previousLabel="Prev"
-                  nextLabel="Next"
-                />
-                <span className="mn">
-                  {page} / {totalPages}
-                </span>
-              </div>
-            )}
           </Card>
+          {hasPagination && (
+            <div
+              className="table-controls table-controls-bottom"
+              style={{
+                justifyContent: "flex-end",
+                fontSize: 12,
+                color: "var(--text2)",
+              }}
+            >
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                onPageChange={onPageChange}
+                disabled={busy}
+                previousLabel="Prev"
+                nextLabel="Next"
+              />
+              <span className="mn">
+                {page} / {totalPages}
+              </span>
+            </div>
+          )}
         </>
       )}
     </DashSection>

@@ -595,6 +595,7 @@ const FascastAdmin = () => {
       )}
 
       {mode === "episodes" && !formOpen && (
+        <>
         <Card style={{ overflowX: "auto" }}>
           {episodes.isLoading ? (
             <StatusMessage kind="loading" />
@@ -678,30 +679,28 @@ const FascastAdmin = () => {
               </tbody>
             </table>
           )}
-          {(episodes.data?.meta?.totalPages ?? 1) > 1 && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "flex-end",
-                gap: 10,
-                padding: "10px 12px",
-                fontSize: 12,
-              }}
-            >
-              <Pagination
-                page={page}
-                totalPages={episodes.data.meta.totalPages}
-                onPageChange={setPage}
-                previousLabel="Prev"
-                nextLabel="Next"
-              />
-              <span className="mn">
-                {page} / {episodes.data.meta.totalPages}
-              </span>
-            </div>
-          )}
         </Card>
+        {(episodes.data?.meta?.totalPages ?? 1) > 1 && (
+          <div
+            className="table-controls table-controls-bottom"
+            style={{
+              justifyContent: "flex-end",
+              fontSize: 12,
+            }}
+          >
+            <Pagination
+              page={page}
+              totalPages={episodes.data.meta.totalPages}
+              onPageChange={setPage}
+              previousLabel="Prev"
+              nextLabel="Next"
+            />
+            <span className="mn">
+              {page} / {episodes.data.meta.totalPages}
+            </span>
+          </div>
+        )}
+        </>
       )}
     </DashSection>
   );
