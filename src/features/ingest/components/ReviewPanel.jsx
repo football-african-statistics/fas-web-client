@@ -15,6 +15,7 @@ import {
   createTeam,
   fetchDocument,
 } from "../api/ingestApi";
+import { competitionScopeReferences } from "../utils/competitionScope";
 
 /* ─── Modelo declarativo de referencias por tipo de documento ────────────── */
 /*
@@ -1590,6 +1591,33 @@ RefereeMapResolver.propTypes = {
  * federationId de cada fila, así que resolvemos una vez por país y aplicamos el
  * id a todas sus filas al aprobar. `resolved` es { [lowerCountry]: res|null }.
  */
+/**
+ * Ámbito de la competición para actas y designaciones. Es opcional: si el
+ * revisor no elige federación, el backend no asigna país/federación y la
+ * competición queda internacional/pendiente. Nunca se infiere desde nombres.
+ */
+const CompetitionScopeResolver = ({ value, onResolved }) => (
+  <div className="flex flex-col gap-2">
+    <p className="text-xs" style={{ color: "var(--text3)" }}>
+      Optional. Select the national federation only for a domestic competition.
+      Leave empty for CAF/FIFA/CECAFA or when the scope is not clear.
+    </p>
+    <EntitySearch
+      label="Competition federation"
+      initialName=""
+      searchFn={searchFederations}
+      getLabel={(f) => [f.name, f.country?.name].filter(Boolean).join(" — ")}
+      value={value}
+      onResolved={onResolved}
+      allowCreate={false}
+    />
+  </div>
+);
+CompetitionScopeResolver.propTypes = {
+  value: PropTypes.object,
+  onResolved: PropTypes.func.isRequired,
+};
+
 const CountryFederationResolver = ({ countries, resolved, onResolve }) => {
   if (countries.length === 0) return null;
   return (
@@ -1721,6 +1749,7 @@ const ReviewPanel = ({ document, onComplete }) => {
   const [refereeResolved, setRefereeResolved] = useState({}); // { [lowerName]: resolution|null }
   const [appointmentTeamResolved, setAppointmentTeamResolved] = useState({}); // { [lowerName]: resolution|null }
   const [countryFederation, setCountryFederation] = useState({}); // { [lowerCountry]: resolution|null }
+  const [competitionFederation, setCompetitionFederation] = useState(null); // federation|null
   const [resolveError, setResolveError] = useState(null);
 
   /* Recorte de la foto de perfil (solo PLAYER_CV). `cropTarget` es la imagen
@@ -1873,7 +1902,15 @@ const ReviewPanel = ({ document, onComplete }) => {
       const federationId = r.fields?.federation?.id;
       if (!federationId) return null;
       const isNationalTeam = !!r.fields?.isNationalTeam;
-      const created = await createTeam({ name: r.name ?? name, federationId, isNationalTeam });
+      const countryCode = String(r.fields?.federation?.country?.isoCode ?? "")
+        .trim()
+        .toUpperCase();
+      const created = await createTeam({
+        name: r.name ?? name,
+        federationId,
+        isNationalTeam,
+        ...( /^[A-Z]{2}$/.test(countryCode) ? { countryCode } : {} ),
+      });
       return created?.id ?? null;
     }
     return null;
@@ -1949,6 +1986,11 @@ const ReviewPanel = ({ document, onComplete }) => {
     if (document.documentType === "REFEREE_EVALUATION") {
       if (formData.matchId) out.matchId = formData.matchId;
       if (formData.evaluatorId) out.evaluatorId = formData.evaluatorId;
+    }
+
+    /* Ámbito nacional explícito de la competición (actas y designaciones). */
+    if (["MATCH_SHEET", "REFEREE_APPOINTMENT"].includes(document.documentType)) {
+      Object.assign(out, competitionScopeReferences(competitionFederation));
     }
 
     return out;
@@ -2175,6 +2217,22 @@ const ReviewPanel = ({ document, onComplete }) => {
               references={references}
               resolved={resolved}
               onResolve={handleResolve}
+            />
+          </div>
+        )}
+
+        {/* Competition scope — actas y designaciones (opcional, explícito) */}
+        {["MATCH_SHEET", "REFEREE_APPOINTMENT"].includes(document.documentType) && (
+          <div className="mt-6 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
+            <div className="flex items-center gap-2 mb-3">
+              <h4 className="text-sm font-semibold" style={{ color: "var(--text1)" }}>
+                {t("ingest.competitionScope", "Competition Scope")}
+              </h4>
+              <Badge variant="dim">optional</Badge>
+            </div>
+            <CompetitionScopeResolver
+              value={competitionFederation}
+              onResolved={setCompetitionFederation}
             />
           </div>
         )}
