@@ -28,4 +28,11 @@ describe("DocumentUpload template selection", () => {
     rerender(<DocumentUpload preferredType="REFEREE_EVALUATION" />);
     expect(screen.getByRole("combobox")).toHaveValue("REFEREE_EVALUATION");
   });
+
+  it("offers the academy template in the upload selector", () => {
+    render(<DocumentUpload preferredType="ACADEMY" />);
+
+    expect(screen.getByRole("combobox")).toHaveValue("ACADEMY");
+    expect(screen.getByRole("option", { name: /Academy/i })).toBeInTheDocument();
+  });
 });

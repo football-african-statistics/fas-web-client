@@ -2565,6 +2565,7 @@ export default {
       "reclassifyOnly": "Reclassify only",
       "limits": "Accepted: JPG, PNG, PDF, XLSX, XLS, TXT, MD, CSV, DOC and DOCX. Up to 10 files per document and 10 MB total.",
       "types": {
+        "academy": "Academy",
         "playerCv": "Player CV",
         "squadList": "Squad List",
         "matchSheet": "Match Sheet",
@@ -2575,6 +2576,12 @@ export default {
         "refereeProfile": "Referee Profile",
         "transferDoc": "Transfer Document",
         "unclassified": "Unclassified / other"
+      },
+      "academy": {
+        "purpose": "An academy institutional profile: its identity, country, age groups and youth-development structure.",
+        "extracts": "Name, country, city, foundation year, founder, website, gender, age groups, description and linked senior team.",
+        "approval": "Creates or updates an academy record in the teams service, optionally linked to a federation and a senior team. It never creates a club by name.",
+        "tip": "Use this only for the academy itself. Player CVs, squads, match sheets and referee appointments still use their own templates."
       },
       "playerCv": {
         "purpose": "A player's football CV or profile, including career history and honours.",

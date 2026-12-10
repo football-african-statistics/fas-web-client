@@ -1,15 +1,16 @@
+import { useMemo } from "react";
 import { academyLogoUrl } from "../data/academyLogos";
 import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
-import { ACADEMIES, AGE_GROUPS, GENDERS, genderOf, sortName } from "../data/academies";
+import { AGE_GROUPS, GENDERS, genderOf, sortName } from "../data/academies";
+import { useAcademies } from "../hooks/useAcademies";
 import { AFRICA_COUNTRIES } from "../../map/data/africaCountries";
 import { useCountryFilter } from "../../country/hooks/useCountryFilter";
 import { CountryPicker, PendingCountry } from "../../country/components/CountryBrowse";
 import { useUrlParams } from "../../../lib/useUrlParams";
 
 const ACADEMY_FILTERS = { letter: "", q: "", gender: "", age: "" };
-const academyCounts = ACADEMIES.reduce((acc, a) => { acc[a.iso] = (acc[a.iso] ?? 0) + 1; return acc; }, {});
 const initialOf = (a) => sortName(a).charAt(0).toUpperCase();
 
 /**
@@ -21,11 +22,16 @@ const initialOf = (a) => sortName(a).charAt(0).toUpperCase();
  */
 const AcademiesPage = () => {
   const { t } = useTranslation();
+  const { data: academies } = useAcademies();
   // Filtros en la URL: se conservan al volver de la ficha de una academia.
   const [{ letter, q, gender, age }, update] = useUrlParams(ACADEMY_FILTERS);
   const [iso, setIso] = useCountryFilter();
 
-  const sorted = [...ACADEMIES].sort((a, b) => sortName(a).localeCompare(sortName(b)));
+  const academyCounts = useMemo(
+    () => academies.reduce((acc, a) => { acc[a.iso] = (acc[a.iso] ?? 0) + 1; return acc; }, {}),
+    [academies],
+  );
+  const sorted = [...academies].sort((a, b) => sortName(a).localeCompare(sortName(b)));
   const letters = [...new Set(sorted.map(initialOf))];
   const term = q.trim().toLowerCase();
   const rows = sorted.filter((a) =>
@@ -48,7 +54,7 @@ const AcademiesPage = () => {
         style={{ background: "var(--bg2)" }}
         eyebrow={t("pages.academies.dirEyebrow", "Youth development")}
         title={t("pages.academies.title")}
-        subtitle={t("pages.academies.dirSubReal", { count: ACADEMIES.length, countries: Object.keys(academyCounts).length, defaultValue: "{{count}} academies in {{countries}} countries · Browse by country, gender or name" })}
+        subtitle={t("pages.academies.dirSubReal", { count: academies.length, countries: Object.keys(academyCounts).length, defaultValue: "{{count}} academies in {{countries}} countries · Browse by country, gender or name" })}
       >
         <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 14 }}>
           <button type="button" style={pill(!letter)} onClick={() => update({ letter: "" })}>{t("pages.academies.all", "All")}</button>
@@ -85,7 +91,7 @@ const AcademiesPage = () => {
             <CrestTile
               key={a.id}
               to={`/academies/${a.id}`}
-              src={academyLogoUrl(a.id, a.iso)}
+              src={a.logoUrl || academyLogoUrl(a.localId || a.id, a.iso)}
               name={a.name}
               caption={a.founded ?? a.city ?? null}
               title={[

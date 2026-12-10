@@ -78,7 +78,9 @@ const EntitySearch = ({
   }, []);
 
   const selectExisting = (item) => {
-    onResolved({ action: "reuse", id: item.id, name: getLabel(item), label: getLabel(item) });
+    // Keep the selected record so callers can read metadata that is not part
+    // of the label (e.g. a federation's country ISO code).
+    onResolved({ action: "reuse", id: item.id, name: getLabel(item), label: getLabel(item), item });
     setOpen(false);
   };
 

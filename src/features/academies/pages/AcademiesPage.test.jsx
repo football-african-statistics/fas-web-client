@@ -148,9 +148,9 @@ describe("AcademyDetailPage", () => {
     expect(details.querySelector("a[href*='.example']")).toBeNull();
   });
 
-  it("says when the academy does not exist", () => {
+  it("says when the academy does not exist", async () => {
     renderAt("/academies/nope");
-    expect(screen.getByText("Academy not found.")).toBeInTheDocument();
+    expect(await screen.findByText("Academy not found.")).toBeInTheDocument();
   });
 });
 

@@ -7,6 +7,7 @@ import { useUploadDocument } from "../hooks/useIngest";
 import { DOCUMENT_TYPE_BY_VALUE } from "../data/documentTypes";
 
 const DOCUMENT_TYPES = [
+  { value: "ACADEMY", label: "Academy" },
   { value: "COACH_PROFILE", label: "Coach Profile" },
   { value: "MATCH_SHEET", label: "Match Sheet" },
   { value: "PLAYER_CV", label: "Player CV" },
