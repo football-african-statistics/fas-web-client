@@ -50,7 +50,7 @@ const DELETE_DOCUMENT = `mutation DeleteIngestionDocument($id: ID!) {
 /* ─── Búsquedas por nombre (para resolución de referencias) ──────────────── */
 
 const SEARCH_TEAMS = `query SearchTeams($name: String!) {
-  teams(name: $name) { items { id name federationId isNationalTeam } meta { total } }
+  teams(name: $name) { items { id name federationId countryCode isNationalTeam } meta { total } }
 }`;
 
 const SEARCH_PLAYERS = `query SearchPlayers($name: String!) {
@@ -66,7 +66,7 @@ const SEARCH_STADIUMS = `query SearchStadiums($name: String!) {
 }`;
 
 const SEARCH_FEDERATIONS = `query SearchFederations($name: String!) {
-  federations(name: $name) { items { id name } meta { total } }
+  federations(name: $name) { items { id name country { id name isoCode } } meta { total } }
 }`;
 
 const SEARCH_COMPETITIONS = `query SearchCompetitions($name: String!) {

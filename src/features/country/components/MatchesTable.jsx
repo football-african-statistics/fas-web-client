@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Card, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import VideoLink from "../../../components/atoms/VideoLink";
+import Pagination from "../../../components/molecules/Pagination";
 
 const PAGE_SIZES = [10, 25, 50];
 const RESULT_ORDER = { W: 2, D: 1, L: 0 };
@@ -60,9 +61,8 @@ const MatchesTable = ({ title, items, columns, selects = [], moreSelects = [], r
   const nCols = columns.length + 2;
 
   return (
-    <Card>
-      <CardHead title={title} right={<Badge variant="green">{items.length}</Badge>} />
-      <div className="fm-filters">
+    <div className="matches-table-shell">
+      <div className="fm-filters table-controls table-controls-top">
         {field(t("player.fm.fromDate", "From date"), <input type="date" className="dash-input fm-date" value={f.from} max={f.to || undefined} onChange={set("from")} />)}
         {field(t("player.fm.toDate", "To date"), <input type="date" className="dash-input fm-date" value={f.to} min={f.from || undefined} onChange={set("to")} />)}
         {field(t("player.fm.searchOpponent", "Search opponent"), <input type="search" className="dash-input fm-search" value={f.q} placeholder={t("player.fm.searchPlaceholder", "Search opponent…")} onChange={set("q")} />)}
@@ -81,66 +81,75 @@ const MatchesTable = ({ title, items, columns, selects = [], moreSelects = [], r
         </div>
         {more && <div className="fm-more">{moreSelects.map(select)}</div>}
       </div>
-      <div className="fm-scroll">
-        <table className="fm-table">
-          <thead>
-            <tr>
-              {columns.map((c) => {
-                const active = sort.key === c.id;
-                return (
-                  <th key={c.id} className={c.className} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
-                    <button type="button" className="fm-sort" aria-label={c.aria} onClick={() => setSort({ key: c.id, dir: active && sort.dir === "desc" ? "asc" : "desc" })}>
-                      {c.label}<span aria-hidden="true" className={`fm-arrow${active ? " on" : ""}`}>{active ? (sort.dir === "asc" ? "▲" : "▼") : "⇅"}</span>
-                    </button>
-                  </th>
-                );
+
+      <Card className="matches-table-data-card">
+        <CardHead title={title} right={<Badge variant="green">{items.length}</Badge>} />
+        <div className="fm-scroll">
+          <table className="fm-table">
+            <thead>
+              <tr>
+                {columns.map((c) => {
+                  const active = sort.key === c.id;
+                  return (
+                    <th key={c.id} className={c.className} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+                      <button type="button" className="fm-sort" aria-label={c.aria} onClick={() => setSort({ key: c.id, dir: active && sort.dir === "desc" ? "asc" : "desc" })}>
+                        {c.label}<span aria-hidden="true" className={`fm-arrow${active ? " on" : ""}`}>{active ? (sort.dir === "asc" ? "▲" : "▼") : "⇅"}</span>
+                      </button>
+                    </th>
+                  );
+                })}
+                <th className="c" aria-label={t("player.seasonRow.video", "Watch match video")} />
+                <th aria-hidden="true" />
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((x) => {
+                const isOpen = open === x.id;
+                const panel = `fm-${x.id}`;
+                const toggle = () => setOpen(isOpen ? null : x.id);
+                return [
+                  <tr key={x.id} className={`fm-row${isOpen ? " open" : ""}`} onClick={toggle}>
+                    {columns.map((c, i) => (
+                      <td key={c.id} className={c.className}>
+                        {i === 0
+                          ? <button type="button" className="fm-toggle" aria-expanded={isOpen} aria-controls={panel} onClick={(e) => { e.stopPropagation(); toggle(); }}>{c.render(x)}</button>
+                          : c.render(x)}
+                      </td>
+                    ))}
+                    <td className="c" onClick={(e) => e.stopPropagation()}><VideoLink to={videoTo(x)} /></td>
+                    <td className="c"><span className="ps-chev" aria-hidden="true">▾</span></td>
+                  </tr>,
+                  isOpen && <tr key={`${x.id}-detail`} id={panel} className="fm-detail"><td colSpan={nCols}><div className="fm-detail-in">{renderDetail(x)}</div></td></tr>,
+                ];
               })}
-              <th className="c" aria-label={t("player.seasonRow.video", "Watch match video")} />
-              <th aria-hidden="true" />
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((x) => {
-              const isOpen = open === x.id;
-              const panel = `fm-${x.id}`;
-              const toggle = () => setOpen(isOpen ? null : x.id);
-              return [
-                <tr key={x.id} className={`fm-row${isOpen ? " open" : ""}`} onClick={toggle}>
-                  {columns.map((c, i) => (
-                    <td key={c.id} className={c.className}>
-                      {i === 0
-                        ? <button type="button" className="fm-toggle" aria-expanded={isOpen} aria-controls={panel} onClick={(e) => { e.stopPropagation(); toggle(); }}>{c.render(x)}</button>
-                        : c.render(x)}
-                    </td>
-                  ))}
-                  <td className="c" onClick={(e) => e.stopPropagation()}><VideoLink to={videoTo(x)} /></td>
-                  <td className="c"><span className="ps-chev" aria-hidden="true">▾</span></td>
-                </tr>,
-                isOpen && <tr key={`${x.id}-detail`} id={panel} className="fm-detail"><td colSpan={nCols}><div className="fm-detail-in">{renderDetail(x)}</div></td></tr>,
-              ];
-            })}
-            {shown.length === 0 && <tr><td colSpan={nCols}><div className="dash-empty">{t("player.fm.noMatch", "No matches with these filters.")}</div></td></tr>}
-          </tbody>
-        </table>
-      </div>
-      <div className="fm-foot">
-        <span>{t("player.fm.count", { count: rows.length, defaultValue: "{{count}} matches" })}</span>
-        <span className="fm-pager">
-          <label style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            {t("player.fm.rowsPerPage", "Rows per page:")}
-            <select className="dash-select" style={{ width: "auto" }} value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }}>
-              {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
-          <span className="fm-sep" aria-hidden="true" />
-          <button type="button" className="dash-btn dash-btn-o" disabled={cur <= 1} onClick={() => setPage(cur - 1)}>{t("player.fm.previous", "Previous")}</button>
-          {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-            <button key={n} type="button" className={`dash-btn ${n === cur ? "dash-btn-g" : "dash-btn-o"}`} aria-current={n === cur ? "page" : undefined} onClick={() => setPage(n)}>{n}</button>
-          ))}
-          <button type="button" className="dash-btn dash-btn-o" disabled={cur >= pages} onClick={() => setPage(cur + 1)}>{t("player.fm.next", "Next")}</button>
-        </span>
-      </div>
-    </Card>
+              {shown.length === 0 && <tr><td colSpan={nCols}><div className="dash-empty">{t("player.fm.noMatch", "No matches with these filters.")}</div></td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Card className="matches-table-controls-card">
+        <div className="fm-foot table-controls">
+          <span>{t("player.fm.count", { count: rows.length, defaultValue: "{{count}} matches" })}</span>
+          <span className="fm-pager">
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              {t("player.fm.rowsPerPage", "Rows per page:")}
+              <select className="dash-select" style={{ width: "auto" }} value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }}>
+                {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+            <span className="fm-sep" aria-hidden="true" />
+            <Pagination
+              page={cur}
+              totalPages={pages}
+              onPageChange={setPage}
+              previousLabel={t("player.fm.previous", "Previous")}
+              nextLabel={t("player.fm.next", "Next")}
+            />
+          </span>
+        </div>
+      </Card>
+    </div>
   );
 };
 

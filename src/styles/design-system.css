@@ -848,3 +848,24 @@ a.btn-sub,.fas a.btn-sub{color:#000}
 .fascast-topics a:hover{color:var(--green)}
 @media (max-width: 600px){ .fascast-player{flex-direction:column;align-items:center;text-align:center} .fascast-cover-lg{width:150px;height:150px} }
 .yt-main{max-width:860px;width:100%;margin:0 auto}
+
+/* Controles de listado separados de la tarjeta de datos (filtros y paginación) */
+.table-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.table-controls-top{margin-bottom:12px}
+.table-controls-bottom{margin-top:12px}
+.table-controls .dash-input,.table-controls .dash-select{max-width:100%}
+@media (max-width: 720px){.table-controls{align-items:stretch}.table-controls > *{max-width:100%}}
+
+/* Estructura de listados de partidos: título, filtros y tabla/paginación separados */
+.matches-table-shell{display:flex;flex-direction:column;gap:12px}
+.matches-table-title-card{margin-bottom:0}
+.matches-table-controls-card{margin-top:0}
+.matches-table-controls-card .fm-foot{border-top:0}
+
+/* Spinner de carga para bloques y selectores */
+.spinner{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+.spinner-ring{display:block;width:100%;height:100%;box-sizing:border-box;border-radius:50%;border:2px solid color-mix(in srgb,var(--green) 25%,transparent);border-top-color:var(--green);animation:spinner-rotate .7s linear infinite}
+.spinner-label{font-size:var(--fs-xs);font-weight:700;letter-spacing:.04em;color:var(--text2)}
+.spinner-block{display:flex;align-items:center;justify-content:center;min-height:52px;padding:8px}
+@keyframes spinner-rotate{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spinner-ring{animation-duration:1.8s}}

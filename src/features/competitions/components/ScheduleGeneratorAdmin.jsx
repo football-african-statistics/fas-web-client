@@ -4,6 +4,7 @@ import DashSection from "../../dashboard/components/DashSection";
 import DashField from "../../dashboard/components/DashField";
 import DashAction from "../../dashboard/components/DashAction";
 import { Card, CardBody } from "../../../components/atoms/Card";
+import Spinner from "../../../components/atoms/Spinner";
 import {
   useStages,
   useCompetitions,
@@ -12,7 +13,7 @@ import {
   useGenerateHybridGroups,
   useGenerateHybridKnockout,
 } from "../hooks/useCompetitions";
-import { useTeams } from "../../teams/hooks/useTeams";
+import { useAllTeams } from "../../teams/hooks/useTeams";
 
 const GEO = "platform:configure";
 const GROUP_LETTERS = "ABCDEFGHIJKL".split("");
@@ -43,7 +44,8 @@ const ScheduleGeneratorAdmin = () => {
   const { t } = useTranslation();
   const stages = useStages({ page: 1, limit: 200 });
   const competitions = useCompetitions({ page: 1, limit: 200 });
-  const teams = useTeams({ page: 1, limit: 300 });
+  // El generador necesita el catálogo completo: no basta con la primera página.
+  const teams = useAllTeams();
   const league = useGenerateLeagueSchedule();
   const cup = useGenerateCupBracket();
   const hybridGroups = useGenerateHybridGroups();
@@ -64,7 +66,8 @@ const ScheduleGeneratorAdmin = () => {
     ? (stages.data?.items ?? []).filter((s) => s.stageType === stageType).map((s) => ({ value: s.id, label: `${compName(s.competitionId)} · ${s.name}` }))
     : (competitions.data?.items ?? []).filter((c) => c.competitionType === "HYBRID").map((c) => ({ value: c.id, label: c.name }));
 
-  const teamList = (teams.data?.items ?? []).filter((tm) => tm.name.toLowerCase().includes(filter.trim().toLowerCase()));
+  const allTeams = teams.data?.items ?? [];
+  const teamList = allTeams.filter((tm) => tm.name.toLowerCase().includes(filter.trim().toLowerCase()));
   const chosen = Object.entries(selection).filter(([, v]) => v);
   const busy = league.isPending || cup.isPending || hybridGroups.isPending || hybridKnockout.isPending;
 
@@ -126,11 +129,23 @@ const ScheduleGeneratorAdmin = () => {
 
         {mode !== "hybridKnockout" && (
           <div style={{ marginTop: 12 }}>
-            <DashField label={`Teams (${chosen.length} selected)`}>
-              <input className="dash-input" placeholder="Filter teams…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+            <DashField label={`Teams (${chosen.length} selected${filter ? ` · ${teamList.length} shown` : ` · ${allTeams.length} total`})`}>
+              <input
+                className="dash-input"
+                placeholder="Filter teams…"
+                aria-label="Filter teams"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
             </DashField>
             <div style={{ maxHeight: 220, overflowY: "auto", border: "1px solid var(--border)", borderRadius: 6, marginTop: 6, padding: "4px 10px" }}>
-              {teamList.length === 0 && <div className="dash-empty">No teams.</div>}
+              {teams.isLoading && (
+                <div className="spinner-block">
+                  <Spinner label={t("scheduleGenerator.loadingTeams", "Loading teams…")} />
+                </div>
+              )}
+              {teams.isError && <div className="dash-empty" style={{ color: "var(--red)" }}>{teams.error?.message}</div>}
+              {!teams.isLoading && !teams.isError && teamList.length === 0 && <div className="dash-empty">No teams.</div>}
               {teamList.map((tm) => (
                 <div key={tm.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 0", fontSize: 13 }}>
                   {mode === "hybridGroups" ? (

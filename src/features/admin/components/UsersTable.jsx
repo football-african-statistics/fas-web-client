@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Card } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import DashAction from "../../dashboard/components/DashAction";
+import Pagination from "../../../components/molecules/Pagination";
 import AdminUserRow from "./AdminUserRow";
 import { MOCK_USERS } from "../../auth/config/mockUsers";
 import { useRoles, useUsers, useSuspendUser, useReactivateUser } from "../../auth/hooks/useAuthApi";
@@ -61,8 +62,8 @@ const UsersTable = () => {
   const busy = suspend.isPending || reactivate.isPending;
 
   return (
-    <Card style={{ overflowX: "auto" }}>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", padding: "12px 12px 0" }}>
+    <>
+      <div className="table-controls table-controls-top">
         <input
           className="dash-input"
           style={{ maxWidth: 260 }}
@@ -77,11 +78,12 @@ const UsersTable = () => {
         </select>
         {data && <span style={{ alignSelf: "center", fontSize: 12, color: "var(--text3)" }}>{data.total} account(s)</span>}
       </div>
-      {result && (
-        <div role="alert" style={{ margin: "12px 12px 0", padding: "9px 12px", borderRadius: 6, fontSize: 12, background: result.ok ? "rgba(0,212,106,.1)" : "rgba(230,57,70,.1)", color: result.ok ? "var(--green)" : "var(--red)" }}>
-          {result.text}
-        </div>
-      )}
+      <Card style={{ overflowX: "auto" }}>
+        {result && (
+          <div role="alert" style={{ margin: "12px 12px 0", padding: "9px 12px", borderRadius: 6, fontSize: 12, background: result.ok ? "rgba(0,212,106,.1)" : "rgba(230,57,70,.1)", color: result.ok ? "var(--green)" : "var(--red)" }}>
+            {result.text}
+          </div>
+        )}
       {users.isLoading ? (
         <div className="dash-empty">Loading…</div>
       ) : users.isError ? (
@@ -111,15 +113,30 @@ const UsersTable = () => {
             ))}
           </tbody>
         </table>
-      )}
+        )}
+      </Card>
       {totalPages > 1 && (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, padding: "10px 12px", fontSize: 12, color: "var(--text2)" }}>
-          <button type="button" className="dash-btn dash-btn-o" onClick={() => setPage(page - 1)} disabled={page <= 1}>‹ Prev</button>
-          <span className="mn">{page} / {totalPages}</span>
-          <button type="button" className="dash-btn dash-btn-o" onClick={() => setPage(page + 1)} disabled={page >= totalPages}>Next ›</button>
+        <div
+          className="table-controls table-controls-bottom"
+          style={{
+            justifyContent: "flex-end",
+            fontSize: 12,
+            color: "var(--text2)",
+          }}
+        >
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            previousLabel="Prev"
+            nextLabel="Next"
+          />
+          <span className="mn">
+            {page} / {totalPages}
+          </span>
         </div>
       )}
-    </Card>
+    </>
   );
 };
 

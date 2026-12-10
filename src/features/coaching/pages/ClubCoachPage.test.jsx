@@ -53,6 +53,7 @@ describe("ClubCoachPage", () => {
     view.unmount();
     renderAt("/coaches/eg/al-ahly?tab=matches");
     const table = (await screen.findByText(/Matches/, { selector: ".card-title" })).closest(".card");
+    const shell = table.closest(".matches-table-shell");
     const rows = [...table.querySelectorAll("tbody tr.fm-row")];
     expect(rows.length).toBeGreaterThan(0);
     expect(within(rows[0]).getByRole("link", { name: "Watch match video" }).getAttribute("href")).toMatch(/\/club\/al-ahly\/match\/[^/]+#video$/);
@@ -63,8 +64,8 @@ describe("ClubCoachPage", () => {
     const panel = table.querySelector(`#${toggle.getAttribute("aria-controls")}`);
     expect(within(panel).getByText("Systems (us / them)")).toBeInTheDocument();
     // Filtro de "Más filtros": portería a cero
-    await user.click(within(table).getByRole("button", { name: /More filters/ }));
-    await user.selectOptions(within(table).getByLabelText("Clean sheet"), "yes");
+    await user.click(within(shell).getByRole("button", { name: /More filters/ }));
+    await user.selectOptions(within(shell).getByLabelText("Clean sheet"), "yes");
     for (const r of table.querySelectorAll("tbody tr.fm-row")) expect(r.cells[5].textContent).toBe("0");
   });
 

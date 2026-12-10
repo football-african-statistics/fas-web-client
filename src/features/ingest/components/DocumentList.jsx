@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
+import Pagination from "../../../components/molecules/Pagination";
 import { useDocument, useDocuments, useDeleteDocument, useReopenDocument } from "../hooks/useIngest";
 
 const STATUS_VARIANT = {
@@ -87,11 +88,11 @@ ConfirmDialog.propTypes = {
  * La página 1 es el original; las demás vienen en `additionalFileUrls`.
  */
 const FilesModal = ({ open, doc, onClose, onReview, onDelete }) => {
-  const [active, setActive] = useState(0);
-
-  useEffect(() => {
-    if (open) setActive(0);
-  }, [open, doc?.id]);
+  const [activeState, setActiveState] = useState({ docId: null, index: 0 });
+  // Al cambiar de documento, la primera página vuelve a ser la activa sin
+  // escribir estado síncronamente dentro de un efecto.
+  const active = activeState.docId === doc?.id ? activeState.index : 0;
+  const setActive = (index) => setActiveState({ docId: doc?.id ?? null, index });
 
   useEffect(() => {
     if (!open) return undefined;
@@ -282,6 +283,7 @@ const STATUS_FILTERS = [
   { value: "APPROVED", label: "Approved" },
   { value: "REJECTED", label: "Rejected" },
   { value: "POOR_QUALITY", label: "Poor Quality" },
+  { value: "FAILED", label: "Failed" },
 ];
 
 const DOCUMENT_TYPES = [
@@ -355,81 +357,86 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
   const meta = documents?.meta;
 
   return (
-    <Card
-      style={{
-        maxHeight: "55vh",
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-      }}
-    >
-      <CardHead
-        title={t("ingest.documents", "Documents")}
-        right={<Badge variant="dim">{meta?.total ?? rows.length}</Badge>}
-        style={{ flexShrink: 0 }}
-      />
-      <CardBody style={{ overflowY: "auto", overflowX: "auto", minHeight: 0, flex: 1 }}>
-        {reopenError && (
-          <p className="text-xs mb-2" style={{ color: "var(--red)" }}>{reopenError}</p>
-        )}
-        {/* Status filter tabs */}
-        <div className="flex gap-1 mb-3 flex-wrap">
-          {STATUS_FILTERS.map((f) => (
-            <button
-              key={f.value ?? "all"}
-              type="button"
-              className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
-                statusFilter === f.value
-                  ? "text-white"
-                  : "hover:bg-white/10"
-              }`}
-              style={
-                statusFilter === f.value
-                  ? { background: "var(--blue, #3b82f6)" }
-                  : { color: "var(--text2)", border: "1px solid var(--border)" }
-              }
-              onClick={() => handleFilter(f.value)}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Type + filename filters */}
-        <div className="flex gap-2 mb-4 flex-wrap items-center">
-          <select
-            className="dash-input text-xs"
-            style={{ width: "auto" }}
-            value={typeFilter}
-            onChange={(e) => handleType(e.target.value)}
-            aria-label={t("ingest.filterType", "Filter by document type")}
-          >
-            <option value="">{t("ingest.allTypes", "All types")}</option>
-            {DOCUMENT_TYPES.map((type) => (
-              <option key={type} value={type}>{type}</option>
+    <>
+      <div className="table-controls table-controls-top" style={{ alignItems: "flex-start" }}>
+        <div>
+          {/* Status filter tabs */}
+          <div className="flex gap-1 mb-3 flex-wrap">
+            {STATUS_FILTERS.map((f) => (
+              <button
+                key={f.value ?? "all"}
+                type="button"
+                className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+                  statusFilter === f.value
+                    ? "text-white"
+                    : "hover:bg-white/10"
+                }`}
+                style={
+                  statusFilter === f.value
+                    ? { background: "var(--blue, #3b82f6)" }
+                    : { color: "var(--text2)", border: "1px solid var(--border)" }
+                }
+                onClick={() => handleFilter(f.value)}
+              >
+                {f.label}
+              </button>
             ))}
-          </select>
-          <input
-            className="dash-input text-xs"
-            style={{ width: 240 }}
-            type="text"
-            value={search}
-            onChange={(e) => handleSearch(e.target.value)}
-            placeholder={t("ingest.searchFilename", "Search filename…")}
-            aria-label={t("ingest.searchFilename", "Search filename…")}
-          />
-          {(typeFilter || search) && (
-            <button
-              type="button"
-              className="dash-btn dash-btn-o text-xs"
-              onClick={() => { setTypeFilter(""); setSearch(""); setPage(1); }}
-            >
-              {t("common.clear", "Clear")}
-            </button>
-          )}
-        </div>
+          </div>
 
-        {rows.length === 0 ? (
+          {/* Type + filename filters */}
+          <div className="flex gap-2 flex-wrap items-center">
+            <select
+              className="dash-input text-xs"
+              style={{ width: "auto" }}
+              value={typeFilter}
+              onChange={(e) => handleType(e.target.value)}
+              aria-label={t("ingest.filterType", "Filter by document type")}
+            >
+              <option value="">{t("ingest.allTypes", "All types")}</option>
+              {DOCUMENT_TYPES.map((type) => (
+                <option key={type} value={type}>{type}</option>
+              ))}
+            </select>
+            <input
+              className="dash-input text-xs"
+              style={{ width: 240 }}
+              type="text"
+              value={search}
+              onChange={(e) => handleSearch(e.target.value)}
+              placeholder={t("ingest.searchFilename", "Search filename…")}
+              aria-label={t("ingest.searchFilename", "Search filename…")}
+            />
+            {(typeFilter || search) && (
+              <button
+                type="button"
+                className="dash-btn dash-btn-o text-xs"
+                onClick={() => { setTypeFilter(""); setSearch(""); setPage(1); }}
+              >
+                {t("common.clear", "Clear")}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <Card
+        style={{
+          maxHeight: "55vh",
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+        }}
+      >
+        <CardHead
+          title={t("ingest.documents", "Documents")}
+          right={<Badge variant="dim">{meta?.total ?? rows.length}</Badge>}
+          style={{ flexShrink: 0 }}
+        />
+        <CardBody style={{ overflowY: "auto", overflowX: "auto", minHeight: 0, flex: 1 }}>
+          {reopenError && (
+            <p className="text-xs mb-2" style={{ color: "var(--red)" }}>{reopenError}</p>
+          )}
+          {rows.length === 0 ? (
           <p className="text-sm" style={{ color: "var(--text3)" }}>{t("ingest.noDocs", "No documents yet. Upload one above.")}</p>
         ) : (
           <table className="w-full">
@@ -508,6 +515,8 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                     <td className="py-2 text-center">
                       {doc.status === "POOR_QUALITY" ? (
                         <Badge variant="red">Poor</Badge>
+                      ) : doc.status === "FAILED" ? (
+                        <Badge variant="red">{t("ingest.failed", "Failed")}</Badge>
                       ) : doc.status === "APPROVED" ? (
                         <span className="text-xs" style={{ color: "var(--green)" }}>✓ OK</span>
                       ) : doc.status === "REVIEW" || doc.status === "EXTRACTED" ? (
@@ -589,35 +598,26 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
               })}
             </tbody>
           </table>
-        )}
+          )}
+        </CardBody>
+      </Card>
 
-        {/* Pagination */}
-        {meta && meta.totalPages > 1 && (
-          <div className="flex items-center justify-between mt-4 gap-2 flex-wrap">
-            <button
-              type="button"
-              className="dash-btn dash-btn-o text-xs"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              ‹ {t("common.previous", "Previous")}
-            </button>
-            <span className="text-xs" style={{ color: "var(--text3)" }}>
-              {t("ingest.page", "Page")} {meta.page} / {meta.totalPages}
-              {" · "}
-              {meta.total} {t("ingest.documents", "documents").toLowerCase()}
-            </span>
-            <button
-              type="button"
-              className="dash-btn dash-btn-o text-xs"
-              disabled={!meta.hasNextPage}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              {t("common.next", "Next")} ›
-            </button>
-          </div>
-        )}
-      </CardBody>
+      {meta && meta.totalPages > 1 && (
+        <div className="table-controls table-controls-bottom" style={{ fontSize: 12, color: "var(--text2)" }}>
+          <Pagination
+            page={meta.page}
+            totalPages={meta.totalPages}
+            onPageChange={setPage}
+            previousLabel={t("common.previous", "Previous")}
+            nextLabel={t("common.next", "Next")}
+          />
+          <span className="text-xs" style={{ color: "var(--text3)" }}>
+            {t("ingest.page", "Page")} {meta.page} / {meta.totalPages}
+            {" · "}
+            {meta.total} {t("ingest.documents", "documents").toLowerCase()}
+          </span>
+        </div>
+      )}
 
       {/* Visor de todos los archivos del documento */}
       <FilesModal
@@ -650,7 +650,7 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
           });
         }}
       />
-    </Card>
+    </>
   );
 };
 

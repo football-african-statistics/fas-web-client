@@ -37,8 +37,8 @@ const META_FIELDS = `total page limit totalPages hasNextPage hasPreviousPage`;
 /* ─────────────── Equipos ─────────────── */
 
 const TEAMS_QUERY = `
-  query Teams($page: Int, $limit: Int) {
-    teams(page: $page, limit: $limit) {
+  query Teams($page: Int, $limit: Int, $isNationalTeam: Boolean) {
+    teams(page: $page, limit: $limit, isNationalTeam: $isNationalTeam) {
       items { ${TEAM_FIELDS} }
       meta { ${META_FIELDS} }
     }
@@ -69,10 +69,37 @@ const TEAM_DELETE = `
   }
 `;
 
-/** Lista paginada de equipos. Devuelve { items, meta }. */
-export async function fetchTeams({ page = 1, limit = 20, signal } = {}) {
-  const data = await graphqlRequest(TEAMS_QUERY, { page, limit }, { signal });
+/**
+ * Lista paginada de equipos. Devuelve { items, meta }.
+ * `isNationalTeam` permite pedir solo clubes (false) o selecciones (true).
+ */
+export async function fetchTeams({ page = 1, limit = 20, isNationalTeam, signal } = {}) {
+  const variables = { page, limit };
+  if (isNationalTeam !== undefined) variables.isNationalTeam = isNationalTeam;
+  const data = await graphqlRequest(TEAMS_QUERY, variables, { signal });
   return data.teams;
+}
+
+/**
+ * Catálogo completo de equipos. La resolución id→nombre no puede depender de
+ * una sola página: con 714 equipos, los que quedan fuera se mostraban como "—"
+ * en partidos aunque el equipo existiera.
+ */
+export async function fetchAllTeams({ signal } = {}) {
+  const limit = 200;
+  const first = await fetchTeams({ page: 1, limit, signal });
+  const totalPages = first?.meta?.totalPages ?? 1;
+  if (totalPages <= 1) return first;
+
+  const rest = await Promise.all(
+    Array.from({ length: totalPages - 1 }, (_, i) =>
+      fetchTeams({ page: i + 2, limit, signal }),
+    ),
+  );
+  return {
+    ...first,
+    items: [first.items, ...rest.map((page) => page?.items ?? [])].flat(),
+  };
 }
 
 /** Un equipo por id. */
