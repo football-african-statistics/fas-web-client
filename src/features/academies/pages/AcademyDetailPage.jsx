@@ -11,7 +11,8 @@ import Badge from "../../../components/atoms/Badge";
 import InfoList from "../../../components/molecules/InfoList";
 import { AFRICA_COUNTRIES } from "../../map/data/africaCountries";
 import { Flag } from "../../country/components/CountryBrowse";
-import { ACADEMIES, GENDER_VARIANT, findAcademy, genderOf, academyPerformance } from "../data/academies";
+import { GENDER_VARIANT, genderOf, academyPerformance } from "../data/academies";
+import { useAcademies, useAcademy } from "../hooks/useAcademies";
 import ClubProfileStats from "../../country/components/ClubProfileStats";
 import { academySquads, refereeNamePool } from "../data/mockAcademies";
 import { useCountrySquads, toPlayer } from "../../country/hooks/useCountrySquads";
@@ -33,12 +34,16 @@ const SHIRT = { M: "#2b6cd4", F: "#c2185b", mixed: "#00a854", unknown: "#5a6a80"
 const AcademyDetailPage = () => {
   const { id } = useParams();
   const { t } = useTranslation();
-  const academy = findAcademy(id);
+  const { data: academy, isLoading } = useAcademy(id);
+  const { data: directory } = useAcademies();
   usePageCrumb(academy?.name);
   const countrySquads = useCountrySquads(academy && !academy.squad.length ? academy.iso : null).data;
   const [params, setParams] = useSearchParams();
   const tab = TABS.includes(params.get("tab")) ? params.get("tab") : TABS[0];
 
+  if (!academy && isLoading) {
+    return <div className="wrap"><div className="dash-empty">{t("status.loading", "Loading…")}</div></div>;
+  }
 
   if (!academy) {
     return (
@@ -50,7 +55,9 @@ const AcademyDetailPage = () => {
 
   const country = AFRICA_COUNTRIES[academy.iso];
   const g = genderOf(academy);
-  const sameCountry = ACADEMIES.filter((a) => a.iso === academy.iso && a.id !== academy.id);
+  const sameCountry = directory.filter(
+    (a) => a.iso === academy.iso && a.id !== academy.id,
+  );
   // Sin plantilla en la fuente: generada con nombres del país (academySquads).
   const pool = [...Object.values(countrySquads ?? {}).flatMap((c) => (c.squad ?? []).map(toPlayer)), ...refereeNamePool(academy.iso)];
   // Una plantilla por categoría (la real de la fuente, si la hay, en la categoría más alta).
@@ -65,7 +72,9 @@ const AcademyDetailPage = () => {
   const setCat = (c) => { const q = new URLSearchParams(params); if (c) q.set("cat", c); else q.delete("cat"); setParams(q, { replace: true }); };
   // Categorías habituales más las que tenga la academia (U18, U20, U23…).
   const ALL_AGES = [...new Set([...BASE_AGES, ...academy.ageGroups])].sort((x, y) => x - y);
-  const perf = academyPerformance(academy.id);
+  // Local reference provides the comparative profile; API-only academies
+  // have no local baseline, so the stats card is hidden.
+  const perf = academy.localId ? academyPerformance(academy.localId) : null;
   const competitions = (academy.club ? 1 : 0) + academy.leagues.filter((l) => l !== academy.club?.leagueName).length;
   const setTab = (id) => setParams(id === TABS[0] ? {} : { tab: id }, { replace: true });
   const playerTile = (pl) => (
@@ -82,7 +91,7 @@ const AcademyDetailPage = () => {
       <div className="club-hero ch-hero">
         <div className="ch-inner">
           <div className="ch-id">
-            <EntityLogo src={academyLogoUrl(academy.id, academy.iso)} name={academy.name} size={76} />
+            <EntityLogo src={academy.logoUrl || academyLogoUrl(academy.localId || academy.id, academy.iso)} name={academy.name} size={76} />
             <div className="ch-name">{academy.name}</div>
             <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-sm)", color: "var(--text2)" }}>
               <Flag iso={academy.iso} /> {[academy.city, country?.name].filter(Boolean).join(", ")}
@@ -229,7 +238,7 @@ const AcademyDetailPage = () => {
                   <CrestTile
                     key={n}
                     to={academy.ageGroups.includes(n) ? `?tab=squad&cat=U${n}` : undefined}
-                    src={academyLogoUrl(academy.id, academy.iso)}
+                    src={academyLogoUrl(academy.localId || academy.id, academy.iso)}
                     name={`U${n}`}
                     caption={academy.ageGroups.includes(n) ? t("pages.academies.playersCount", { count: teams.find((x) => x.age === n)?.squad.length ?? 0, defaultValue: "{{count}} players" }) : t("pages.country.pending")}
                     dim={!academy.ageGroups.includes(n)}
@@ -246,7 +255,7 @@ const AcademyDetailPage = () => {
             <CardBody>
               {sameCountry.length ? (
                 <CrestGrid>
-                  {sameCountry.map((a) => <CrestTile key={a.id} to={`/academies/${a.id}`} src={academyLogoUrl(a.id, a.iso)} name={a.name} caption={a.founded ?? a.city ?? null} />)}
+                  {sameCountry.map((a) => <CrestTile key={a.id} to={`/academies/${a.id}`} src={a.logoUrl || academyLogoUrl(a.localId || a.id, a.iso)} name={a.name} caption={a.founded ?? a.city ?? null} />)}
                 </CrestGrid>
               ) : <div className="dash-empty">{t("pages.academies.noMoreInCountry", "No other academies recorded in this country.")}</div>}
             </CardBody>

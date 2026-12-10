@@ -2565,6 +2565,7 @@ export default {
       "reclassifyOnly": "Solo reclasificar",
       "limits": "Formatos admitidos: JPG, PNG, PDF, XLSX, XLS, TXT, MD, CSV, DOC y DOCX. Hasta 10 archivos por documento y 10 MB en total.",
       "types": {
+        "academy": "Academia",
         "playerCv": "CV de jugador",
         "squadList": "Lista de convocados",
         "matchSheet": "Acta de partido",
@@ -2575,6 +2576,12 @@ export default {
         "refereeProfile": "Perfil de árbitro",
         "transferDoc": "Documento de traspaso",
         "unclassified": "Sin clasificar / otro"
+      },
+      "academy": {
+        "purpose": "La ficha institucional de una academia: identidad, país, categorías y estructura de formación.",
+        "extracts": "Nombre, país, ciudad, año de fundación, fundador, web, género, categorías por edad, descripción y equipo sénior vinculado.",
+        "approval": "Crea o actualiza una academia en el servicio de equipos, opcionalmente vinculada a una federación y a un equipo sénior. Nunca crea un club por el nombre.",
+        "tip": "Úsala solo para la academia como institución. Los CV, plantillas, actas y designaciones siguen usando sus propias plantillas."
       },
       "playerCv": {
         "purpose": "El CV o perfil futbolístico de un jugador, con trayectoria y palmarés.",

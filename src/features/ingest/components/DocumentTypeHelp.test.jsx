@@ -24,7 +24,7 @@ describe("DocumentTypeHelp", () => {
     await userEvent.click(
       screen.getAllByRole("button", { name: /Use this template/i })[0],
     );
-    expect(onSelectType).toHaveBeenCalledWith("PLAYER_CV");
+    expect(onSelectType).toHaveBeenCalledWith("ACADEMY");
   });
 
   it("filters templates by search text", async () => {
@@ -50,6 +50,9 @@ describe("DocumentTypeHelp", () => {
     expect(
       screen.getByRole("heading", { name: /Referee Evaluation/i }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: /Academy/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows no-results text when nothing matches", async () => {

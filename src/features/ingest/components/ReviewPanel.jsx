@@ -47,6 +47,21 @@ const DOCUMENT_REQUIREMENTS = {
  *  - dos equipos:{ homeTeam:{teamName}, awayTeam:{teamName} } → homeTeamId + awayTeamId
  */
 function resolveReferences(documentType, data) {
+  if (documentType === "ACADEMY") {
+    const hasCountryCode = /^[A-Za-z]{2}$/.test(String(data?.countryCode ?? "").trim());
+    return [
+      // If OCR only provided a country name, the federation supplies the ISO
+      // country used by the backend to persist the academy.
+      {
+        key: "federationId",
+        label: "Federation",
+        kind: "federation",
+        initialName: data?.countryName ?? "",
+        required: !hasCountryCode,
+      },
+      { key: "seniorTeam", label: "Senior team", kind: "team", initialName: data?.seniorTeam ?? "", required: false },
+    ];
+  }
   if (documentType === "SQUAD_LIST") {
     if (data?.homeTeam || data?.awayTeam) {
       return [
@@ -67,6 +82,7 @@ const SEARCH_FN_BY_KIND = {
   team: searchTeams,
   referee: searchReferees,
   stadium: searchStadiums,
+  federation: searchFederations,
 };
 
 /* ─── Normalización de extractedData ─────────────────────────────────────── */
@@ -1433,6 +1449,7 @@ const ReferenceResolver = ({ references, resolved, onResolve }) => {
             value={resolution}
             required={ref.required}
             allowCreate={ref.kind === "team"}
+            getLabel={ref.kind === "federation" ? (f) => [f.name, f.country?.name].filter(Boolean).join(" — ") : undefined}
             onResolved={(r) => onResolve(ref.key, r)}
             createForm={
               isTeamCreate ? (
@@ -1703,6 +1720,61 @@ AppointmentTeamResolver.propTypes = {
   onResolve: PropTypes.func.isRequired,
 };
 
+/* ─── ACADEMY Review ─────────────────────────────────────────────────────── */
+
+const ACADEMY_FIELDS = [
+  { key: "name", label: "Academy name", wide: true },
+  { key: "countryCode", label: "Country code (ISO2)" },
+  { key: "countryName", label: "Country name" },
+  { key: "city", label: "City / base" },
+  { key: "founded", label: "Founded (year)", type: "number" },
+  { key: "founder", label: "Founder / owner" },
+  { key: "website", label: "Website" },
+  { key: "gender", label: "Gender" },
+  { key: "ageGroups", label: "Age groups (e.g. 13,15,17)" },
+  { key: "seniorTeam", label: "Senior team" },
+  { key: "description", label: "Description", wide: true },
+];
+
+const AcademyReview = ({ data, onChange }) => {
+  const updateField = (key, value) => onChange({ ...data, [key]: value });
+  const ageText = Array.isArray(data.ageGroups) ? data.ageGroups.join(",") : "";
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-xs" style={{ color: "var(--text3)" }}>
+        An academy is an institution, not necessarily a club. Resolve its federation and, only
+        when the document explicitly links one, its senior team.
+      </p>
+      <DynamicForm
+        fields={ACADEMY_FIELDS.filter((f) => f.key !== "ageGroups")}
+        values={data}
+        onChange={updateField}
+      />
+      <div>
+        <label className="block text-xs mb-1" style={{ color: "var(--text3)" }}>
+          Age groups (comma-separated)
+        </label>
+        <input
+          className="dash-input w-full"
+          value={ageText}
+          placeholder="13,15,17,19"
+          onChange={(e) => {
+            const ages = e.target.value
+              .split(",")
+              .map((v) => Number(v.trim()))
+              .filter((n) => Number.isInteger(n) && n > 0);
+            onChange({ ...data, ageGroups: ages });
+          }}
+        />
+      </div>
+    </div>
+  );
+};
+AcademyReview.propTypes = {
+  data: PropTypes.object.isRequired,
+  onChange: PropTypes.func.isRequired,
+};
+
 /* ─── ReviewPanel ────────────────────────────────────────────────────────── */
 
 /**
@@ -1715,7 +1787,7 @@ const ReviewPanel = ({ document, onComplete }) => {
   const reclassify = useReclassifyDocument();
 
   const DOCUMENT_TYPE_OPTIONS = [
-    "COACH_PROFILE", "MATCH_SHEET", "PLAYER_CV", "REFEREE_APPOINTMENT",
+    "ACADEMY", "COACH_PROFILE", "MATCH_SHEET", "PLAYER_CV", "REFEREE_APPOINTMENT",
     "REFEREE_EVALUATION", "REFEREE_LIST", "REFEREE_PROFILE", "SQUAD_LIST", "TRANSFER_DOC", "UNCLASSIFIED",
   ];
   const [selectedType, setSelectedType] = useState(document.documentType);
@@ -1781,10 +1853,24 @@ const ReviewPanel = ({ document, onComplete }) => {
     [document.id],
   );
 
-  /* Referencias a resolver (dinámicas para SQUAD_LIST de 1 o 2 equipos). */
+  /* Referencias a resolver (dinámicas para SQUAD_LIST de 1 o 2 equipos y
+     ACADEMY). Depende solo de los campos fuente: seleccionar una entidad en
+     los desplegables no debe reconstruir los objetos de referencia. */
+  const referenceSource = JSON.stringify({
+    countryCode: formData?.countryCode ?? null,
+    countryName: formData?.countryName ?? null,
+    seniorTeam: formData?.seniorTeam ?? null,
+    currentClub: formData?.currentClub ?? null,
+    homeTeam: formData?.homeTeam ?? null,
+    awayTeam: formData?.awayTeam ?? null,
+    teamName: formData?.teamName ?? null,
+    referee: formData?.referee ?? null,
+    venue: formData?.venue ?? null,
+  });
   const references = useMemo(
     () => resolveReferences(document.documentType, formData),
-    [document.documentType, formData],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [document.documentType, referenceSource],
   );
 
   /* Equipos únicos de caps/achievements (solo PLAYER_CV) para el teamMap. */
@@ -1926,6 +2012,12 @@ const ReviewPanel = ({ document, onComplete }) => {
       if (ref.kind === "team") {
         const id = await materializeTeam(r, ref.initialName);
         if (id) out[ref.key] = id;
+      } else if (ref.kind === "federation" && r.action === "reuse" && r.id) {
+        out.federationId = r.id;
+        const iso = String(r.item?.country?.isoCode ?? "").trim().toUpperCase();
+        if (/^[A-Z]{2}$/.test(iso)) out.federationCountryCode = iso;
+      } else if (ref.kind === "federation" && r.action === "create") {
+        // Federation creation is intentionally disabled in review; ignore it.
       } else if (r.action === "reuse" && r.id) {
         out[ref.key] = r.id; // referee reuse-only
       }
@@ -2092,6 +2184,8 @@ const ReviewPanel = ({ document, onComplete }) => {
         return <RefereeListReview data={formData} onChange={setFormData} />;
       case "REFEREE_EVALUATION":
         return <RefereeEvaluationReview data={formData} onChange={setFormData} />;
+      case "ACADEMY":
+        return <AcademyReview data={formData} onChange={setFormData} />;
       default:
         return (
           <div>

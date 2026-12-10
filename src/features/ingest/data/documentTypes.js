@@ -7,6 +7,15 @@
  */
 export const DOCUMENT_TYPE_GUIDE = [
   {
+    type: "ACADEMY",
+    slug: "academy",
+    icon: "🎓",
+    purposeKey: "ingest.help.academy.purpose",
+    extractsKey: "ingest.help.academy.extracts",
+    approvalKey: "ingest.help.academy.approval",
+    tipKey: "ingest.help.academy.tip",
+  },
+  {
     type: "PLAYER_CV",
     slug: "playerCv",
     icon: "⚽",
