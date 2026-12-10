@@ -15,7 +15,13 @@ import { useDocument } from "../hooks/useIngest";
  *  - DocumentList (tabla de documentos)
  *  - Panel contextual: ProgressTracker o ReviewPanel según status del doc seleccionado
  */
-const PROCESSING_STATES = ["UPLOADED", "PROCESSING", "EXTRACTED", "LLM_PROCESSING"];
+const PROCESSING_STATES = [
+  "UPLOADED",
+  "PROCESSING",
+  "EXTRACTED",
+  "LLM_PROCESSING",
+  "FAILED",
+];
 
 const IngestPage = () => {
   const { t } = useTranslation();

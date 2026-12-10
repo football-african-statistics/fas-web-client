@@ -1,9 +1,14 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useDocumentProgress } from "../hooks/useDocumentProgress";
+import { useProcessDocument } from "../hooks/useIngest";
+import {
+  COLD_START_ESTIMATE_SECONDS,
+  shouldShowColdStartNotice,
+} from "../utils/coldStart";
 
 /**
  * Pipeline states en orden. El stepper marca como completados todos los estados
@@ -61,10 +66,22 @@ StepIcon.propTypes = { state: PropTypes.oneOf(["completed", "active", "pending"]
 const ProgressTracker = ({ documentId, onStatusChange }) => {
   const { t } = useTranslation();
   const { progress, error, isConnected } = useDocumentProgress(documentId);
+  const requeue = useProcessDocument();
+  const [elapsedMs, setElapsedMs] = useState(0);
 
   const currentStatus = progress?.status ?? "UPLOADED";
-  const isFailed = currentStatus === "POOR_QUALITY";
+  const isFailed = currentStatus === "FAILED";
+  const isPoorQuality = currentStatus === "POOR_QUALITY";
   const isComplete = currentStatus === "APPROVED" || currentStatus === "REJECTED";
+  const isStarting = ["UPLOADED", "PROCESSING"].includes(currentStatus);
+  const showColdStart = isStarting && shouldShowColdStartNotice(elapsedMs, currentStatus);
+
+  useEffect(() => {
+    if (!["UPLOADED", "PROCESSING"].includes(currentStatus)) return undefined;
+    const startedAt = Date.now();
+    const timer = setInterval(() => setElapsedMs(Date.now() - startedAt), 1000);
+    return () => clearInterval(timer);
+  }, [documentId, currentStatus]);
 
   /* Notifica al padre cada vez que el status normalizado cambia. */
   const lastNotified = useRef(null);
@@ -131,21 +148,47 @@ const ProgressTracker = ({ documentId, onStatusChange }) => {
           })}
         </div>
 
-        {/* Error state */}
+        {/* Cold-start notice: Modal can take ~46-50 s to start after scale-to-zero. */}
+        {showColdStart && (
+          <div className="mt-4 p-3 rounded-md" role="status" aria-live="polite" style={{ background: "rgba(59,130,246,.08)", border: "1px solid rgba(59,130,246,.3)" }}>
+            <p className="text-xs" style={{ color: "var(--text2)" }}>
+              {t(
+                "ingest.coldStart",
+                "The OCR processor is starting. This can take up to {{seconds}} seconds after a period of inactivity.",
+                { seconds: COLD_START_ESTIMATE_SECONDS },
+              )}
+            </p>
+          </div>
+        )}
+
+        {/* Technical failure (after retries): distinct from poor document quality. */}
         {isFailed && (
           <div className="mt-4 p-3 rounded-md" style={{ background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)" }}>
-            <Badge variant="red">Failed</Badge>
+            <Badge variant="red">{t("ingest.failed", "Processing failed")}</Badge>
             <p className="mt-1 text-xs" style={{ color: "var(--red)" }}>
               {progress?.error ?? error?.message ?? t("ingest.unknownError", "An unknown error occurred")}
             </p>
             {progress?.message && (
               <p className="mt-1 text-xs" style={{ color: "var(--text2)" }}>{progress.message}</p>
             )}
+            <button
+              type="button"
+              className="dash-btn dash-btn-o text-xs mt-3"
+              disabled={requeue.isPending}
+              onClick={() => requeue.mutate(documentId)}
+            >
+              {requeue.isPending
+                ? t("ingest.requeueing", "Requeueing…")
+                : t("ingest.requeue", "Retry processing")}
+            </button>
+            {requeue.isError && (
+              <p className="mt-2 text-xs" style={{ color: "var(--red)" }}>{requeue.error?.message}</p>
+            )}
           </div>
         )}
 
         {/* Poor quality warning */}
-        {currentStatus === "POOR_QUALITY" && (
+        {isPoorQuality && (
           <div className="mt-4 p-3 rounded-md" style={{ background: "rgba(245,158,11,.1)", border: "1px solid rgba(245,158,11,.4)" }}>
             <Badge variant="gold">Poor Quality</Badge>
             <p className="mt-1 text-xs" style={{ color: "var(--text2)" }}>

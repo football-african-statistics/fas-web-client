@@ -90,7 +90,13 @@ export function useProcessDocument() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (documentId) => processDocument(documentId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: DOCUMENTS_KEY }),
+    onSuccess: (_ok, documentId) => {
+      qc.invalidateQueries({ queryKey: DOCUMENTS_KEY });
+      qc.invalidateQueries({ queryKey: ["ingest", "document", documentId] });
+      qc.setQueryData(["ingest", "document", documentId], (doc) =>
+        doc ? { ...doc, status: "UPLOADED", errorMessage: null } : doc,
+      );
+    },
   });
 }
 

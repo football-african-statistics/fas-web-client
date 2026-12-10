@@ -88,11 +88,11 @@ ConfirmDialog.propTypes = {
  * La página 1 es el original; las demás vienen en `additionalFileUrls`.
  */
 const FilesModal = ({ open, doc, onClose, onReview, onDelete }) => {
-  const [active, setActive] = useState(0);
-
-  useEffect(() => {
-    if (open) setActive(0);
-  }, [open, doc?.id]);
+  const [activeState, setActiveState] = useState({ docId: null, index: 0 });
+  // Al cambiar de documento, la primera página vuelve a ser la activa sin
+  // escribir estado síncronamente dentro de un efecto.
+  const active = activeState.docId === doc?.id ? activeState.index : 0;
+  const setActive = (index) => setActiveState({ docId: doc?.id ?? null, index });
 
   useEffect(() => {
     if (!open) return undefined;
@@ -283,6 +283,7 @@ const STATUS_FILTERS = [
   { value: "APPROVED", label: "Approved" },
   { value: "REJECTED", label: "Rejected" },
   { value: "POOR_QUALITY", label: "Poor Quality" },
+  { value: "FAILED", label: "Failed" },
 ];
 
 const DOCUMENT_TYPES = [
@@ -514,6 +515,8 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                     <td className="py-2 text-center">
                       {doc.status === "POOR_QUALITY" ? (
                         <Badge variant="red">Poor</Badge>
+                      ) : doc.status === "FAILED" ? (
+                        <Badge variant="red">{t("ingest.failed", "Failed")}</Badge>
                       ) : doc.status === "APPROVED" ? (
                         <span className="text-xs" style={{ color: "var(--green)" }}>✓ OK</span>
                       ) : doc.status === "REVIEW" || doc.status === "EXTRACTED" ? (
