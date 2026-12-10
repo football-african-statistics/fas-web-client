@@ -2545,4 +2545,97 @@ export default {
     pageErrorTitle: "No se ha podido mostrar esta página",
     pageErrorDetail: "Algo ha fallado al mostrarla. El resto de FAS sigue funcionando: puedes reintentar, volver o usar el menú.",
   },
+  ingest: {
+    help: {
+      "title": "Guía de plantillas de documentos",
+      "show": "Necesito ayuda",
+      "hide": "Ocultar guía de plantillas",
+      "close": "Cerrar guía",
+      "intro": "Elige la plantilla que corresponda al documento. El sistema extrae los datos, pero debes revisarlos antes de aprobar.",
+      "search": "Buscar plantillas: jugador, partido, árbitro…",
+      "searchLabel": "Buscar plantillas de documentos",
+      "noResults": "Ninguna plantilla coincide con tu búsqueda.",
+      "useTemplate": "Usar esta plantilla",
+      "whenToUse": "Cuándo usarla",
+      "whatExtracts": "Qué extrae",
+      "whatApproves": "Qué hace la aprobación",
+      "tip": "Consejo",
+      "reviewReminder": "Recuerda: el OCR/IA puede equivocarse. Compara los datos extraídos con el original antes de aprobar, especialmente nombres, fechas, marcadores y dorsales.",
+      "useGuide": "Consulta la guía para más detalles.",
+      "reclassifyOnly": "Solo reclasificar",
+      "limits": "Formatos admitidos: JPG, PNG, PDF, XLSX, XLS, TXT, MD, CSV, DOC y DOCX. Hasta 10 archivos por documento y 10 MB en total.",
+      "types": {
+        "playerCv": "CV de jugador",
+        "squadList": "Lista de convocados",
+        "matchSheet": "Acta de partido",
+        "refereeAppointment": "Designación arbitral",
+        "refereeList": "Lista de árbitros",
+        "refereeEvaluation": "Evaluación arbitral",
+        "coachProfile": "Perfil de entrenador",
+        "refereeProfile": "Perfil de árbitro",
+        "transferDoc": "Documento de traspaso",
+        "unclassified": "Sin clasificar / otro"
+      },
+      "playerCv": {
+        "purpose": "El CV o perfil futbolístico de un jugador, con trayectoria y palmarés.",
+        "extracts": "Nombre, fecha de nacimiento, nacionalidad, posición, dorsal, altura, peso, pie preferido, club actual, lugar de nacimiento, idiomas, contacto, clubes, internacionalidades, logros y atributos técnicos/físicos/mentales.",
+        "approval": "Crea o actualiza el jugador en el servicio de equipos y vincula el club actual. Debes resolver el club y las referencias pendientes antes de aprobar.",
+        "tip": "Sube todas las páginas del mismo CV juntas y comprueba que el club actual sea correcto."
+      },
+      "squadList": {
+        "purpose": "Un once inicial o lista de convocados de un equipo, o una plantilla de dos equipos.",
+        "extracts": "Equipo, entrenador, jugadores, dorsales, titular/suplente, posiciones, portero y fechas de nacimiento si aparecen.",
+        "approval": "Crea o actualiza los jugadores de la plantilla en el equipo resuelto y puede registrar al entrenador.",
+        "tip": "Si el documento muestra dos equipos, verifica que cada alineación quede asociada al equipo correcto."
+      },
+      "matchSheet": {
+        "purpose": "Un acta arbitral u hoja oficial de partido con alineaciones y eventos.",
+        "extracts": "Equipos, fecha, sede, competición, número de partido, árbitros, entrenadores, marcador, alineaciones, goles, tarjetas y sustituciones.",
+        "approval": "Crea o reutiliza el partido/jornada en competiciones y guarda alineaciones, eventos, estadísticas y cuerpo arbitral.",
+        "tip": "Verifica el marcador y el minuto de cada evento; un documento previo al partido no tiene eventos."
+      },
+      "refereeAppointment": {
+        "purpose": "Una hoja de designación arbitral de un partido o de varios partidos de una jornada.",
+        "extracts": "Competición, número de partido, fecha, hora, equipos, sede, árbitro, asistentes, cuarto árbitro/reserva, comisario, evaluador y datos de contacto.",
+        "approval": "Crea los partidos/jornadas programados y las designaciones arbitrales de cada encuentro.",
+        "tip": "Comprueba qué equipo juega en casa y fuera, y no confundas al reserva con un asistente."
+      },
+      "refereeList": {
+        "purpose": "Un padrón o lista de árbitros, asistentes, instructores o comisarios de una federación o de la CAF.",
+        "extracts": "Título, nombres, país, rol, género y condición de árbitro FIFA de cada persona.",
+        "approval": "Crea o reutiliza árbitros en bloque y los vincula con su federación correspondiente.",
+        "tip": "Procura que los encabezados de sección sean legibles, porque determinan el rol y el género."
+      },
+      "refereeEvaluation": {
+        "purpose": "Un informe del evaluador arbitral sobre uno o varios oficiales de un partido.",
+        "extracts": "Competición, número de partido, fecha, sede, equipos, oficiales, notas finales y comentarios cualitativos.",
+        "approval": "Crea evaluaciones de rendimiento arbitral vinculadas al partido y a los oficiales evaluados.",
+        "tip": "Las notas solo se extraen si están impresas; no inventes las que falten."
+      },
+      "coachProfile": {
+        "purpose": "El CV o perfil profesional de un entrenador.",
+        "extracts": "Nombre, fecha de nacimiento, nacionalidad, idiomas, licencia, club actual, fin de contrato, asistente, clubes anteriores, logros y estilo táctico.",
+        "approval": "Crea o actualiza el perfil del entrenador y puede vincular el club actual.",
+        "tip": "Incluye la página de la licencia o diploma cuando esté disponible."
+      },
+      "refereeProfile": {
+        "purpose": "El perfil o ficha de licencia de un árbitro individual.",
+        "extracts": "Nombre, fecha de nacimiento, nacionalidad, ciudad, tipo de insignia, condición FIFA, división, activo y federación.",
+        "approval": "Crea o actualiza la ficha del árbitro y vincula la federación.",
+        "tip": "Si la persona ya existe en el registro, resuélvela en lugar de crear un duplicado."
+      },
+      "transferDoc": {
+        "purpose": "Un acuerdo de traspaso, cesión o confirmación oficial de transferencia.",
+        "extracts": "Jugador, nacionalidad, posición, club de origen, club de destino, fecha, tipo, importe y fin de contrato.",
+        "approval": "Guarda los datos del traspaso en el documento de ingesta. Todavía no crea una entidad de traspaso automáticamente; revisa los datos con atención.",
+        "tip": "Úsala para documentos de traspaso, no para el historial de un CV (para eso usa CV de jugador)."
+      },
+      "unclassified": {
+        "purpose": "Un documento que no encaja en las plantillas anteriores o que quieres que la IA clasifique primero.",
+        "extracts": "Un tipo sugerido y datos futbolísticos básicos: personas, clubes, partido, oficiales y un resumen breve.",
+        "approval": "No crea entidades automáticamente. Reclasifica al tipo correcto y vuelve a extraer antes de aprobar.",
+        "tip": "Siempre que sea posible, elige una plantilla específica; el resultado será más fiable."
+      }
+    }
+  },
 };

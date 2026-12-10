@@ -2545,4 +2545,97 @@ export default {
     pageErrorTitle: "This page couldn't be displayed",
     pageErrorDetail: "Something went wrong while showing it. The rest of FAS still works: you can try again, go back or use the menu.",
   },
+  ingest: {
+    help: {
+      "title": "Document template guide",
+      "show": "I need help",
+      "hide": "Hide template guide",
+      "close": "Close guide",
+      "intro": "Choose the template that matches the document. The system extracts the data for you, but you must review it before approving.",
+      "search": "Search templates: player, match, referee…",
+      "searchLabel": "Search document templates",
+      "noResults": "No template matches your search.",
+      "useTemplate": "Use this template",
+      "whenToUse": "When to use it",
+      "whatExtracts": "What it extracts",
+      "whatApproves": "What approval does",
+      "tip": "Tip",
+      "reviewReminder": "Remember: OCR/AI can make mistakes. Compare the extracted data with the original before approving, especially names, dates, scores and shirt numbers.",
+      "useGuide": "See the guide for details.",
+      "reclassifyOnly": "Reclassify only",
+      "limits": "Accepted: JPG, PNG, PDF, XLSX, XLS, TXT, MD, CSV, DOC and DOCX. Up to 10 files per document and 10 MB total.",
+      "types": {
+        "playerCv": "Player CV",
+        "squadList": "Squad List",
+        "matchSheet": "Match Sheet",
+        "refereeAppointment": "Referee Appointment",
+        "refereeList": "Referee List",
+        "refereeEvaluation": "Referee Evaluation",
+        "coachProfile": "Coach Profile",
+        "refereeProfile": "Referee Profile",
+        "transferDoc": "Transfer Document",
+        "unclassified": "Unclassified / other"
+      },
+      "playerCv": {
+        "purpose": "A player's football CV or profile, including career history and honours.",
+        "extracts": "Name, birth date, nationality, position, shirt number, height, weight, preferred foot, current club, birthplace, languages, contact details, club history, international caps, achievements and technical/physical/mental attributes.",
+        "approval": "Creates or updates the player in the teams service and links the current club. The club and any missing references must be resolved before approval.",
+        "tip": "Upload all pages of the same CV together and check that the current club is correctly identified."
+      },
+      "squadList": {
+        "purpose": "A starting XI or squad list for one team, or a two-team squad sheet.",
+        "extracts": "Team name, coach, players, shirt numbers, starter/substitute roles, positions, goalkeeper flag and birth dates when present.",
+        "approval": "Creates or updates the squad players under the resolved team and can register the coach.",
+        "tip": "If the document shows two teams, make sure each lineup is associated with the correct team."
+      },
+      "matchSheet": {
+        "purpose": "A referee match report or official match sheet with lineups and events.",
+        "extracts": "Home/away teams, date, venue, competition, match number, officials, coaches, score, lineups, goals, cards and substitutions.",
+        "approval": "Creates or reuses a fixture/match in competitions and stores lineups, events, statistics and the referee crew.",
+        "tip": "Verify the score and the minute of every event; a pre-match sheet has no events."
+      },
+      "refereeAppointment": {
+        "purpose": "A referee designation sheet for one match or several matches in a round.",
+        "extracts": "Competition, match number, date, time, teams, venue, referee, assistants, reserve/fourth official, commissioner, assessor and official contact details.",
+        "approval": "Creates the scheduled matches/fixtures and referee assignments for each designation.",
+        "tip": "Check which team is home and which is away, and do not confuse the reserve referee with an assistant."
+      },
+      "refereeList": {
+        "purpose": "A federation or CAF roster of referees, assistant referees, instructors or commissioners.",
+        "extracts": "Title, names, country, role, gender and FIFA-badge status for every person in the list.",
+        "approval": "Creates or reuses referee records in bulk and resolves each one to the corresponding federation.",
+        "tip": "Make sure section headers are legible, because they determine role and gender."
+      },
+      "refereeEvaluation": {
+        "purpose": "A referee assessor report evaluating one or more match officials.",
+        "extracts": "Competition, match number, date, venue, teams, officials, final scores and qualitative comments.",
+        "approval": "Creates referee performance evaluations linked to the match and the evaluated officials.",
+        "tip": "Scores are only extracted when explicitly printed; do not invent missing scores."
+      },
+      "coachProfile": {
+        "purpose": "A coach's CV or professional profile.",
+        "extracts": "Name, birth date, nationality, languages, licence, current club, contract end, assistant, previous clubs, achievements and tactical style.",
+        "approval": "Creates or updates the coach profile and can link the current club.",
+        "tip": "Include the licence or diploma page when available."
+      },
+      "refereeProfile": {
+        "purpose": "An individual referee profile or licence record.",
+        "extracts": "Name, birth date, nationality, city, badge type, FIFA status, division, active status and federation.",
+        "approval": "Creates or updates the referee record and links the federation.",
+        "tip": "If the person already exists in the registry, resolve them instead of creating a duplicate."
+      },
+      "transferDoc": {
+        "purpose": "A transfer agreement, loan document or official transfer confirmation.",
+        "extracts": "Player name, nationality, position, origin club, destination club, transfer date, type, fee and contract end date.",
+        "approval": "Stores the extracted transfer data on the ingestion document. There is no automatic transfer-entity creation yet; review the data carefully.",
+        "tip": "Use this for transfer paperwork, not for a player's career-history CV (use Player CV for that)."
+      },
+      "unclassified": {
+        "purpose": "A document that does not fit the templates above, or one you want the AI to classify first.",
+        "extracts": "A suggested document type plus basic football data: people, clubs, match details, officials and a short summary.",
+        "approval": "Does not automatically create entities. Reclassify to the correct template and re-extract before approval.",
+        "tip": "Prefer a specific template whenever possible; it produces more reliable results."
+      }
+    }
+  },
 };
