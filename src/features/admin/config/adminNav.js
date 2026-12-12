@@ -24,6 +24,7 @@ export const ADMIN_NAV = [
     children: [
       { slug: "continents", component: "continents", labelKey: "sections.continents", fallback: "Continents" },
       { slug: "countries", component: "countries", labelKey: "sections.countries", fallback: "Countries" },
+      { slug: "featured-countries", component: "featuredCountries", labelKey: "sections.featuredCountries", fallback: "Featured Countries" },
       { slug: "cities", component: "cities", labelKey: "sections.cities", fallback: "Cities" },
       { slug: "stadiums", component: "stadiums", labelKey: "sections.stadiums", fallback: "Stadiums" },
     ],

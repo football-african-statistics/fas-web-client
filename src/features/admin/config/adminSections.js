@@ -1,5 +1,6 @@
 import ContinentsAdmin from "../../countries/components/ContinentsAdmin";
 import CountriesAdmin from "../../countries/components/CountriesAdmin";
+import FeaturedCountriesAdmin from "../../countries/components/FeaturedCountriesAdmin";
 import CitiesAdmin from "../../locations/components/CitiesAdmin";
 import StadiumsAdmin from "../../locations/components/StadiumsAdmin";
 import ConfederationsAdmin from "../../governance/components/ConfederationsAdmin";
@@ -50,6 +51,7 @@ export const ADMIN_SECTIONS = {
   // Geografía
   continents: ContinentsAdmin,
   countries: CountriesAdmin,
+  featuredCountries: FeaturedCountriesAdmin,
   cities: CitiesAdmin,
   stadiums: StadiumsAdmin,
   // Gobernanza
