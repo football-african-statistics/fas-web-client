@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useDispatch } from "react-redux";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSignIn, useVerifyMfa } from "./useAuthApi";
 import { getIdTokenClaims } from "../../../lib/authToken";
 import { loginSuccess } from "../../../app/slices/authSlice";
@@ -38,6 +39,7 @@ const userFromClaims = (claims) => {
  */
 export const useRealLogin = () => {
   const dispatch = useDispatch();
+  const queryClient = useQueryClient();
   const signInMut = useSignIn();
   const verifyMfaMut = useVerifyMfa();
   const [session, setSession] = useState(null);
@@ -46,8 +48,9 @@ export const useRealLogin = () => {
 
   // Lee los claims del idToken ya persistido por authApi y refleja el user.
   const bridge = useCallback(() => {
+    queryClient.clear();
     dispatch(loginSuccess(userFromClaims(getIdTokenClaims())));
-  }, [dispatch]);
+  }, [dispatch, queryClient]);
 
   const signIn = useCallback(
     async (email, password) => {

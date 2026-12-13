@@ -21,10 +21,10 @@ describe("DashboardSidebar", () => {
   it("shows admin-only sections for the platform admin", async () => {
     render(<DashboardSidebar />, { preloadedState: authState("platform_admin") });
     // "User Management" es un grupo desplegable: se abre y muestra su ruta.
-    const group = screen.getByRole("button", { name: /User Management/ });
+    const group = screen.getByRole("button", { name: /User Management|Users/ });
     expect(group).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(group);
-    expect(screen.getByRole("link", { name: /User Management/ })).toHaveAttribute("href", "/internal/control/users/users");
+    expect(screen.getByRole("link", { name: /^Users$/ })).toHaveAttribute("href", "/internal/control/users/users");
     // Grupo sin sub-secciones: enlace plano a su propia página.
     expect(screen.getByRole("link", { name: /Ingest/ })).toBeInTheDocument();
   });

@@ -11,6 +11,12 @@
 
 export const ROLES = {
   PLATFORM_ADMIN: "platform_admin",
+  /** Operación editorial global + lectura de auditoría (sin administración de usuarios). */
+  OPERATOR: "operator",
+  /** Edición limitada a los países asignados explícitamente. */
+  EDITOR_COUNTRY: "editor_country",
+  /** Edición limitada a las competiciones asignadas explícitamente. */
+  EDITOR_LEAGUE: "editor_league",
   COACH: "coach",
   PLAYER: "player",
   REFEREE: "referee",
@@ -84,6 +90,12 @@ export const PERMISSIONS = {
   CONTENT_MODERATE: "content:moderate",
   PLATFORM_CONFIGURE: "platform:configure",
   AUDIT_VIEW: "audit:view",
+
+  // editorial / auditoría (FP-69)
+  EDITORIAL_ACCESS: "editorial:access",
+  /** Operaciones editoriales globales: altas sin recurso previo y catálogos. */
+  GLOBAL_EDITORIAL: "editorial:global",
+  AUDIT_READ: "audit:read",
 };
 
 const P = PERMISSIONS;
@@ -91,6 +103,31 @@ const P = PERMISSIONS;
 /** Role → permission list. Order is irrelevant; lookups are set-based. */
 export const ROLE_PERMISSIONS = {
   [ROLES.PLATFORM_ADMIN]: [ALL],
+
+  /**
+   * Operación editorial global: navega por el panel editorial y consulta la
+   * auditoría, pero no administra usuarios/roles ni configura la plataforma.
+   */
+  [ROLES.OPERATOR]: [
+    P.PROFILE_VIEW, P.PROFILE_EDIT,
+    P.EDITORIAL_ACCESS, P.GLOBAL_EDITORIAL, P.CONTENT_MODERATE,
+    P.AUDIT_READ, P.AUDIT_VIEW,
+  ],
+
+  /**
+   * Editores con alcance explícito (país/competición). La autorización fina
+   * la resuelve el backend por scope; en la UI comparten el panel editorial.
+   * No acceden a usuarios, roles, facturación, configuración ni auditoría.
+   */
+  [ROLES.EDITOR_COUNTRY]: [
+    P.PROFILE_VIEW, P.PROFILE_EDIT,
+    P.EDITORIAL_ACCESS,
+  ],
+
+  [ROLES.EDITOR_LEAGUE]: [
+    P.PROFILE_VIEW, P.PROFILE_EDIT,
+    P.EDITORIAL_ACCESS,
+  ],
 
   [ROLES.COACH]: [
     P.PROFILE_VIEW, P.PROFILE_EDIT, P.MEDIA_MANAGE, P.DOCS_MANAGE, P.BILLING_MANAGE,
@@ -129,6 +166,9 @@ export const ROLE_PERMISSIONS = {
 /** Human-friendly metadata per role (labels, accent colour, icon, home path). */
 export const ROLE_META = {
   [ROLES.PLATFORM_ADMIN]: { label: "Platform Admin", icon: "🛡", color: "var(--red)", home: "/internal/control" },
+  [ROLES.OPERATOR]: { label: "Operator", icon: "🛠", color: "var(--blue)", home: "/internal/control" },
+  [ROLES.EDITOR_COUNTRY]: { label: "Country Editor", icon: "🌍", color: "var(--gold)", home: "/internal/control" },
+  [ROLES.EDITOR_LEAGUE]: { label: "League Editor", icon: "🏆", color: "var(--gold)", home: "/internal/control" },
   [ROLES.COACH]: { label: "Coach", icon: "🧑‍💼", color: "var(--gold)", home: "/dashboard/coach" },
   [ROLES.PLAYER]: { label: "Player", icon: "⚽", color: "var(--green)", home: "/dashboard/player" },
   [ROLES.REFEREE]: { label: "Referee", icon: "🟨", color: "var(--gold)", home: "/dashboard/referee" },
@@ -149,20 +189,33 @@ export const homeForRole = (role) => ROLE_META[role]?.home || "/dashboard";
 
 export const isAdminRole = (role) => role === ROLES.PLATFORM_ADMIN;
 
+/** Roles que pueden entrar al panel interno (`/internal/control`). */
+export const INTERNAL_ROLES = [
+  ROLES.PLATFORM_ADMIN,
+  ROLES.OPERATOR,
+  ROLES.EDITOR_COUNTRY,
+  ROLES.EDITOR_LEAGUE,
+];
+
+export const isInternalRole = (role) => INTERNAL_ROLES.includes(role);
+
 /**
- * Roles del backend (claim `custom:role` del idToken de Cognito y query `roles`,
- * comprobado el 03/12/2026): SUPER_ADMIN, CLUB_ADMIN, COACH, REFEREE, PREMIUM y
- * PUBLIC. ADMIN / EDITOR / VIEWER son los de versiones anteriores de la API.
+ * Roles del backend (claim `custom:role` del idToken de Cognito y query `roles`):
+ * SUPER_ADMIN, ADMIN, OPERATOR, EDITOR_COUNTRY, EDITOR_LEAGUE, CLUB_ADMIN,
+ * COACH, REFEREE, PREMIUM y PUBLIC. EDITOR / VIEWER son de versiones anteriores.
  */
 export const BACKEND_ROLES = {
   SUPER_ADMIN: "SUPER_ADMIN",
+  ADMIN: "ADMIN",
+  OPERATOR: "OPERATOR",
+  EDITOR_COUNTRY: "EDITOR_COUNTRY",
+  EDITOR_LEAGUE: "EDITOR_LEAGUE",
   CLUB_ADMIN: "CLUB_ADMIN",
   COACH: "COACH",
   REFEREE: "REFEREE",
   PREMIUM: "PREMIUM",
   PUBLIC: "PUBLIC",
   // anteriores
-  ADMIN: "ADMIN",
   EDITOR: "EDITOR",
   VIEWER: "VIEWER",
 };
@@ -170,16 +223,55 @@ export const BACKEND_ROLES = {
 const BACKEND_TO_APP = {
   SUPER_ADMIN: ROLES.PLATFORM_ADMIN,
   ADMIN: ROLES.PLATFORM_ADMIN,
-  EDITOR: ROLES.PLATFORM_ADMIN,
+  OPERATOR: ROLES.OPERATOR,
+  EDITOR_COUNTRY: ROLES.EDITOR_COUNTRY,
+  EDITOR_LEAGUE: ROLES.EDITOR_LEAGUE,
   CLUB_ADMIN: ROLES.CLUB,
   COACH: ROLES.COACH,
   REFEREE: ROLES.REFEREE,
+  // Rol legacy sin alcance: NO se eleva a administrador del panel interno.
+  EDITOR: ROLES.MEMBER,
 };
 
 /**
- * Rol de la app para el rol del backend. Solo los administradores entran al panel
- * interno; club, entrenador y árbitro van a su panel; los suscriptores (PREMIUM),
- * los usuarios públicos y cualquier rol desconocido, a Mi cuenta. (Antes todo
- * usuario real, también un suscriptor recién registrado, recibía platform_admin.)
+ * Rol de la app para el rol del backend. Solo los administradores y los roles
+ * editoriales entran al panel interno; club, entrenador y árbitro van a su
+ * panel; los suscriptores (PREMIUM), los usuarios públicos y cualquier rol
+ * desconocido, a Mi cuenta.
  */
 export const mapBackendRole = (backendRole) => BACKEND_TO_APP[String(backendRole ?? "").toUpperCase()] ?? ROLES.MEMBER;
+
+const BACKEND_ROLE_PRECEDENCE = [
+  BACKEND_ROLES.SUPER_ADMIN,
+  BACKEND_ROLES.ADMIN,
+  BACKEND_ROLES.OPERATOR,
+  BACKEND_ROLES.EDITOR_COUNTRY,
+  BACKEND_ROLES.EDITOR_LEAGUE,
+  BACKEND_ROLES.CLUB_ADMIN,
+  BACKEND_ROLES.COACH,
+  BACKEND_ROLES.REFEREE,
+  BACKEND_ROLES.PREMIUM,
+  BACKEND_ROLES.PUBLIC,
+];
+
+/**
+ * Rol efectivo para una lista de roles del backend (un usuario puede tener
+ * varios). Se usa para sincronizar la UI con `myEditorAccess`.
+ */
+export const resolveBackendRole = (backendRoles = []) => {
+  const set = new Set((Array.isArray(backendRoles) ? backendRoles : [backendRoles]).map((r) => String(r).toUpperCase()));
+  const primary = BACKEND_ROLE_PRECEDENCE.find((role) => set.has(role));
+  return mapBackendRole(primary ?? "PUBLIC");
+};
+
+/** Verdadero si alguno de los roles del servidor puede entrar al panel interno. */
+export const hasInternalBackendRole = (backendRoles = []) =>
+  (Array.isArray(backendRoles) ? backendRoles : [backendRoles])
+    .some((role) => INTERNAL_ROLES.includes(mapBackendRole(role)));
+
+/**
+ * Can this role administer scopes? Mirrors the backend hierarchy: SUPER_ADMIN
+ * and ADMIN pass users:manage; an ADMIN is not allowed to edit privileged
+ * accounts (server enforcement remains authoritative).
+ */
+export const canManageEditorAccess = (role) => roleHasPermission(role, PERMISSIONS.USERS_MANAGE);

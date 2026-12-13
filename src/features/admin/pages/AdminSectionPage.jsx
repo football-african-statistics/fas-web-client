@@ -2,7 +2,13 @@ import { createElement } from "react";
 import { useParams, Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import DashboardTopbar from "../../dashboard/components/DashboardTopbar";
-import { ADMIN_BASE, groupBySlug } from "../config/adminNav";
+import { useAuth } from "../../auth/hooks/useAuth";
+import { roleHasPermission } from "../../auth/config/roles";
+import {
+  ADMIN_BASE,
+  groupBySlug,
+  sectionPermission,
+} from "../config/adminNav";
 import { sectionComponent } from "../config/adminSections";
 
 /**
@@ -11,10 +17,14 @@ import { sectionComponent } from "../config/adminSections";
  * registro ADMIN_SECTIONS. Así cada sección es su propia pantalla sin duplicar
  * un archivo de página por cada CRUD.
  *
- * Si la combinación grupo/sección no existe, redirige al overview del panel.
+ * Barreras de acceso:
+ *  - combinación grupo/sección inexistente → overview del panel;
+ *  - grupo o sección cuyo permiso no tiene el rol actual → overview (o ruta
+ *    pública si el grupo es completamente inaccesible).
  */
 const AdminSectionPage = () => {
   const { t } = useTranslation();
+  const { role } = useAuth();
   const { group: groupSlug, section: sectionSlug } = useParams();
 
   const group = groupBySlug(groupSlug);
@@ -22,6 +32,13 @@ const AdminSectionPage = () => {
   const section = child ? sectionComponent(child.component) : null;
 
   if (!group || !child || !section) {
+    return <Navigate to={ADMIN_BASE} replace />;
+  }
+
+  const permission = sectionPermission(group, child);
+  if (permission && !roleHasPermission(role, permission)) {
+    // Nunca renderizar la sección: el rol vuelve al overview del panel, donde
+    // solo verá los grupos/secciones que sí puede usar.
     return <Navigate to={ADMIN_BASE} replace />;
   }
 

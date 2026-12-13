@@ -299,6 +299,12 @@ const USER_REACTIVATE = `
   }
 `;
 
+const USER_DELETE = `
+  mutation UserDelete($email: String!) {
+    userDelete(email: $email)
+  }
+`;
+
 /**
  * Cuentas de la plataforma (SUPER_ADMIN), filtrables por rol o email.
  * Devuelve { items, total, page, limit } (sin `meta`, a diferencia del resto).
@@ -318,6 +324,139 @@ export async function suspendUser(email) {
 export async function reactivateUser(email) {
   const data = await graphqlRequest(USER_REACTIVATE, { email }, { auth: true });
   return data.userReactivate;
+}
+
+/** Elimina la cuenta en Cognito y en la BD local para poder registrarla de nuevo. */
+export async function deleteUser(email) {
+  const data = await graphqlRequest(USER_DELETE, { email }, { auth: true });
+  return data.userDelete;
+}
+
+/* ─────────────── Acceso editorial y auditoría (FP-69) ─────────────── */
+
+const EDITOR_SCOPE_FIELDS = `
+  id
+  scopeType
+  countryCode
+  competitionId
+  assignedBy
+  assignedAt
+`;
+
+const MY_EDITOR_ACCESS = `
+  query MyEditorAccess {
+    myEditorAccess {
+      userId
+      roles
+      scopes { ${EDITOR_SCOPE_FIELDS} }
+    }
+  }
+`;
+
+const USER_EDITOR_ACCESS = `
+  query UserEditorAccess($userId: ID!) {
+    userEditorAccess(userId: $userId) {
+      userId
+      roles
+      scopes { ${EDITOR_SCOPE_FIELDS} }
+    }
+  }
+`;
+
+const EDITOR_SCOPE_ASSIGN = `
+  mutation EditorScopeAssign($input: AssignEditorScopeInput!) {
+    editorScopeAssign(input: $input) { ${EDITOR_SCOPE_FIELDS} }
+  }
+`;
+
+const EDITOR_SCOPE_REVOKE = `
+  mutation EditorScopeRevoke($input: RevokeEditorScopeInput!) {
+    editorScopeRevoke(input: $input)
+  }
+`;
+
+const AUDIT_LOGS = `
+  query AuditLogs(
+    $page: Int
+    $limit: Int
+    $actorSub: String
+    $action: String
+    $entityType: String
+    $entityId: String
+    $outcome: String
+    $countryCode: String
+    $competitionId: ID
+    $from: DateTime
+    $to: DateTime
+  ) {
+    auditLogs(
+      page: $page
+      limit: $limit
+      actorSub: $actorSub
+      action: $action
+      entityType: $entityType
+      entityId: $entityId
+      outcome: $outcome
+      countryCode: $countryCode
+      competitionId: $competitionId
+      from: $from
+      to: $to
+    ) {
+      items {
+        id
+        actorSub
+        actorEmail
+        actorRole
+        action
+        serviceName
+        entityType
+        entityId
+        countryCode
+        competitionId
+        payloadJson
+        outcome
+        errorMessage
+        createdAt
+      }
+      total
+      page
+      limit
+    }
+  }
+`;
+
+/** Roles y scopes editoriales del usuario autenticado. */
+export async function fetchMyEditorAccess({ signal } = {}) {
+  const data = await graphqlRequest(MY_EDITOR_ACCESS, {}, { auth: true, signal });
+  return data.myEditorAccess;
+}
+
+/** Roles y scopes editoriales de un usuario (SUPER_ADMIN/ADMIN/OPERATOR). */
+export async function fetchUserEditorAccess(userId, { signal } = {}) {
+  const data = await graphqlRequest(USER_EDITOR_ACCESS, { userId }, { auth: true, signal });
+  return data.userEditorAccess;
+}
+
+/** Asigna un scope COUNTRY (ISO alpha-2) o LEAGUE (UUID de competición). */
+export async function assignEditorScope(input) {
+  const data = await graphqlRequest(EDITOR_SCOPE_ASSIGN, { input }, { auth: true });
+  return data.editorScopeAssign;
+}
+
+/** Revoca un scope editorial de un usuario. Devuelve Boolean. */
+export async function revokeEditorScope(input) {
+  const data = await graphqlRequest(EDITOR_SCOPE_REVOKE, { input }, { auth: true });
+  return data.editorScopeRevoke;
+}
+
+/**
+ * Consulta paginada del log de auditoría.
+ * @param {{page?:number,limit?:number,actorSub?:string,action?:string,entityType?:string,entityId?:string,outcome?:string,countryCode?:string,competitionId?:string,from?:string,to?:string}} [filters]
+ */
+export async function fetchAuditLogs(filters = {}, { signal } = {}) {
+  const { page = 1, limit = 50, ...rest } = filters;
+  const data = await graphqlRequest(AUDIT_LOGS, { page, limit, ...rest }, { auth: true, signal });
+  return data.auditLogs;
 }
 
 /* ─────────────── Cuenta propia (perfil, contraseña, MFA) ─────────────── */

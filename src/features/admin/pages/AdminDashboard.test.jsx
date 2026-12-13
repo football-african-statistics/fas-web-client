@@ -58,4 +58,21 @@ describe("AdminDashboard (overview)", () => {
       "/internal/control/matches/fixtures",
     );
   });
+
+  it("hides users/billing/config cards from operators and links only to allowed sections", () => {
+    render(<AdminDashboard />, { preloadedState: authState("operator") });
+    expect(screen.getByRole("link", { name: /Geography/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Billing/ })).not.toBeInTheDocument();
+    // El operador ve auditoría, pero no la gestión de usuarios.
+    const auditCard = screen.getByRole("link", { name: /Audit Log/ });
+    expect(auditCard).toHaveAttribute("href", "/internal/control/audit/logs");
+    expect(screen.queryByRole("link", { name: /User Management/ })).not.toBeInTheDocument();
+  });
+
+  it("hides billing and users from country editors", () => {
+    render(<AdminDashboard />, { preloadedState: authState("editor_country") });
+    expect(screen.getByRole("link", { name: /Competitions/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /User Management/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Billing/ })).not.toBeInTheDocument();
+  });
 });

@@ -5,7 +5,8 @@ import DashboardTopbar from "../../dashboard/components/DashboardTopbar";
 import DashSection from "../../dashboard/components/DashSection";
 import DashStats from "../../dashboard/components/DashStats";
 import { Card, CardBody } from "../../../components/atoms/Card";
-import { ADMIN_NAV, firstChildPath } from "../config/adminNav";
+import { firstAllowedChildPath, navForRole } from "../config/adminNav";
+import { useAuth } from "../../auth/hooks/useAuth";
 import {
   selectCountries, selectLeagues, selectClubs, selectPlayers,
 } from "../../../app/slices/dataSlice";
@@ -22,6 +23,8 @@ import { usePlayers } from "../../players/hooks/usePlayers";
  */
 const AdminDashboard = () => {
   const { t } = useTranslation();
+  const { role } = useAuth();
+  const visibleNav = navForRole(role);
   // Los datos de Redux son seeds de demo (2/2/2/2); el resumen debe leer los
   // totales reales de la API igual que la portada.
   const demoCountries = useSelector(selectCountries);
@@ -57,8 +60,12 @@ const AdminDashboard = () => {
 
       <DashSection id="domains" title={t("sections.control", "Control")} icon="🧭">
         <div className="grid-3">
-          {ADMIN_NAV.map((item) => (
-            <Link key={item.id} to={firstChildPath(item)} style={{ textDecoration: "none" }}>
+          {visibleNav.map((item) => (
+            <Link
+              key={item.id}
+              to={firstAllowedChildPath(item, role) ?? "/internal/control"}
+              style={{ textDecoration: "none" }}
+            >
               <Card className="admin-domain-card">
                 <CardBody>
                   <div style={{ fontSize: 22, marginBottom: 6 }}>{item.icon}</div>

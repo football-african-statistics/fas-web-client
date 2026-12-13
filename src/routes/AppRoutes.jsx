@@ -73,9 +73,11 @@ import OffersPage from "../features/offers/pages/OffersPage";
 import FavoritesPage from "../features/favorites/pages/FavoritesPage";
 import NotificationsPage from "../features/realtime/pages/NotificationsPage";
 
-import { ROLES } from "../features/auth/config/roles";
+import { ROLES, INTERNAL_ROLES, PERMISSIONS, roleHasPermission } from "../features/auth/config/roles";
+import { useAuth } from "../features/auth/hooks/useAuth";
 import ProtectedRoute from "../features/auth/components/ProtectedRoute";
 import RequireRole from "../features/auth/components/RequireRole";
+import InternalAccessGate from "../features/auth/components/InternalAccessGate";
 import LoginPage from "../features/auth/pages/LoginPage";
 import RegisterPage from "../features/auth/pages/RegisterPage";
 import ForgotPasswordPage from "../features/auth/pages/ForgotPasswordPage";
@@ -91,7 +93,7 @@ import AgentDashboard from "../features/dashboard/pages/AgentDashboard";
 
 import AdminDashboard from "../features/admin/pages/AdminDashboard";
 import AdminSectionPage from "../features/admin/pages/AdminSectionPage";
-import { ADMIN_NAV, firstChildPath } from "../features/admin/config/adminNav";
+import { ADMIN_NAV, firstAllowedChildPath } from "../features/admin/config/adminNav";
 import IngestPage from "../features/ingest/pages/IngestPage";
 
 const Shell = () => (
@@ -99,6 +101,24 @@ const Shell = () => (
     <Outlet />
   </Layout>
 );
+
+/**
+ * Redirige al primer CRUD que el rol puede abrir. Si el grupo existe pero el rol
+ * no tiene ninguna sección permitida, lo saca del panel (evita un bucle de
+ * redirects hacia una sección que AdminSectionPage volvería a bloquear).
+ */
+const GroupRedirect = ({ group }) => {
+  const { role } = useAuth();
+  const target = firstAllowedChildPath(group, role);
+  return <Navigate to={target ?? "/"} replace />;
+};
+
+/** Barrera de ruta para páginas internas sin sección propia (p. ej. Ingest). */
+const PermissionRoute = ({ permission, children }) => {
+  const { role } = useAuth();
+  if (!roleHasPermission(role, permission)) return <Navigate to="/" replace />;
+  return children;
+};
 
 /** Árbol de rutas de la aplicación. Se mantiene fuera de App.jsx para que App
  *  quede como punto de composición mínimo. */
@@ -211,26 +231,34 @@ const AppRoutes = () => (
       <Route path="agent" element={<RequireRole roles={ROLES.AGENT}><AgentDashboard /></RequireRole>} />
     </Route>
 
-    {/* Hidden platform-admin control panel. Not linked anywhere; non-admins
-        are silently redirected to "/" so the route stays undiscoverable. */}
+    {/* Hidden internal control panel. Not linked anywhere; roles outside
+        INTERNAL_ROLES are silently redirected to "/" so the route stays
+        undiscoverable. Las secciones se protegen además por permiso. */}
     <Route
       path="/internal/control"
       element={
-        <RequireRole roles={ROLES.PLATFORM_ADMIN} redirectTo="/">
+        <InternalAccessGate>
           <DashboardLayout />
-        </RequireRole>
+        </InternalAccessGate>
       }
     >
       <Route index element={<AdminDashboard />} />
-      <Route path="ingest" element={<IngestPage />} />
+      <Route
+        path="ingest"
+        element={
+          <PermissionRoute permission={PERMISSIONS.CONTENT_MODERATE}>
+            <IngestPage />
+          </PermissionRoute>
+        }
+      />
+      <Route
+        path="users/audit-logs"
+        element={<Navigate to="/internal/control/audit/logs" replace />}
+      />
 
-      {/* Cada grupo con hijos redirige a su primer CRUD. */}
+      {/* Cada grupo con hijos redirige a su primer CRUD accesible por rol. */}
       {ADMIN_NAV.filter((g) => g.children?.length).map((g) => (
-        <Route
-          key={g.id}
-          path={g.slug}
-          element={<Navigate to={firstChildPath(g)} replace />}
-        />
+        <Route key={g.id} path={g.slug} element={<GroupRedirect group={g} />} />
       ))}
       {/* Cada sección es su propia ruta y renderiza un único CRUD. */}
       <Route path=":group/:section" element={<AdminSectionPage />} />
