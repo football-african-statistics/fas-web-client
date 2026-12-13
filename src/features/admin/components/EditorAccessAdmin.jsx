@@ -94,7 +94,10 @@ const EditorAccessAdmin = () => {
   };
 
   const changeEditorRole = async (action) => {
-    if (!selected?.email) return;
+    if (!selected?.email) {
+      setResult({ ok: false, text: t("editorAccess.selectUser", "Select a user first.") });
+      return;
+    }
     setResult(null);
     try {
       const fn = action === "assign" ? assignRole : removeRole;
@@ -107,7 +110,16 @@ const EditorAccessAdmin = () => {
           : t("editorAccess.roleRevoked", "Role revoked; its scopes are removed."),
       });
     } catch (e) {
-      setResult({ ok: false, text: e.message });
+      const message = String(e.message || e);
+      setResult({
+        ok: false,
+        text: /not found|does not exist/i.test(message)
+          ? t(
+              "editorAccess.userNotFound",
+              "The account no longer exists or was not pre-registered. Create it from Users → Assign roles first.",
+            )
+          : message,
+      });
     }
   };
 
