@@ -12,7 +12,10 @@ import { useReferees, useLinkRefereeUser } from "../../officials/hooks/useOffici
 import { getIdToken } from "../../../lib/authToken";
 import { fullName } from "../../../lib/entityFormat";
 
-const PERMISSION = "users:manage";
+// Account Links is an infrastructure-level account/profile operation, not an
+// editorial-scope operation. The backend restricts the underlying mutations
+// to SUPER_ADMIN (ADMIN may also link team/player where explicitly allowed).
+const PERMISSION = "platform:configure";
 
 /**
  * Vínculo cuenta ↔ ficha (teamLinkUser / playerLinkUser / coachLinkUser /
@@ -63,7 +66,15 @@ const AccountLinksAdmin = () => {
   };
 
   return (
-    <DashSection id="accountLinks" title={t("sections.accountLinks")} icon="🔗">
+    <DashSection
+      id="accountLinks"
+      title={t("sections.accountLinks")}
+      icon="🔗"
+      subtitle={t(
+        "admin.accountLinksHint",
+        "Account Links associates Cognito accounts with club, player, coach or referee profiles. It is not an editorial-scope assignment.",
+      )}
+    >
       <Card><CardBody>
         <div className="dash-form">
           <DashField label="Profile type">

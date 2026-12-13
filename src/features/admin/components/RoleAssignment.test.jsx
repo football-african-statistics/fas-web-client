@@ -16,12 +16,25 @@ const ROLES = { Roles: { roles: [
   { id: "2", code: "REFEREE", name: "Referee / Match Commissioner", isActive: true },
 ] } };
 
+const COUNTRIES = {
+  Countries: {
+    countries: {
+      items: [
+        { id: "c1", name: "Colombia", isoCode: "CO" },
+        { id: "c2", name: "Morocco", isoCode: "MA" },
+      ],
+      meta: { total: 2, page: 1, limit: 300, totalPages: 1 },
+    },
+  },
+};
+
 describe("RoleAssignment", () => {
   beforeEach(() => graphqlRequest.mockReset());
 
   it("checks the email and assigns the chosen role by email", async () => {
     mockGraphqlByOperation(graphqlRequest, {
       ...ROLES,
+      ...COUNTRIES,
       UserExistsByEmail: { userExistsByEmail: false },
       AssignRoleByEmail: { assignRoleByEmail: true },
     });
@@ -34,11 +47,13 @@ describe("RoleAssignment", () => {
 
     await userEvent.selectOptions(screen.getAllByRole("combobox")[0], "COACH");
     await userEvent.type(screen.getByRole("textbox", { name: /First name/ }), "Aliou");
+    await screen.findByRole("option", { name: "Colombia (CO)" });
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Country (new accounts)" }), "CO");
     await userEvent.click(screen.getByRole("button", { name: "Assign role" }));
 
     expect(await screen.findByText("Assigned COACH to new.coach@fas.africa.")).toBeInTheDocument();
     const call = graphqlRequest.mock.calls.find((c) => c[0].includes("AssignRoleByEmail"));
-    expect(call[1]).toEqual({ email: "new.coach@fas.africa", roleCode: "COACH", firstName: "Aliou" });
+    expect(call[1]).toEqual({ email: "new.coach@fas.africa", roleCode: "COACH", firstName: "Aliou", country: "CO" });
     expect(call[2].auth).toBe(true);
     await waitFor(() => expect(graphqlRequest.mock.calls.filter((c) => c[0].includes("AssignRoleByEmail"))).toHaveLength(1));
   });

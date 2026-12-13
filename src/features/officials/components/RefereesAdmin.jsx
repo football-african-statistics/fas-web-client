@@ -4,7 +4,7 @@ import CrudPanel from "../../locations/components/CrudPanel";
 import { useReferees, useCreateReferee, useUpdateReferee, useDeleteReferee } from "../hooks/useOfficials";
 import { useFederations } from "../../governance/hooks/useGovernance";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 const LIMIT = 15;
 
 /**

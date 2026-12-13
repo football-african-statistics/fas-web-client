@@ -15,7 +15,7 @@ import {
 } from "../hooks/useCompetitions";
 import { useAllTeams } from "../../teams/hooks/useTeams";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 const GROUP_LETTERS = "ABCDEFGHIJKL".split("");
 
 const MODES = [

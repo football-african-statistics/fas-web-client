@@ -9,7 +9,8 @@ import {
   useDeleteCountry,
 } from "../hooks/useCountries";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
+const GLOBAL = ["platform:configure", "editorial:global"];
 const LIMIT = 15;
 
 /**
@@ -35,6 +36,8 @@ const CountriesAdmin = () => {
       title={t("sections.countries")}
       icon="🌍"
       permission={GEO}
+      createPermission={GLOBAL}
+      deletePermission={GLOBAL}
       createLabel={t("actions.addCountry")}
       empty="No countries yet — add one above."
       rows={countries.data?.items ?? []}

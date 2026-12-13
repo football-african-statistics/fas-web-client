@@ -15,7 +15,7 @@ import { useMatchContext } from "../../matches/hooks/useMatchContext";
 import { fullName } from "../../../lib/entityFormat";
 import { splitDateTime } from "../../../lib/dateTime";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 const fmt1 = (n) => (n === null || n === undefined ? "—" : Number(n).toFixed(1));
 const score = (name, label) => ({ name, label, type: "number", required: true, placeholder: "1-10" });
 

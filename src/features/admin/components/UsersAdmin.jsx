@@ -11,8 +11,23 @@ import RoleAssignment from "./RoleAssignment";
 const UsersAdmin = () => {
   const { t } = useTranslation();
   return (
-    <DashSection id="users" title={t("sections.users")} icon="👥"
-      actions={<DashAction permission="users:manage">{t("actions.createUser")}</DashAction>}>
+    <DashSection
+      id="users"
+      title={t("sections.users")}
+      icon="👥"
+      actions={
+        <DashAction
+          permission="roles:assign"
+          onClick={() => {
+            const input = document.getElementById("role-assignment-email");
+            input?.scrollIntoView({ behavior: "smooth", block: "center" });
+            input?.focus({ preventScroll: true });
+          }}
+        >
+          {t("actions.assignRole", "Assign role")}
+        </DashAction>
+      }
+    >
       <UsersTable />
       <RoleAssignment />
     </DashSection>

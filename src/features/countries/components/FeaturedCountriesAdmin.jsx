@@ -9,7 +9,7 @@ import {
   useDeleteFeaturedCountry,
 } from "../hooks/useFeaturedCountries";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 const LIMIT = 15;
 
 /**

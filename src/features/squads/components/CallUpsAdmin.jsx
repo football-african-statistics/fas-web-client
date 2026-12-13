@@ -17,7 +17,7 @@ import {
 import { fullName } from "../../../lib/entityFormat";
 import { toDateInput } from "../../../lib/dateTime";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 const COMPETITIONS = ["AFCON", "WC Qualifiers", "CHAN", "Friendly"];
 
 /**

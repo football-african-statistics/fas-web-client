@@ -58,6 +58,9 @@ const CrudPanel = ({
   toFormValues,
   busy = false,
   permission,
+  createPermission,
+  editPermission,
+  deletePermission,
   createLabel = "Add",
   empty = "No records yet.",
   editable = true,
@@ -133,7 +136,7 @@ const CrudPanel = ({
     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
       {headerActions}
       {mode === "list" ? (
-        <DashAction permission={permission} variant="g" onClick={openCreate}>
+        <DashAction permission={createPermission ?? permission} variant="g" onClick={openCreate}>
           {createLabel}
         </DashAction>
       ) : (
@@ -238,10 +241,10 @@ const CrudPanel = ({
                       {(editable || onDelete) && <td className="r">
                         <span style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end" }}>
                           {editable && (
-                            <DashAction permission={permission} variant="o" onClick={() => openEdit(row)}>Edit</DashAction>
+                            <DashAction permission={editPermission ?? permission} variant="o" onClick={() => openEdit(row)}>Edit</DashAction>
                           )}
                           {onDelete && (
-                            <DashAction permission={permission} variant="r" onClick={() => handleDelete(row)}>Remove</DashAction>
+                            <DashAction permission={deletePermission ?? permission} variant="r" onClick={() => handleDelete(row)}>Remove</DashAction>
                           )}
                         </span>
                       </td>}
@@ -294,6 +297,9 @@ CrudPanel.propTypes = {
   toFormValues: PropTypes.func.isRequired,
   busy: PropTypes.bool,
   permission: PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)]),
+  createPermission: PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)]),
+  editPermission: PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)]),
+  deletePermission: PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)]),
   createLabel: PropTypes.string,
   empty: PropTypes.string,
   editable: PropTypes.bool,

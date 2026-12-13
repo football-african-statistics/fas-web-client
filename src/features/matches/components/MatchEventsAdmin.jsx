@@ -9,7 +9,7 @@ import { usePlayers } from "../../players/hooks/usePlayers";
 import { MATCH_EVENT_TYPES } from "../api/matchesApi";
 import { fullName } from "../../../lib/entityFormat";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 
 /**
  * Panel admin de eventos de partido (goles, tarjetas, cambios). Se elige el

@@ -10,7 +10,7 @@ import {
 } from "../hooks/useTeams";
 import { useConfederations } from "../../governance/hooks/useGovernance";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 const LIMIT = 15;
 
 /**

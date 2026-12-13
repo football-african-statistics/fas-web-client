@@ -14,7 +14,7 @@ import { usePlayers } from "../../players/hooks/usePlayers";
 import { LINEUP_ROLES } from "../api/matchesApi";
 import { fullName } from "../../../lib/entityFormat";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 
 /**
  * Panel admin de alineaciones (matchLineups + Create/Update/Delete). Se elige

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
@@ -6,7 +7,13 @@ import DashAction from "../../dashboard/components/DashAction";
 import Pagination from "../../../components/molecules/Pagination";
 import AdminUserRow from "./AdminUserRow";
 import { MOCK_USERS } from "../../auth/config/mockUsers";
-import { useRoles, useUsers, useSuspendUser, useReactivateUser } from "../../auth/hooks/useAuthApi";
+import {
+  useRoles,
+  useUsers,
+  useSuspendUser,
+  useReactivateUser,
+  useDeleteUser,
+} from "../../auth/hooks/useAuthApi";
 import { getIdToken } from "../../../lib/authToken";
 import { toDateInput } from "../../../lib/dateTime";
 
@@ -20,6 +27,7 @@ const PAGE_SIZE = 25;
  */
 const UsersTable = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const live = Boolean(getIdToken());
   const [role, setRole] = useState("");
   const [email, setEmail] = useState("");
@@ -29,6 +37,7 @@ const UsersTable = () => {
   const users = useUsers({ page, limit: PAGE_SIZE, role: role || undefined, email: email.trim() || undefined, enabled: live });
   const suspend = useSuspendUser();
   const reactivate = useReactivateUser();
+  const deleteUser = useDeleteUser();
 
   if (!live) {
     return (
@@ -38,7 +47,14 @@ const UsersTable = () => {
             <tr><th>Account</th><th>Email</th><th>Role</th><th className="c">Status</th><th className="r">Actions</th></tr>
           </thead>
           <tbody>
-            {MOCK_USERS.map((u) => <AdminUserRow key={u.id} user={u} />)}
+            {MOCK_USERS.map((u) => (
+              <AdminUserRow
+                key={u.id}
+                user={u}
+                onSuspend={() => window.alert("Demo mode: sign in with the real API to suspend accounts.")}
+                onDelete={() => window.alert("Demo mode: sign in with the real API to delete access.")}
+              />
+            ))}
           </tbody>
         </table>
       </Card>
@@ -46,10 +62,26 @@ const UsersTable = () => {
   }
 
   const run = async (action, address) => {
-    const done = action === "suspend" ? "Suspended" : "Reactivated";
     if (action === "suspend" && !window.confirm(`Suspend ${address}? They will not be able to sign in.`)) return;
+    if (
+      action === "delete" &&
+      !window.confirm(
+        `Permanently delete ${address}? This removes the Cognito identity and local roles/scopes. The email can be registered again. Audit history is preserved.`,
+      )
+    ) return;
     setResult(null);
     try {
+      if (action === "delete") {
+        const ok = await deleteUser.mutateAsync(address);
+        setResult({
+          ok,
+          text: ok
+            ? `Deleted ${address}. The email can be registered again.`
+            : "The API did not apply the change.",
+        });
+        return;
+      }
+      const done = action === "suspend" ? "Suspended" : "Reactivated";
       const ok = await (action === "suspend" ? suspend : reactivate).mutateAsync(address);
       setResult({ ok, text: ok ? `${done} ${address}.` : "The API did not apply the change." });
     } catch (e) {
@@ -59,7 +91,7 @@ const UsersTable = () => {
 
   const data = users.data;
   const totalPages = data ? Math.max(1, Math.ceil(data.total / (data.limit || PAGE_SIZE))) : 1;
-  const busy = suspend.isPending || reactivate.isPending;
+  const busy = suspend.isPending || reactivate.isPending || deleteUser.isPending;
 
   return (
     <>
@@ -106,8 +138,17 @@ const UsersTable = () => {
                 </td>
                 <td className="c"><span className="mn">{toDateInput(u.createdAt)}</span></td>
                 <td className="r" style={{ whiteSpace: "nowrap" }}>
+                  <DashAction
+                    permission="roles:assign"
+                    variant="o"
+                    disabled={busy}
+                    onClick={() => navigate("/internal/control/users/editor-access")}
+                  >
+                    {t("actions.role", "Role")}
+                  </DashAction>{" "}
                   <DashAction permission="users:manage" variant="o" disabled={busy} onClick={() => run("reactivate", u.email)}>{t("actions.reactivate", "Reactivate")}</DashAction>{" "}
-                  <DashAction permission="users:manage" variant="r" disabled={busy} onClick={() => run("suspend", u.email)}>{t("actions.suspend")}</DashAction>
+                  <DashAction permission="users:manage" variant="r" disabled={busy} onClick={() => run("suspend", u.email)}>{t("actions.suspend")}</DashAction>{" "}
+                  <DashAction permission="users:manage" variant="r" disabled={busy} onClick={() => run("delete", u.email)}>{t("actions.delete", "Delete")}</DashAction>
                 </td>
               </tr>
             ))}

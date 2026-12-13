@@ -4,7 +4,8 @@ import CrudPanel from "../../locations/components/CrudPanel";
 import { useTeams, useCreateTeam, useUpdateTeam, useDeleteTeam } from "../hooks/useTeams";
 import { useFederations } from "../../governance/hooks/useGovernance";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
+const GLOBAL = ["platform:configure", "editorial:global"];
 const LIMIT = 15;
 
 /**
@@ -30,6 +31,7 @@ const TeamsAdmin = () => {
       title={t("sections.teams")}
       icon="🛡"
       permission={GEO}
+      createPermission={GLOBAL}
       createLabel={t("actions.addTeam", "Add team")}
       empty="No teams yet — add one above."
       rows={teams.data?.items ?? []}

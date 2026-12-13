@@ -4,7 +4,7 @@ import CrudPanel from "./CrudPanel";
 import { useCities, useCreateCity, useUpdateCity, useDeleteCity } from "../hooks/useLocations";
 import { useCountries } from "../../countries/hooks/useCountries";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 const LIMIT = 15;
 
 /**

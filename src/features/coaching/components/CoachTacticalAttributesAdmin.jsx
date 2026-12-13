@@ -9,7 +9,8 @@ import {
   useDeleteTacticalAttribute,
 } from "../hooks/useCoaching";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
+const GLOBAL = ["platform:configure", "editorial:global"];
 const LIMIT = 15;
 
 /**
@@ -31,6 +32,9 @@ const CoachTacticalAttributesAdmin = () => {
       title={t("sections.tacticalAttributes")}
       icon="🎯"
       permission={GEO}
+      createPermission={GLOBAL}
+      editPermission={GLOBAL}
+      deletePermission={GLOBAL}
       createLabel={t("actions.addTacticalAttribute", "Add attribute")}
       empty="No tactical attributes yet — add one above."
       rows={attributes.data?.items ?? []}
