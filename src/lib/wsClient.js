@@ -11,6 +11,7 @@ import { getIdToken } from "./authToken";
 
 /** Instancia singleton del cliente WebSocket. Se crea lazily. */
 let wsClient = null;
+let socketConnected = false;
 
 function getClient() {
   if (!wsClient) {
@@ -21,6 +22,12 @@ function getClient() {
         return token ? { Authorization: `Bearer ${token}` } : {};
       },
       /* Reconexión automática con backoff exponencial (defaults de graphql-ws). */
+    });
+    wsClient.on("connected", () => {
+      socketConnected = true;
+    });
+    wsClient.on("closed", () => {
+      socketConnected = false;
     });
   }
   return wsClient;
@@ -41,7 +48,7 @@ function getClient() {
 export function useSubscription(query, variables = {}, options = {}) {
   const { enabled = true, onNext } = options;
   const [error, setError] = useState(null);
-  const [isConnected, setIsConnected] = useState(false);
+  const [isConnected, setIsConnected] = useState(socketConnected);
   const unsubRef = useRef(null);
   const onNextRef = useRef(onNext);
 
@@ -70,6 +77,15 @@ export function useSubscription(query, variables = {}, options = {}) {
     const parsedVars = JSON.parse(varsKey);
     let active = true;
 
+    // graphql-ws no entrega un callback por suscripción para el estado del
+    // socket; escuchamos el ciclo de vida del cliente para exponerlo.
+    const offConnected = client.on("connected", () => {
+      if (active) setIsConnected(true);
+    });
+    const offClosed = client.on("closed", () => {
+      if (active) setIsConnected(false);
+    });
+
     unsubRef.current = client.subscribe(
       { query, variables: parsedVars },
       {
@@ -94,6 +110,8 @@ export function useSubscription(query, variables = {}, options = {}) {
 
     return () => {
       active = false;
+      offConnected();
+      offClosed();
       cleanup();
       setIsConnected(false);
     };

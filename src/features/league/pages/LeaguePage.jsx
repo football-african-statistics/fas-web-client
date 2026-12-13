@@ -7,6 +7,7 @@ import Breadcrumb from "../../../components/molecules/Breadcrumb";
 import { Card, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useLiveStandings } from "../../realtime/hooks/useLiveStandings";
+import { useStandingsRealtime } from "../../realtime/hooks/useStandingsRealtime";
 import {
   useLeagueCompetition,
   useStandings,
@@ -68,7 +69,7 @@ const LeaguePage = () => {
   const navigate = useNavigate();
   const { t: tr } = useTranslation();
   // FAS-024 — la tabla se actualiza "en tiempo real" (mock) y resalta el cambio.
-  const { rows: liveRows, changed } = useLiveStandings(INITIAL_STANDINGS);
+  // Para una liga real se usa la suscripción WebSocket de standings.
 
   // API-first: liga de /league/:competitionId (o la primera liga nacional activa
   // de primera división) con su fase de liga; fallback a la demo de Elite One.
@@ -79,16 +80,27 @@ const LeaguePage = () => {
   const apiScorers = useTopScorers(stage?.id, { limit: 5 });
   const apiMinutes = useTopMinutesPlayers(stage?.id, { limit: 3 });
   const apiAssists = useTopAssists(stage?.id, { limit: 5 });
-  const usingApi = Boolean(competition) && (apiStandings.data?.length ?? 0) > 0;
+  // Una competición real siempre se muestra con sus datos (aunque todavía no
+  // tenga standings); la demo solo aparece cuando no hay competición en la API.
+  const usingApi = Boolean(competition);
   // Copas e híbridas sin página propia (p. ej. copas nacionales): se pintan sus fases.
-  const isCup = Boolean(competition) && competition.competitionType !== "LEAGUE";
+  const isCup = usingApi && competition.competitionType !== "LEAGUE";
+
+  // FAS-024: la demo sigue usando el simulador; la liga real usa la
+  // suscripción WebSocket de standingsUpdated.
+  const { rows: liveRows, changed } = useLiveStandings(INITIAL_STANDINGS, {
+    enabled: !usingApi,
+  });
+  const realtime = useStandingsRealtime(stage?.id, {
+    enabled: usingApi && !isCup,
+  });
 
   const total = apiStandings.data?.length ?? 0;
   const standings = usingApi
-    ? apiStandings.data.map((r) => toLeagueRow(r, {
+    ? (apiStandings.data ?? []).map((r) => toLeagueRow(r, {
       teamName: r.team?.name,
-      promotionSpots: stage.promotionSpots,
-      relegationSpots: stage.relegationSpots,
+      promotionSpots: stage?.promotionSpots,
+      relegationSpots: stage?.relegationSpots,
       total,
     }))
     : liveRows;
@@ -156,19 +168,63 @@ const LeaguePage = () => {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
           <div>
             <div style={{ fontFamily: "var(--head)", fontSize: 22, fontWeight: 800 }}>{usingApi ? competition.name : tr("pages.league.header")}</div>
-            <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{usingApi ? stage.name : tr("pages.league.sub")}</div>
+            <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>
+              {usingApi ? stage?.name ?? tr("pages.league.noStages", "No stages for this competition yet.") : tr("pages.league.sub")}
+            </div>
           </div>
-          {!usingApi && <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: "var(--fs-xs)", fontWeight: 800, color: "var(--red)", textTransform: "uppercase", letterSpacing: ".5px" }}>
-              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--red)", display: "inline-block" }} /> Live
-            </span>
-            <Badge variant="gold">MD 22</Badge>
-          </div>}
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {usingApi ? (
+              <span
+                role="status"
+                aria-live="polite"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  fontSize: "var(--fs-xs)",
+                  fontWeight: 800,
+                  color: realtime.isConnected ? "var(--green)" : "var(--text3)",
+                  textTransform: "uppercase",
+                  letterSpacing: ".5px",
+                }}
+              >
+                <span
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    background: realtime.isConnected ? "var(--green)" : "var(--text3)",
+                    display: "inline-block",
+                  }}
+                />
+                {realtime.isConnected
+                  ? tr("pages.league.live", "Live")
+                  : tr("pages.league.offline", "Offline")}
+                {realtime.lastUpdate && ` · ${tr("pages.league.updatedNow", "updated now")}`}
+              </span>
+            ) : (
+              <>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: "var(--fs-xs)", fontWeight: 800, color: "var(--red)", textTransform: "uppercase", letterSpacing: ".5px" }}>
+                  <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--red)", display: "inline-block" }} /> Live
+                </span>
+                <Badge variant="gold">MD 22</Badge>
+              </>
+            )}
+          </div>
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 16 }}>
           <div>
-            <Card style={{ marginBottom: 16 }}>
+            <Card
+                data-testid="standings-card"
+                style={{
+                  marginBottom: 16,
+                  transition: "box-shadow .35s ease",
+                  boxShadow: realtime.highlight
+                    ? "0 0 0 2px var(--green)"
+                    : undefined,
+                }}
+              >
               <table>
                 <thead>
                   <tr>

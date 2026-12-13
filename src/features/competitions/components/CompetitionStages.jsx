@@ -4,6 +4,7 @@ import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import GroupTable from "./GroupTable";
 import TieList from "./TieList";
 import { useStandings, useCupBracket } from "../hooks/useCompetitions";
+import { useStandingsRealtime } from "../../realtime/hooks/useStandingsRealtime";
 import { groupStandings, currentRoundTies } from "../utils/competitionHelpers";
 
 const emptyCard = (title, text) => (
@@ -20,6 +21,7 @@ const emptyCard = (title, text) => (
 const StageGroups = ({ stage }) => {
   const { t } = useTranslation();
   const standings = useStandings(stage.id);
+  const realtime = useStandingsRealtime(stage.id);
 
   if (standings.isLoading) return emptyCard(stage.name, t("comp.loading"));
   const groups = groupStandings(standings.data);
@@ -28,7 +30,9 @@ const StageGroups = ({ stage }) => {
   return groups.map((g) => (
     <GroupTable
       key={g.letter ?? stage.id}
-      title={g.letter ? `${t("comp.group")} ${g.letter}` : stage.name}
+      title={`${g.letter ? `${t("comp.group")} ${g.letter}` : stage.name}${
+        realtime.lastUpdate ? " · live" : ""
+      }`}
       teams={g.rows.map((r) => ({
         name: r.team?.name ?? "—",
         p: r.played,
