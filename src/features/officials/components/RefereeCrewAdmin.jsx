@@ -13,7 +13,7 @@ import {
 import { REFEREE_ROLES } from "../api/officialsApi";
 import { fullName } from "../../../lib/entityFormat";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 
 /**
  * Designación de la terna arbitral de un partido: se elige el partido, se

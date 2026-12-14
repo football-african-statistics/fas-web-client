@@ -9,7 +9,7 @@ import {
   useCompetitions,
 } from "../hooks/useCompetitions";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 const LIMIT = 15;
 
 /** Tipos de fase admitidos por el backend (StageType.stageType). */

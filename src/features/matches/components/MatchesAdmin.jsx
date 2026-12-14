@@ -11,7 +11,7 @@ import { MATCH_STATUSES } from "../api/matchesApi";
 import { toDateTimeInput, splitDateTime } from "../../../lib/dateTime";
 import { fullName } from "../../../lib/entityFormat";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 const LIMIT = 15;
 
 /**

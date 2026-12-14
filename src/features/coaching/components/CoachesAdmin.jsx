@@ -4,7 +4,8 @@ import CrudPanel from "../../locations/components/CrudPanel";
 import { useCoaches, useCreateCoach, useUpdateCoach, useDeleteCoach } from "../hooks/useCoaching";
 import { useTeams } from "../../teams/hooks/useTeams";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
+const GLOBAL = ["platform:configure", "editorial:global"];
 const LIMIT = 15;
 
 /** "en, fr" → ["en","fr"] (omite vacíos). */
@@ -41,6 +42,7 @@ const CoachesAdmin = () => {
       title={t("sections.coaches")}
       icon="🧑‍💼"
       permission={GEO}
+      createPermission={GLOBAL}
       createLabel={t("actions.addCoach", "Add coach")}
       empty="No coaches yet — add one above."
       rows={coaches.data?.items ?? []}

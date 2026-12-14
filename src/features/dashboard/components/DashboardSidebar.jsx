@@ -2,9 +2,9 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { usePermissions } from "../../auth/hooks/usePermissions";
-import { navForRole } from "../config/dashboardNav";
-import { ADMIN_NAV } from "../../admin/config/adminNav";
-import { ROLES } from "../../auth/config/roles";
+import { navForRole as dashboardNavForRole } from "../config/dashboardNav";
+import { navForRole as adminNavForRole } from "../../admin/config/adminNav";
+import { isInternalRole } from "../../auth/config/roles";
 import RoleTag from "./RoleTag";
 import DashNavLink from "./DashNavLink";
 import DashNavGroup from "./DashNavGroup";
@@ -13,23 +13,26 @@ import DashNavGroup from "./DashNavGroup";
  * Role-aware dashboard sidebar. Lists only the sections the current role is
  * permitted to use (defence in depth on top of the route guards). Labels are
  * translated; links are in-page anchors on the active role dashboard.
+ *
+ * Para roles internos (admin/operator/editores) los grupos del panel se filtran
+ * además con roleHasPermission (`navForRole`): un grupo sin permiso del usuario
+ * no se muestra.
  */
 const DashboardSidebar = () => {
   const { t, i18n } = useTranslation();
   const { role } = useAuth();
   const { can } = usePermissions();
-  const isAdmin = role === ROLES.PLATFORM_ADMIN;
+  const isAdminPanel = isInternalRole(role);
 
   // El panel admin navega por sub-rutas (ADMIN_NAV); los dashboards de rol
   // siguen usando anclas de scroll dentro de su página (navForRole).
   // Los grupos del panel admin se muestran ordenados por su etiqueta traducida.
-  const adminItems = ADMIN_NAV
-    .filter((it) => !it.permission || can(it.permission))
+  const adminItems = adminNavForRole(role)
     .slice()
     .sort((a, b) =>
       t(a.labelKey, a.fallback).localeCompare(t(b.labelKey, b.fallback), i18n.language),
     );
-  const roleItems = navForRole(role).filter((it) => !it.permission || can(it.permission));
+  const roleItems = dashboardNavForRole(role).filter((it) => !it.permission || can(it.permission));
 
   return (
     <aside className="dash-sidebar">
@@ -40,7 +43,7 @@ const DashboardSidebar = () => {
 
       {role && <RoleTag role={role} />}
 
-      {isAdmin ? (
+      {isAdminPanel ? (
         <nav className="dash-nav">
           <DashNavLink to="/internal/control" end icon="🛡">
             {t("sections.control")}

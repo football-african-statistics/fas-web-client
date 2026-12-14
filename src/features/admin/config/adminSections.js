@@ -1,5 +1,6 @@
 import ContinentsAdmin from "../../countries/components/ContinentsAdmin";
 import CountriesAdmin from "../../countries/components/CountriesAdmin";
+import FeaturedCountriesAdmin from "../../countries/components/FeaturedCountriesAdmin";
 import CitiesAdmin from "../../locations/components/CitiesAdmin";
 import StadiumsAdmin from "../../locations/components/StadiumsAdmin";
 import ConfederationsAdmin from "../../governance/components/ConfederationsAdmin";
@@ -36,6 +37,8 @@ import SubscriptionsAdmin from "../../plans/components/SubscriptionsAdmin";
 import UsersAdmin from "../components/UsersAdmin";
 import RolesCatalog from "../components/RolesCatalog";
 import AccountLinksAdmin from "../components/AccountLinksAdmin";
+import EditorAccessAdmin from "../components/EditorAccessAdmin";
+import AuditLogAdmin from "../components/AuditLogAdmin";
 
 /**
  * Registro central: clave de sección → componente CRUD. Lo consume
@@ -50,6 +53,7 @@ export const ADMIN_SECTIONS = {
   // Geografía
   continents: ContinentsAdmin,
   countries: CountriesAdmin,
+  featuredCountries: FeaturedCountriesAdmin,
   cities: CitiesAdmin,
   stadiums: StadiumsAdmin,
   // Gobernanza
@@ -98,6 +102,9 @@ export const ADMIN_SECTIONS = {
   users: UsersAdmin,
   accountLinks: AccountLinksAdmin,
   roles: RolesCatalog,
+  // Acceso editorial y auditoría (FP-69)
+  editorAccess: EditorAccessAdmin,
+  auditLogs: AuditLogAdmin,
 };
 
 /** Resuelve el componente CRUD de una clave de sección, o null. */

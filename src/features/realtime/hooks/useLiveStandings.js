@@ -11,12 +11,13 @@ import { useEffect, useRef, useState } from "react";
  * @returns {{ rows: Array, changed: string|null }} filas vivas y nombre del
  *   equipo actualizado recientemente (para el resaltado).
  */
-export function useLiveStandings(initial, { intervalMs = 5000 } = {}) {
+export function useLiveStandings(initial, { intervalMs = 5000, enabled = true } = {}) {
   const [rows, setRows] = useState(initial);
   const [changed, setChanged] = useState(null);
   const clearRef = useRef(null);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     const t = setInterval(() => {
       let touched = null;
       setRows((cur) => {
@@ -34,7 +35,7 @@ export function useLiveStandings(initial, { intervalMs = 5000 } = {}) {
     }, intervalMs);
 
     return () => { clearInterval(t); clearTimeout(clearRef.current); };
-  }, [intervalMs]);
+  }, [intervalMs, enabled]);
 
   return { rows, changed };
 }

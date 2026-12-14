@@ -10,7 +10,8 @@ import {
   useDeleteCoachHistory,
 } from "../hooks/useCoaching";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
+const GLOBAL = ["platform:configure", "editorial:global"];
 const LIMIT = 15;
 
 /**
@@ -40,6 +41,7 @@ const CoachHistoriesAdmin = () => {
       title={t("sections.coachHistory")}
       icon="📜"
       permission={GEO}
+      createPermission={GLOBAL}
       createLabel={t("actions.addCoachHistory", "Add history entry")}
       empty="No coach history yet — add one above."
       rows={histories.data?.items ?? []}

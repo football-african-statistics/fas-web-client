@@ -322,7 +322,7 @@ const AfricaMap = () => {
     const row = (label, value, color) => `
       <div style="display: flex; justify-content: space-between; gap: 20px;">
         <span style="color: #FFFFFF; font-weight: 700;">${label}</span>
-        <span style="font-weight: 800; color: ${color || "#FFFFFF"};">${value}</span>
+        <span style="font-weight: 800; color: ${color || "#FFFFFF"};">${value ?? "N/D"}</span>
       </div>
     `;
     return `

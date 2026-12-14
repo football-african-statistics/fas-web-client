@@ -24,6 +24,7 @@ describe("AdminUserRow", () => {
     renderRow(authState("platform_admin"));
     expect(screen.getByRole("button", { name: "Role" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Suspend" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
   });
 
   it("hides actions when the viewer is not an admin", () => {

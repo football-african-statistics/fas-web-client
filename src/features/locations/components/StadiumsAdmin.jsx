@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import CrudPanel from "./CrudPanel";
 import { useStadiums, useCreateStadium, useUpdateStadium, useDeleteStadium, useCities } from "../hooks/useLocations";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 const LIMIT = 15;
 
 /**

@@ -5,7 +5,7 @@ import { useFixtures, useCreateFixture, useUpdateFixture, useDeleteFixture } fro
 import { useStages, useCompetitions } from "../../competitions/hooks/useCompetitions";
 import { toDateInput } from "../../../lib/dateTime";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 const LIMIT = 15;
 
 /**

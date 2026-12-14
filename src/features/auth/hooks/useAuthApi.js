@@ -21,11 +21,30 @@ import {
   fetchUsers,
   suspendUser,
   reactivateUser,
+  deleteUser,
+  fetchMyEditorAccess,
+  fetchUserEditorAccess,
+  assignEditorScope,
+  revokeEditorScope,
+  fetchAuditLogs,
   updateMyProfile,
   changePassword,
   disableMfa,
 } from "../api/authApi";
 import { clearTokens } from "../../../lib/authToken";
+
+/**
+ * Invalida todo lo que cambia al modificar roles o scopes: los listados de
+ * cuentas, los permisos, el acceso editorial propio y el de terceros, y la
+ * auditoría (que registra la mutación).
+ */
+const invalidateAccess = (qc) => {
+  qc.invalidateQueries({ queryKey: ["myEditorAccess"] });
+  qc.invalidateQueries({ queryKey: ["userEditorAccess"] });
+  qc.invalidateQueries({ queryKey: ["users"] });
+  qc.invalidateQueries({ queryKey: ["permissions"] });
+  qc.invalidateQueries({ queryKey: ["auditLogs"] });
+};
 
 export const useSignUp = () => useMutation({ mutationFn: signUp });
 export const useSignUpConfirm = () => useMutation({ mutationFn: signUpConfirm });
@@ -55,13 +74,25 @@ export const usePermissionCatalog = () =>
 /** Asignar rol por email (SUPER_ADMIN). */
 export const useAssignRole = () => {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: assignRoleByEmail, onSuccess: () => qc.invalidateQueries({ queryKey: ["roles"] }) });
+  return useMutation({
+    mutationFn: assignRoleByEmail,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["roles"] });
+      invalidateAccess(qc);
+    },
+  });
 };
 
 /** Quitar rol por email (SUPER_ADMIN). */
 export const useRemoveRole = () => {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: removeRoleByEmail, onSuccess: () => qc.invalidateQueries({ queryKey: ["roles"] }) });
+  return useMutation({
+    mutationFn: removeRoleByEmail,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["roles"] });
+      invalidateAccess(qc);
+    },
+  });
 };
 
 /** Limpia los tokens locales (logout del lado cliente). */
@@ -88,6 +119,58 @@ export const useReactivateUser = () => {
   const qc = useQueryClient();
   return useMutation({ mutationFn: reactivateUser, onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }) });
 };
+
+/** Elimina definitivamente la cuenta para poder registrarla de nuevo. */
+export const useDeleteUser = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deleteUser,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["users"] });
+      qc.invalidateQueries({ queryKey: ["userEditorAccess"] });
+      qc.invalidateQueries({ queryKey: ["auditLogs"] });
+    },
+  });
+};
+
+/* ─────────────── Acceso editorial y auditoría (FP-69) ─────────────── */
+
+/** Acceso editorial (roles + scopes) del usuario autenticado. */
+export const useMyEditorAccess = (options = {}) =>
+  useQuery({
+    queryKey: ["myEditorAccess"],
+    queryFn: ({ signal }) => fetchMyEditorAccess({ signal }),
+    ...options,
+  });
+
+/** Acceso editorial de un usuario concreto (solo ADMIN/OPERATOR/SUPER_ADMIN). */
+export const useUserEditorAccess = (userId, options = {}) =>
+  useQuery({
+    queryKey: ["userEditorAccess", userId],
+    queryFn: ({ signal }) => fetchUserEditorAccess(userId, { signal }),
+    enabled: Boolean(userId),
+    ...options,
+  });
+
+/** Asignar scope editorial; invalida acceso, usuarios, permisos y auditoría. */
+export const useAssignEditorScope = () => {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: assignEditorScope, onSuccess: () => invalidateAccess(qc) });
+};
+
+/** Revocar scope editorial; invalida acceso, usuarios, permisos y auditoría. */
+export const useRevokeEditorScope = () => {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: revokeEditorScope, onSuccess: () => invalidateAccess(qc) });
+};
+
+/** Log de auditoría paginado/filtrado. */
+export const useAuditLogs = (filters = {}, options = {}) =>
+  useQuery({
+    queryKey: ["auditLogs", filters],
+    queryFn: ({ signal }) => fetchAuditLogs(filters, { signal }),
+    ...options,
+  });
 
 /* ─────────────── Cuenta propia ─────────────── */
 

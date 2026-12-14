@@ -42,8 +42,10 @@ en [API_INTEGRATION.md](API_INTEGRATION.md). 🆕 = surgido el 03/12/2026.
       ¿es correcto ese mapeo?, ¿el pago sube el rol a PREMIUM?, ¿cómo recibe la contraseña quien paga sin
       registrarse?, ¿el token nuevo lleva el rol actualizado (sin `refreshToken` hay que volver a iniciar sesión)?
 - [ ] 🆕 **Pagos en sandbox:** credenciales y tarjetas de prueba de Payit.
-- [ ] 🆕 **Rol EDITOR:** la API solo tiene SUPER_ADMIN, CLUB_ADMIN, COACH, REFEREE, PREMIUM y PUBLIC. Para la demo
-      "un editor corrige el resultado y el goleador" hace falta un rol de edición (o usar SUPER_ADMIN).
+- [ ] 🆕 **Roles editoriales (FP-69):** la API ya incluye ADMIN, OPERATOR, EDITOR_COUNTRY y EDITOR_LEAGUE,
+      con ámbitos explícitos en `user_scopes` y auditoría central. Para la demo de "un editor corrige el resultado
+      y el goleador" falta asignar el rol/ámbito de competición y validar el flujo extremo a extremo; la web ya
+      reconoce estos roles y expone accesos editoriales/auditoría para administración.
 - [ ] 🆕 **Traspasos:** no hay entidad de traspaso (solo `playerUpdate.teamId`, sin fecha ni origen/destino) ni
       consulta de alineaciones por jugador. Sin ellas, tras un traspaso la ficha solo muestra los partidos del club
       nuevo.

@@ -4,8 +4,8 @@ import Breadcrumbs from "../../../components/molecules/Breadcrumbs";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../hooks/useAuth";
 import { useRealLogin } from "../hooks/useRealLogin";
-import { homeForRole, ROLES } from "../config/roles";
-import { MOCK_USERS, DEMO_PASSWORD } from "../config/mockUsers";
+import { homeForRole, isInternalRole } from "../config/roles";
+import { MOCK_AUTH_ENABLED, MOCK_USERS, DEMO_PASSWORD } from "../config/mockUsers";
 import LoginForm from "../components/LoginForm";
 import MfaForm from "../components/MfaForm";
 import DemoAccountChip from "../components/DemoAccountChip";
@@ -41,7 +41,11 @@ const LoginPage = () => {
     if (user) navigate(from || homeForRole(user.role), { replace: true });
   }, [user, from, navigate]);
 
-  const demoAccounts = MOCK_USERS.filter((u) => u.role !== ROLES.PLATFORM_ADMIN);
+  // Las cuentas internas (admin/operador/editores) no se exponen como acceso
+  // rápido; se usan solo en tests/Storybook.
+  const demoAccounts = MOCK_AUTH_ENABLED
+    ? MOCK_USERS.filter((u) => !isInternalRole(u.role))
+    : [];
 
   return (
     <div className="fas" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, position: "relative" }}>
@@ -61,9 +65,11 @@ const LoginPage = () => {
               {t("auth.subtitle")}
             </p>
           </div>
-          <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>
-            {t("auth.demoPassword")} <span className="mn green">{DEMO_PASSWORD}</span>
-          </div>
+          {MOCK_AUTH_ENABLED && (
+            <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>
+              {t("auth.demoPassword")} <span className="mn green">{DEMO_PASSWORD}</span>
+            </div>
+          )}
         </div>
 
         {/* Form panel */}
@@ -101,19 +107,23 @@ const LoginPage = () => {
             </div>
           )}
 
-          <div className="dd-sep" style={{ margin: "20px 0 14px" }} />
-          <div className="ik" style={{ marginBottom: 8 }}>{t("auth.quickAccounts")}</div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-            {demoAccounts.map((u) => (
-              <DemoAccountChip
-                key={u.id}
-                avatar={u.avatar}
-                label={u.role}
-                title={u.email}
-                onClick={() => login(u.email, DEMO_PASSWORD)}
-              />
-            ))}
-          </div>
+          {MOCK_AUTH_ENABLED && (
+            <>
+              <div className="dd-sep" style={{ margin: "20px 0 14px" }} />
+              <div className="ik" style={{ marginBottom: 8 }}>{t("auth.quickAccounts")}</div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+                {demoAccounts.map((u) => (
+                  <DemoAccountChip
+                    key={u.id}
+                    avatar={u.avatar}
+                    label={u.role}
+                    title={u.email}
+                    onClick={() => login(u.email, DEMO_PASSWORD)}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

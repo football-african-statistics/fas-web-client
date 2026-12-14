@@ -240,7 +240,7 @@ const FascastAdmin = () => {
           </button>
           {mode === "episodes" && !formOpen && (
             <DashAction
-              permission="content:moderate"
+              permission={["platform:configure", "content:moderate"]}
               variant="g"
               onClick={openCreate}
             >
@@ -347,7 +347,7 @@ const FascastAdmin = () => {
                       </td>
                       <td className="r">
                         <DashAction
-                          permission="content:moderate"
+                          permission={["platform:configure", "content:moderate"]}
                           variant="r"
                           onClick={() =>
                             deletePodcast
@@ -653,14 +653,14 @@ const FascastAdmin = () => {
                         }}
                       >
                         <DashAction
-                          permission="content:moderate"
+                          permission={["platform:configure", "content:moderate"]}
                           variant="o"
                           onClick={() => openEdit(ep)}
                         >
                           {t("common.edit", "Edit")}
                         </DashAction>
                         <DashAction
-                          permission="content:moderate"
+                          permission={["platform:configure", "content:moderate"]}
                           variant="r"
                           onClick={() => {
                             if (window.confirm(`Delete "${ep.title}"?`)) {

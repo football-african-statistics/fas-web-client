@@ -4,7 +4,8 @@ import CrudPanel from "../../locations/components/CrudPanel";
 import { useSeasons, useCreateSeason, useUpdateSeason, useDeleteSeason } from "../hooks/useCompetitions";
 import { toDateInput } from "../../../lib/dateTime";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
+const GLOBAL = ["platform:configure", "editorial:global"];
 const LIMIT = 15;
 
 /**
@@ -27,6 +28,9 @@ const SeasonsAdmin = () => {
       title={t("sections.seasons")}
       icon="📅"
       permission={GEO}
+      createPermission={GLOBAL}
+      editPermission={GLOBAL}
+      deletePermission={GLOBAL}
       createLabel={t("actions.addSeason", "Add season")}
       empty="No seasons yet — add one above."
       rows={seasons.data?.items ?? []}

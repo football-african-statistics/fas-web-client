@@ -11,7 +11,8 @@ import {
   useDeleteAttributeScore,
 } from "../hooks/useCoaching";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
+const GLOBAL = ["platform:configure", "editorial:global"];
 const LIMIT = 15;
 
 /**
@@ -45,6 +46,7 @@ const CoachAttributeScoresAdmin = () => {
       title={t("sections.coachScores")}
       icon="📊"
       permission={GEO}
+      createPermission={GLOBAL}
       createLabel={t("actions.addCoachScore", "Add rating")}
       empty="No ratings yet — add one above."
       rows={scores.data?.items ?? []}

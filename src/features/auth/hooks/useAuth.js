@@ -1,5 +1,6 @@
 import { useSelector, useDispatch } from "react-redux";
 import { useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   login as loginAction,
   logout as logoutAction,
@@ -20,6 +21,7 @@ import { clearTokens } from "../../../lib/authToken";
  */
 export const useAuth = () => {
   const dispatch = useDispatch();
+  const queryClient = useQueryClient();
   const user = useSelector(selectUser);
   const role = useSelector(selectRole);
   const isAuthenticated = useSelector(selectIsAuthenticated);
@@ -29,8 +31,9 @@ export const useAuth = () => {
   const login = useCallback((email, password) => dispatch(loginAction({ email, password })), [dispatch]);
   const logout = useCallback(() => {
     clearTokens(); // limpia los tokens reales (no-op para usuarios mock)
+    queryClient.clear(); // evita que el acceso de una cuenta pase a otra
     dispatch(logoutAction());
-  }, [dispatch]);
+  }, [dispatch, queryClient]);
   const resetError = useCallback(() => dispatch(clearAuthError()), [dispatch]);
 
   return {

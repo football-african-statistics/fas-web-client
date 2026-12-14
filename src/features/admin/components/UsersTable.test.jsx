@@ -23,6 +23,7 @@ const API = {
   }),
   UserSuspend: { userSuspend: true },
   UserReactivate: { userReactivate: true },
+  UserDelete: { userDelete: true },
 };
 
 describe("UsersTable", () => {
@@ -60,5 +61,19 @@ describe("UsersTable", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Reactivate" }));
     expect(await screen.findByText("Reactivated coach@club.africa.")).toBeInTheDocument();
+  });
+
+  it("deletes the account so the email can be registered again", async () => {
+    setTokens({ idToken: "id", accessToken: "acc" });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<UsersTable />, { preloadedState: authState("platform_admin") });
+    await screen.findByText("coach@club.africa");
+
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(await screen.findByText("Deleted coach@club.africa. The email can be registered again.")).toBeInTheDocument();
+    const call = graphqlRequest.mock.calls.find((c) => c[0].includes("UserDelete"));
+    expect(call).toBeTruthy();
+    expect(call[1]).toEqual({ email: "coach@club.africa" });
+    expect(call[2].auth).toBe(true);
   });
 });

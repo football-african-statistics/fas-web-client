@@ -13,7 +13,8 @@ import {
 import { useFederations } from "../../governance/hooks/useGovernance";
 import { useCountries } from "../../countries/hooks/useCountries";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
+const GLOBAL = ["platform:configure", "editorial:global"];
 const LIMIT = 15;
 
 /**
@@ -92,6 +93,7 @@ const CompetitionsAdmin = () => {
       title={t("sections.competitions")}
       icon="🏆"
       permission={GEO}
+      createPermission={GLOBAL}
       createLabel={t("actions.addCompetition", "Add competition")}
       empty="No competitions yet — add one above."
       rows={competitions.data?.items ?? []}

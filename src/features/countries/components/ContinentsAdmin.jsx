@@ -8,7 +8,8 @@ import {
   useDeleteContinent,
 } from "../hooks/useCountries";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
+const GLOBAL = ["platform:configure", "editorial:global"];
 const LIMIT = 15;
 
 /**
@@ -29,6 +30,9 @@ const ContinentsAdmin = () => {
       title={t("sections.continents")}
       icon="🗺"
       permission={GEO}
+      createPermission={GLOBAL}
+      editPermission={GLOBAL}
+      deletePermission={GLOBAL}
       createLabel={t("actions.addContinent")}
       empty="No continents yet — add one above."
       rows={continents.data?.items ?? []}

@@ -12,7 +12,7 @@ import { useMatchContext } from "../hooks/useMatchContext";
 import { usePlayers } from "../../players/hooks/usePlayers";
 import { fullName } from "../../../lib/entityFormat";
 
-const GEO = "platform:configure";
+const GEO = ["platform:configure", "editorial:access"];
 
 const TEAM_STAT_FIELDS = [
   { name: "possession", label: "Possession %", type: "number", placeholder: "e.g. 54" },

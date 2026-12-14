@@ -10,6 +10,7 @@ const COUNTRY_FIELDS = `
   id
   name
   isoCode
+  slug
   flagUrl
   cafMember
   continent { id name code }
@@ -52,6 +53,7 @@ const CONTINENT_MAP_QUERY = `
       totalClubs
       totalPlayers
       totalDivisions
+      topDivisionClubs
     }
   }
 `;
@@ -120,6 +122,7 @@ export function mapCountryStatsToUi(stats) {
     totalClubs: stats.totalClubs,
     totalPlayers: stats.totalPlayers,
     totalDivisions: stats.totalDivisions,
+    topDivisionClubs: stats.topDivisionClubs,
   };
 }
 

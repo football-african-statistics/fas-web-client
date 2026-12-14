@@ -15,6 +15,11 @@ import {
   fetchUsers,
   suspendUser,
   reactivateUser,
+  fetchMyEditorAccess,
+  fetchUserEditorAccess,
+  assignEditorScope,
+  revokeEditorScope,
+  fetchAuditLogs,
   updateMyProfile,
   changePassword,
   disableMfa,
@@ -113,6 +118,54 @@ describe("authApi — cuentas y cuenta propia", () => {
     expect(query).toContain("mfaDisable");
     expect(vars).toEqual({ input: { accessToken: "t" } });
     expect(Boolean(opts?.auth)).toBe(true);
+  });
+});
+
+describe("authApi — acceso editorial y auditoría (FP-69)", () => {
+  beforeEach(() => graphqlRequest.mockReset());
+
+  it("fetchMyEditorAccess and fetchUserEditorAccess request scopes with auth", async () => {
+    graphqlRequest.mockResolvedValueOnce({ myEditorAccess: { userId: "u1", roles: ["EDITOR_COUNTRY"], scopes: [] } });
+    await expect(fetchMyEditorAccess()).resolves.toMatchObject({ userId: "u1" });
+    let [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("myEditorAccess");
+    expect(query).toContain("scopes");
+    expect(vars).toEqual({});
+    expect(opts.auth).toBe(true);
+
+    graphqlRequest.mockResolvedValueOnce({ userEditorAccess: { userId: "u2", roles: [], scopes: [] } });
+    await fetchUserEditorAccess("u2");
+    [query, vars, opts] = graphqlRequest.mock.calls[1];
+    expect(query).toContain("userEditorAccess(userId: $userId)");
+    expect(vars).toEqual({ userId: "u2" });
+    expect(opts.auth).toBe(true);
+  });
+
+  it("assignEditorScope/revokeEditorScope wrap input", async () => {
+    const scope = { id: "s1", scopeType: "COUNTRY", countryCode: "MA" };
+    graphqlRequest.mockResolvedValueOnce({ editorScopeAssign: scope });
+    await expect(assignEditorScope({ userId: "u1", scopeType: "COUNTRY", countryCode: "MA" })).resolves.toEqual(scope);
+    let [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("editorScopeAssign(input: $input)");
+    expect(vars).toEqual({ input: { userId: "u1", scopeType: "COUNTRY", countryCode: "MA" } });
+    expect(opts.auth).toBe(true);
+
+    graphqlRequest.mockResolvedValueOnce({ editorScopeRevoke: true });
+    await expect(revokeEditorScope({ userId: "u1", scopeId: "s1" })).resolves.toBe(true);
+    [query, vars, opts] = graphqlRequest.mock.calls[1];
+    expect(query).toContain("editorScopeRevoke(input: $input)");
+    expect(vars).toEqual({ input: { userId: "u1", scopeId: "s1" } });
+    expect(opts.auth).toBe(true);
+  });
+
+  it("fetchAuditLogs forwards filters and pagination with auth", async () => {
+    graphqlRequest.mockResolvedValueOnce({ auditLogs: { items: [], total: 0, page: 2, limit: 10 } });
+    await expect(fetchAuditLogs({ page: 2, limit: 10, actorSub: "sub-1", countryCode: "MA", outcome: "DENIED" })).resolves.toMatchObject({ total: 0 });
+    const [query, vars, opts] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("auditLogs(");
+    expect(query).toContain("payloadJson");
+    expect(vars).toEqual({ page: 2, limit: 10, actorSub: "sub-1", countryCode: "MA", outcome: "DENIED" });
+    expect(opts.auth).toBe(true);
   });
 });
 

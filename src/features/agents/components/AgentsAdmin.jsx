@@ -30,7 +30,7 @@ const AgentsAdmin = () => {
       id="agents"
       title={t("sections.agents")}
       icon="🤝"
-      permission="platform:configure"
+      permission={["platform:configure", "editorial:access"]}
       createLabel="Add agent"
       empty="No agents yet — add one above."
       rows={agents}

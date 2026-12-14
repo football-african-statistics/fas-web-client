@@ -6,14 +6,14 @@ import DashField from "../../dashboard/components/DashField";
 import DashAction from "../../dashboard/components/DashAction";
 import { useRoles, useAssignRole, useRemoveRole } from "../../auth/hooks/useAuthApi";
 import { userExistsByEmail } from "../../auth/api/authApi";
+import { useCountries } from "../../countries/hooks/useCountries";
 
 const PERMISSION = "roles:assign";
 const PROFILE_FIELDS = [
-  ["firstName", "First name"],
-  ["lastName", "Last name"],
-  ["phone", "Phone"],
-  ["city", "City"],
-  ["country", "Country"],
+  ["firstName", "First name", { maxLength: 75 }],
+  ["lastName", "Last name", { maxLength: 75 }],
+  ["phone", "Phone", { maxLength: 20, placeholder: "+57…" }],
+  ["city", "City", { maxLength: 50 }],
 ];
 
 /**
@@ -25,6 +25,7 @@ const PROFILE_FIELDS = [
 const RoleAssignment = () => {
   const { t } = useTranslation();
   const roles = useRoles();
+  const countries = useCountries({ page: 1, limit: 300 });
   const assign = useAssignRole();
   const remove = useRemoveRole();
   const [result, setResult] = useState(null); // { ok: boolean, text: string }
@@ -35,6 +36,11 @@ const RoleAssignment = () => {
 
   const clean = (values) =>
     Object.fromEntries(Object.entries(values).map(([k, v]) => [k, typeof v === "string" ? v.trim() : v]).filter(([, v]) => v !== ""));
+
+  const countryOptions = (countries.data?.items ?? [])
+    .filter((c) => /^[A-Za-z]{2}$/.test(c.isoCode ?? ""))
+    .map((c) => ({ value: c.isoCode.toUpperCase(), label: `${c.name} (${c.isoCode.toUpperCase()})` }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 
   const run = (action) => handleSubmit(async (values) => {
     setResult(null);
@@ -72,6 +78,7 @@ const RoleAssignment = () => {
         <form className="dash-form" noValidate onSubmit={run("assign")}>
           <DashField label="Email" error={errors.email?.message}>
             <input
+              id="role-assignment-email"
               type="email"
               className="dash-input"
               placeholder="user@example.com"
@@ -84,11 +91,27 @@ const RoleAssignment = () => {
               {(roles.data ?? []).map((r) => <option key={r.code} value={r.code}>{r.name} ({r.code})</option>)}
             </select>
           </DashField>
-          {PROFILE_FIELDS.map(([name, label]) => (
+          {PROFILE_FIELDS.map(([name, label, attrs]) => (
             <DashField key={name} label={`${label} (new accounts)`}>
-              <input className="dash-input" {...register(name)} />
+              <input className="dash-input" {...attrs} {...register(name, {
+                maxLength: attrs?.maxLength ? { value: attrs.maxLength, message: `Max ${attrs.maxLength} characters` } : undefined,
+              })} />
             </DashField>
           ))}
+          <DashField label="Country (new accounts)">
+            <select
+              className="dash-select"
+              aria-label="Country (new accounts)"
+              {...register("country")}
+            >
+              <option value="">
+                {countries.isLoading ? "Loading countries…" : "Select a country"}
+              </option>
+              {countryOptions.map((country) => (
+                <option key={country.value} value={country.value}>{country.label}</option>
+              ))}
+            </select>
+          </DashField>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <DashAction type="button" permission={PERMISSION} onClick={run("assign")} disabled={busy}>{t("actions.assignRole", "Assign role")}</DashAction>
             <DashAction type="button" permission={PERMISSION} variant="r" onClick={run("remove")} disabled={busy}>{t("actions.removeRole", "Remove role")}</DashAction>

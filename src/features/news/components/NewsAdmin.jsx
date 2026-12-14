@@ -31,7 +31,7 @@ const NewsAdmin = () => {
       id="newsAdmin"
       title={t("sections.newsAdmin")}
       icon="📰"
-      permission="content:moderate"
+      permission={["platform:configure", "content:moderate"]}
       createLabel="Create article"
       empty="No articles yet — create one above."
       rows={news.data?.items ?? []}
