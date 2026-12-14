@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import DashField from "../../dashboard/components/DashField";
+import TeamFilterSelect from "./TeamFilterSelect";
 
 const POSITIONS = ["GOALKEEPER", "DEFENDER", "MIDFIELDER", "FORWARD"];
 
@@ -10,7 +11,7 @@ const POSITIONS = ["GOALKEEPER", "DEFENDER", "MIDFIELDER", "FORWARD"];
  * pequeño debounce; los selects aplican en cambio inmediato. Cualquier cambio
  * resetea la paginación a la página 1 (lo hace el padre vía onFiltersChange).
  */
-const PlayersFilterBar = ({ teams, filters, onFiltersChange }) => {
+const PlayersFilterBar = ({ filters, onFiltersChange }) => {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(filters.name ?? "");
 
@@ -20,8 +21,6 @@ const PlayersFilterBar = ({ teams, filters, onFiltersChange }) => {
     }, 300);
     return () => clearTimeout(id);
   }, [draft, filters, onFiltersChange]);
-
-  const teamOptions = (teams ?? []).map((tm) => ({ value: tm.id, label: tm.name }));
 
   return (
     <form
@@ -41,19 +40,11 @@ const PlayersFilterBar = ({ teams, filters, onFiltersChange }) => {
           />
         </DashField>
       </div>
-      <div style={{ minWidth: 170 }}>
-        <DashField label={t("sections.teams", "Team")}>
-          <select
-            className="dash-select"
-            aria-label={t("sections.teams", "Team")}
-            value={filters.teamId ?? ""}
-            onChange={(e) => onFiltersChange({ ...filters, teamId: e.target.value })}
-          >
-            <option value="">{t("players.allTeams", "All teams")}</option>
-            {teamOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        </DashField>
-      </div>
+      <TeamFilterSelect
+        key={filters.teamId || "all"}
+        value={filters.teamId ?? ""}
+        onChange={(teamId) => onFiltersChange({ ...filters, teamId })}
+      />
       <div style={{ minWidth: 120 }}>
         <DashField label={t("players.nationality", "Nationality")}>
           <input
@@ -93,7 +84,6 @@ const PlayersFilterBar = ({ teams, filters, onFiltersChange }) => {
 };
 
 PlayersFilterBar.propTypes = {
-  teams: PropTypes.arrayOf(PropTypes.shape({ id: PropTypes.string, name: PropTypes.string })),
   filters: PropTypes.shape({
     name: PropTypes.string,
     teamId: PropTypes.string,

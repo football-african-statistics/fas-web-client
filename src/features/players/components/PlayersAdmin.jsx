@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
 import PlayersFilterBar from "./PlayersFilterBar";
 import { usePlayers, useCreatePlayer, useUpdatePlayer, useDeletePlayer } from "../hooks/usePlayers";
-import { useAllTeams } from "../../teams/hooks/useTeams";
+import { useTeams } from "../../teams/hooks/useTeams";
 
 const GEO = ["platform:configure", "editorial:access"];
 const GLOBAL = ["platform:configure", "editorial:global"];
@@ -21,9 +21,9 @@ const PlayersAdmin = () => {
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const players = usePlayers({ page, limit: LIMIT, ...filters });
-  // Catálogo completo (todas las páginas) para que el filtro de equipo no
-  // se quede corto: hay cientos de equipos y una sola página no los cubre.
-  const teams = useAllTeams();
+  // El filtro de equipo es lazy (TeamFilterSelect); aquí se carga solo la
+  // primera página para resolver los nombres de la tabla y el formulario.
+  const teams = useTeams({ page: 1, limit: 300 });
   const create = useCreatePlayer();
   const update = useUpdatePlayer();
   const remove = useDeletePlayer();
@@ -44,11 +44,7 @@ const PlayersAdmin = () => {
       permission={GEO}
       createPermission={GLOBAL}
       toolbar={
-        <PlayersFilterBar
-          teams={teams.data?.items ?? []}
-          filters={filters}
-          onFiltersChange={onFiltersChange}
-        />
+        <PlayersFilterBar filters={filters} onFiltersChange={onFiltersChange} />
       }
       createLabel={t("actions.addPlayer", "Add player")}
       empty="No players yet — add one above."
