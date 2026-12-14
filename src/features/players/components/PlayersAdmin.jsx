@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
 import PlayersFilterBar from "./PlayersFilterBar";
 import { usePlayers, useCreatePlayer, useUpdatePlayer, useDeletePlayer } from "../hooks/usePlayers";
-import { useTeams } from "../../teams/hooks/useTeams";
+import { useAllTeams } from "../../teams/hooks/useTeams";
 
 const GEO = ["platform:configure", "editorial:access"];
 const GLOBAL = ["platform:configure", "editorial:global"];
@@ -21,7 +21,9 @@ const PlayersAdmin = () => {
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const players = usePlayers({ page, limit: LIMIT, ...filters });
-  const teams = useTeams({ page: 1, limit: 300 });
+  // Catálogo completo (todas las páginas) para que el filtro de equipo no
+  // se quede corto: hay cientos de equipos y una sola página no los cubre.
+  const teams = useAllTeams();
   const create = useCreatePlayer();
   const update = useUpdatePlayer();
   const remove = useDeletePlayer();
