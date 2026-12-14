@@ -46,8 +46,8 @@ const PLAYER_DETAIL_FIELDS = `
 const META_FIELDS = `total page limit totalPages hasNextPage hasPreviousPage`;
 
 const PLAYERS_QUERY = `
-  query Players($page: Int, $limit: Int) {
-    players(page: $page, limit: $limit) {
+  query Players($page: Int, $limit: Int, $name: String, $teamId: ID, $nationality: String, $position: String) {
+    players(page: $page, limit: $limit, name: $name, teamId: $teamId, nationality: $nationality, position: $position) {
       items { ${PLAYER_FIELDS} }
       meta { ${META_FIELDS} }
     }
@@ -78,9 +78,19 @@ const PLAYER_DELETE = `
   }
 `;
 
-/** Lista paginada de jugadores. Devuelve { items, meta }. */
-export async function fetchPlayers({ page = 1, limit = 20, signal } = {}) {
-  const data = await graphqlRequest(PLAYERS_QUERY, { page, limit }, { signal });
+/**
+ * Lista paginada de jugadores. Devuelve { items, meta }.
+ * Filtros opcionales: name (coincide con nombre o apellido), teamId,
+ * nationality (ISO alpha-3) y position.
+ */
+export async function fetchPlayers(
+  { page = 1, limit = 20, name, teamId, nationality, position, signal } = {},
+) {
+  const data = await graphqlRequest(
+    PLAYERS_QUERY,
+    { page, limit, name: name || null, teamId: teamId || null, nationality: nationality || null, position: position || null },
+    { signal },
+  );
   return data.players;
 }
 

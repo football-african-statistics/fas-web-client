@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
+import PlayersFilterBar from "./PlayersFilterBar";
 import { usePlayers, useCreatePlayer, useUpdatePlayer, useDeletePlayer } from "../hooks/usePlayers";
 import { useTeams } from "../../teams/hooks/useTeams";
 
@@ -13,14 +14,22 @@ const LIMIT = 15;
  * alimenta de `useTeams` y es opcional (agente libre si se deja vacío). Las
  * escrituras requieren token SUPER_ADMIN.
  */
+const EMPTY_FILTERS = { name: "", teamId: "", nationality: "", position: "" };
+
 const PlayersAdmin = () => {
   const { t } = useTranslation();
   const [page, setPage] = useState(1);
-  const players = usePlayers({ page, limit: LIMIT });
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const players = usePlayers({ page, limit: LIMIT, ...filters });
   const teams = useTeams({ page: 1, limit: 300 });
   const create = useCreatePlayer();
   const update = useUpdatePlayer();
   const remove = useDeletePlayer();
+
+  const onFiltersChange = (next) => {
+    setFilters(next);
+    setPage(1);
+  };
 
   const teamOptions = (teams.data?.items ?? []).map((tm) => ({ value: tm.id, label: tm.name }));
   const teamName = (id) => (id ? teams.data?.items?.find((tm) => tm.id === id)?.name ?? id : "—");
@@ -32,6 +41,13 @@ const PlayersAdmin = () => {
       icon="🏃"
       permission={GEO}
       createPermission={GLOBAL}
+      toolbar={
+        <PlayersFilterBar
+          teams={teams.data?.items ?? []}
+          filters={filters}
+          onFiltersChange={onFiltersChange}
+        />
+      }
       createLabel={t("actions.addPlayer", "Add player")}
       empty="No players yet — add one above."
       rows={players.data?.items ?? []}

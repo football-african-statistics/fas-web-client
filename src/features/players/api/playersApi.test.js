@@ -15,8 +15,19 @@ describe("playersApi", () => {
     const res = await fetchPlayers({ page: 3, limit: 5 });
     expect(res).toEqual({ items: [{ id: "p1" }], meta: { total: 1 } });
     const [, vars, opts] = graphqlRequest.mock.calls[0];
-    expect(vars).toEqual({ page: 3, limit: 5 });
+    expect(vars).toEqual({ page: 3, limit: 5, name: null, teamId: null, nationality: null, position: null });
     expect(opts?.auth).toBeFalsy();
+  });
+
+  it("fetchPlayers forwards search filters to the API", async () => {
+    graphqlRequest.mockResolvedValueOnce({ players: { items: [], meta: { total: 0 } } });
+    await fetchPlayers({ page: 1, limit: 15, name: "Youssef", teamId: "t1", nationality: "MAR", position: "FORWARD" });
+    const [query, vars] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("name: $name");
+    expect(query).toContain("teamId: $teamId");
+    expect(query).toContain("nationality: $nationality");
+    expect(query).toContain("position: $position");
+    expect(vars).toEqual({ page: 1, limit: 15, name: "Youssef", teamId: "t1", nationality: "MAR", position: "FORWARD" });
   });
 
   it("createPlayer sends the input and requires auth", async () => {
