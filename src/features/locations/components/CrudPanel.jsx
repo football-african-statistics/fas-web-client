@@ -1,39 +1,15 @@
 import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Controller, useForm } from "react-hook-form";
-import { displayToIsoDate, isoToDisplayDate, maskDate } from "./dateField";
 import DashSection from "../../dashboard/components/DashSection";
 import DashField from "../../dashboard/components/DashField";
 import DashAction from "../../dashboard/components/DashAction";
 import StatusMessage from "../../../components/molecules/StatusMessage";
 import Pagination from "../../../components/molecules/Pagination";
 import { Card, CardBody } from "../../../components/atoms/Card";
+import DateFieldInput from "../../../components/molecules/DateFieldInput";
 
 const emptyValues = (fields) => Object.fromEntries(fields.map((f) => [f.name, ""]));
-
-/** Campo de fecha con formato fijo DD/MM/YYYY, sin depender del locale del navegador. */
-const DateInput = ({ value, onChange, onBlur, name, inputRef }) => {
-  // null = mostrar el valor del formulario; mientras se escribe se usa el texto.
-  const [text, setText] = useState(null);
-  return (
-    <input
-      ref={inputRef}
-      name={name}
-      className="dash-input"
-      inputMode="numeric"
-      autoComplete="off"
-      placeholder="DD/MM/YYYY"
-      aria-label="Date (DD/MM/YYYY)"
-      value={text ?? isoToDisplayDate(value)}
-      onChange={(event) => {
-        const next = maskDate(event.target.value);
-        setText(next);
-        onChange(displayToIsoDate(next));
-      }}
-      onBlur={() => { setText(null); onBlur(); }}
-    />
-  );
-};
 
 /** Limpia los valores del formulario: recorta strings, convierte números y omite vacíos opcionales. */
 const cleanValues = (values, fields) => {
@@ -192,7 +168,7 @@ const CrudPanel = ({
                       name={f.name}
                       rules={rules}
                       render={({ field }) => (
-                        <DateInput
+                        <DateFieldInput
                           name={field.name}
                           value={field.value}
                           onChange={field.onChange}
