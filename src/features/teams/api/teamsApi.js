@@ -37,8 +37,8 @@ const META_FIELDS = `total page limit totalPages hasNextPage hasPreviousPage`;
 /* ─────────────── Equipos ─────────────── */
 
 const TEAMS_QUERY = `
-  query Teams($page: Int, $limit: Int, $isNationalTeam: Boolean) {
-    teams(page: $page, limit: $limit, isNationalTeam: $isNationalTeam) {
+  query Teams($page: Int, $limit: Int, $isNationalTeam: Boolean, $name: String) {
+    teams(page: $page, limit: $limit, isNationalTeam: $isNationalTeam, name: $name) {
       items { ${TEAM_FIELDS} }
       meta { ${META_FIELDS} }
     }
@@ -73,9 +73,10 @@ const TEAM_DELETE = `
  * Lista paginada de equipos. Devuelve { items, meta }.
  * `isNationalTeam` permite pedir solo clubes (false) o selecciones (true).
  */
-export async function fetchTeams({ page = 1, limit = 20, isNationalTeam, signal } = {}) {
+export async function fetchTeams({ page = 1, limit = 20, isNationalTeam, name, signal } = {}) {
   const variables = { page, limit };
   if (isNationalTeam !== undefined) variables.isNationalTeam = isNationalTeam;
+  if (name) variables.name = name;
   const data = await graphqlRequest(TEAMS_QUERY, variables, { signal });
   return data.teams;
 }
