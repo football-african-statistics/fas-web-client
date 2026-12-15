@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
 import PlayersFilterBar from "./PlayersFilterBar";
 import { usePlayers, useCreatePlayer, useUpdatePlayer, useDeletePlayer } from "../hooks/usePlayers";
-import { useTeams } from "../../teams/hooks/useTeams";
+import { useAllTeams } from "../../teams/hooks/useTeams";
 
 const GEO = ["platform:configure", "editorial:access"];
 const GLOBAL = ["platform:configure", "editorial:global"];
@@ -21,9 +21,9 @@ const PlayersAdmin = () => {
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const players = usePlayers({ page, limit: LIMIT, ...filters });
-  // El filtro de equipo es lazy (TeamFilterSelect); aquí se carga solo la
-  // primera página para resolver los nombres de la tabla y el formulario.
-  const teams = useTeams({ page: 1, limit: 300 });
+  // Catálogo completo para resolver id→nombre en la tabla: con cientos de
+  // equipos, una sola página deja UUIDs crudos en la columna Team.
+  const teams = useAllTeams();
   const create = useCreatePlayer();
   const update = useUpdatePlayer();
   const remove = useDeletePlayer();
@@ -34,7 +34,11 @@ const PlayersAdmin = () => {
   };
 
   const teamOptions = (teams.data?.items ?? []).map((tm) => ({ value: tm.id, label: tm.name }));
-  const teamName = (id) => (id ? teams.data?.items?.find((tm) => tm.id === id)?.name ?? id : "—");
+  const teamName = (id) => {
+    if (!id) return "—";
+    const name = teams.data?.items?.find((tm) => tm.id === id)?.name;
+    return name ?? "Free agent";
+  };
 
   return (
     <CrudPanel
