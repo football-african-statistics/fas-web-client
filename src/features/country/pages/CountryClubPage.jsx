@@ -1,3 +1,4 @@
+import { formatDayMonthYear } from "../../../lib/dateTime";
 import IntlParticipation from "../../competitions/components/IntlParticipation";
 import { matchesForLeague, standingsForLeague } from "../../apiData/data/apiRegistry";
 import { useApiCountry } from "../../apiData/hooks/useApiCountry";
@@ -73,14 +74,14 @@ SquadList.propTypes = { squad: PropTypes.array.isRequired, iso: PropTypes.string
 
 /** Resultado visto desde el club: fecha · G/E/P · rival (local/visitante) · marcador · resumen. */
 const ClubResultRow = ({ m, iso, club, to }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const home = m.home.club === club || m.home.team === club;
   const us = home ? m.home : m.away, them = home ? m.away : m.home;
   const res = us.score > them.score ? "W" : us.score < them.score ? "L" : "D";
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8, borderBottom: "1px solid var(--border)" }}>
     <Link to={to} style={{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: "44px 22px 1fr auto", alignItems: "center", gap: 8, padding: "8px 0", color: "var(--text)", textDecoration: "none" }}>
-      <span style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{new Date(m.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short" })}</span>
+      <span style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{formatDayMonthYear(m.date)}</span>
       <span className={`fp ${res === "W" ? "fw" : res === "D" ? "fd" : "fl"}`}>{t(`pages.countryClub.res.${res}`, res)}</span>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0, fontSize: 12, fontWeight: 600 }}>
         <span style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", width: 14 }}>{home ? t("pages.countryClub.homeShort", "H") : t("pages.countryClub.awayShort", "A")}</span>
@@ -183,7 +184,7 @@ KitValue.propTypes = { kit: PropTypes.shape({ shirt: PropTypes.string, shorts: P
  */
 const CountryClubPage = () => {
   const { slug, club: clubParam } = useParams();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { bySlug } = useAfricaCountries();
   const country = bySlug[slug] ?? null;
   const iso = country?.iso ?? null;
@@ -271,7 +272,7 @@ const CountryClubPage = () => {
                   { k: t("pages.countryClub.kDirector", "General manager"), v: staff.director ?? pending, demo: true },
                   { k: t("pages.club.kFounded", "Founded"), v: identity.founded ?? pending },
                   { k: t("pages.countryClub.kGround", "Stadium / home ground"), v: identity.stadium ?? pending },
-                  { k: t("pages.club.kCapacity", "Capacity"), v: identity.capacity ? identity.capacity.toLocaleString(i18n.language) : pending },
+                  { k: t("pages.club.kCapacity", "Capacity"), v: identity.capacity ? identity.capacity.toLocaleString("en-US") : pending },
                   { k: t("pages.countryClub.kColours", "Kit colours"), v: identity.kits?.home || identity.kits?.away
                     ? <span style={{ display: "inline-grid", gap: 3, justifyItems: "end" }}>{identity.kits?.home && <KitValue kit={identity.kits.home} />}{identity.kits?.away && <KitValue kit={identity.kits.away} />}</span>
                     : pending },

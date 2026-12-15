@@ -13,7 +13,7 @@ import {
 import { useMatches } from "../../matches/hooks/useMatches";
 import { useMatchContext } from "../../matches/hooks/useMatchContext";
 import { fullName } from "../../../lib/entityFormat";
-import { splitDateTime } from "../../../lib/dateTime";
+import { formatDayMonthYear, splitDateTime } from "../../../lib/dateTime";
 
 const GEO = ["platform:configure", "editorial:access"];
 const fmt1 = (n) => (n === null || n === undefined ? "—" : Number(n).toFixed(1));
@@ -49,7 +49,7 @@ const RefereeEvaluationsAdmin = () => {
   const items = referees.data?.items ?? [];
   const matchOptions = (matches.data?.items ?? []).map((m) => ({
     value: m.id,
-    label: `${ctx.teamName(m.homeTeamId) ?? "—"} vs ${ctx.teamName(m.awayTeamId) ?? "—"} · ${splitDateTime(m.kickOff).date || "—"}`,
+    label: `${ctx.teamName(m.homeTeamId) ?? "—"} vs ${ctx.teamName(m.awayTeamId) ?? "—"} · ${formatDayMonthYear(splitDateTime(m.kickOff).date) || "—"}`,
   }));
   const s = summary.data;
 

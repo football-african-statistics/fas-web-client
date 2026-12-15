@@ -5,6 +5,7 @@ import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import Pagination from "../../../components/molecules/Pagination";
 import { useDocument, useDocuments, useDeleteDocument, useReopenDocument } from "../hooks/useIngest";
+import { formatDayMonthYear } from "../../../lib/dateTime";
 
 const STATUS_VARIANT = {
   UPLOADED: "dim",
@@ -22,14 +23,12 @@ const AV_VARIANT = { PENDING: "gold", CLEAN: "green", INFECTED: "red", ERROR: "g
 const AV_LABEL = { PENDING: "⏳ Scanning", CLEAN: "✓ Clean", INFECTED: "⚠ Threat", ERROR: "AV error" };
 
 const formatDate = (iso) => {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const day = formatDayMonthYear(iso);
+  if (!day || day === iso) return iso ? "—" : "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return String(iso);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
 /**

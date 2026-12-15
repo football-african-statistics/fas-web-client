@@ -9,7 +9,7 @@ import DashAction from "../../dashboard/components/DashAction";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { PERMISSIONS, roleHasPermission } from "../../auth/config/roles";
 import { useAuditLogs } from "../../auth/hooks/useAuthApi";
-import { toDateTime } from "../../../lib/dateTime";
+import { toDateTime, formatDayMonthYear } from "../../../lib/dateTime";
 import PropTypes from "prop-types";
 
 const PAGE_SIZE = 25;
@@ -32,11 +32,14 @@ const outcomeVariant = (outcome) => {
   return "red";
 };
 
-/** ISO → fecha/hora local legible (o el valor original si no es parseable). */
+/** ISO → "DD/MM/YYYY HH:mm" (mismo formato de fecha en todo el panel). */
 const formatTimestamp = (value) => {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+  const day = formatDayMonthYear(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
 /** Payload JSON en una fila colapsable; evita volcar objetos grandes por defecto. */

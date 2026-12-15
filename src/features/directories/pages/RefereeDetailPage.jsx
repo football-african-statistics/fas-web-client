@@ -21,7 +21,7 @@ import {
 import { useFederations } from "../../governance/hooks/useGovernance";
 import { fullName, ageFromDob } from "../../../lib/entityFormat";
 import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
-import { splitDateTime } from "../../../lib/dateTime";
+import { formatDayMonthYear, splitDateTime } from "../../../lib/dateTime";
 import { refereeEmailFor } from "../utils/refereeEmail";
 
 const fmt1 = (n) => (n === null || n === undefined ? "—" : Number(n).toFixed(1));
@@ -162,6 +162,7 @@ const ApiRefereeView = ({ referee }) => {
               )}
               {matches.map((m, i) => {
                 const { date } = splitDateTime(m.kickOff);
+                const displayDate = formatDayMonthYear(date);
                 const played = m.homeScore !== null && m.homeScore !== undefined;
                 return (
                   <Link
@@ -170,7 +171,7 @@ const ApiRefereeView = ({ referee }) => {
                     style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "10px 14px", color: "var(--text)", textDecoration: "none", borderBottom: i < matches.length - 1 ? "1px solid var(--border)" : "none" }}
                   >
                     <div>
-                      <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{date || "—"} · {m.status}</div>
+                      <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{displayDate || "—"} · {m.status}</div>
                       <div style={{ fontSize: 12, fontWeight: 600, marginTop: 2 }}>{m.homeTeam?.name ?? "—"} vs {m.awayTeam?.name ?? "—"}</div>
                     </div>
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>

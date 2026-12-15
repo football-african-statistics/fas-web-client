@@ -1,3 +1,4 @@
+import { formatDayMonthYear } from "../../../lib/dateTime";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
@@ -31,7 +32,7 @@ const TAB_ICON = { overview: "🏠", clients: "👥", deals: "🤝", colleagues:
 const AgentPage = () => {
   const { iso: isoParam, id } = useParams();
   const [params] = useSearchParams();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const tab = TABS.includes(params.get("tab")) ? params.get("tab") : TABS[0];
   const iso = String(isoParam ?? "").toUpperCase();
   const country = AFRICA_COUNTRIES[iso] ?? null;
@@ -147,7 +148,7 @@ const AgentPage = () => {
               {deals.length === 0 && <div className="dash-empty">{t("agent.noDeals", "No recent operations.")}</div>}
               {deals.map((d) => (
                 <div key={`${d.player.name}-${d.date}`} style={{ display: "grid", gridTemplateColumns: "90px 1fr auto", gap: 10, alignItems: "center", padding: "9px 0", borderBottom: "1px solid var(--border)", fontSize: 12 }}>
-                  <span className="mn" style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{new Date(d.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "numeric" })}</span>
+                  <span className="mn" style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{formatDayMonthYear(d.date)}</span>
                   <span>
                     <Link to={playerPath(country.slug, d.player.club, d.player.name)} style={{ color: "var(--text)", fontWeight: 800 }}>{d.player.name}</Link>
                     <span style={{ color: "var(--text2)" }}> · {d.type === "renewal"

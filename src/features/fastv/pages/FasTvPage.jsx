@@ -1,3 +1,4 @@
+import { formatDayMonthYear } from "../../../lib/dateTime";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
@@ -15,13 +16,13 @@ import { VIDEOS, VIDEO_CHANNELS, youtubeThumb } from "../../media/data/youtubeVi
 const CHANNEL_PARAM = { channel: "" };
 
 const FasTvPage = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   // Canal elegido en la URL (`?channel=`): se conserva al volver.
   const [{ channel }, update] = useUrlParams(CHANNEL_PARAM);
   const [current, setCurrent] = useState(null);
   const list = channel ? VIDEOS.filter((v) => v.channel === channel) : VIDEOS;
   const playing = list.find((v) => v.id === current?.id) ?? list[0] ?? null;
-  const date = (v) => new Date(v.published).toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "numeric" });
+  const date = (v) => formatDayMonthYear(v.published);
   const channels = Object.entries(VIDEO_CHANNELS).filter(([k]) => VIDEOS.some((v) => v.channel === k));
 
   return (

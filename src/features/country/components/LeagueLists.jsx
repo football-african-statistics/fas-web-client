@@ -1,3 +1,4 @@
+import { formatDayMonthYear } from "../../../lib/dateTime";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -34,7 +35,7 @@ const TeamName = ({ t: team, iso, countrySlug, align = "left", bold }) => {
 };
 TeamName.propTypes = { t: teamShape.isRequired, iso: PropTypes.string.isRequired, countrySlug: PropTypes.string.isRequired, align: PropTypes.string, bold: PropTypes.bool };
 
-const fmtDate = (iso, lang, opts) => new Date(iso).toLocaleDateString(lang, opts);
+const fmtDate = (iso) => formatDayMonthYear(iso);
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const fmtTime = (iso, lang) => new Date(iso).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
 
@@ -57,7 +58,7 @@ export const MatchRow = ({ m, iso, countrySlug, details = false, showDate = true
       <div style={{ display: "grid", gridTemplateColumns: cols, alignItems: "center", gap: 8 }}>
         {showDate && (
           <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", lineHeight: 1.3 }}>
-            <div>{fmtDate(m.date, i18n.language, { day: "numeric", month: "short" })}</div>
+            <div>{fmtDate(m.date)}</div>
             {!played && m.status !== "PST" && <div className="mn">{fmtTime(m.date, i18n.language)}</div>}
           </div>
         )}
@@ -95,7 +96,6 @@ MatchRow.propTypes = { m: matchShape.isRequired, iso: PropTypes.string.isRequire
 
 /** Partidos agrupados por día (cabecera con la fecha completa). */
 export const MatchesByDay = ({ matches, iso, countrySlug, summaryTo }) => {
-  const { i18n } = useTranslation();
   const days = [];
   for (const m of matches) {
     const key = m.date.slice(0, 10);
@@ -104,7 +104,7 @@ export const MatchesByDay = ({ matches, iso, countrySlug, summaryTo }) => {
   }
   return days.map((d) => (
     <div key={d.key} style={{ marginBottom: 14 }}>
-      <div className="squad-pos-lbl">{capitalize(fmtDate(d.list[0].date, i18n.language, { weekday: "long", day: "numeric", month: "long", year: "numeric" }))}</div>
+      <div className="squad-pos-lbl">{capitalize(fmtDate(d.list[0].date))}</div>
       {d.list.map((m) => <MatchRow key={m.id} m={m} iso={iso} countrySlug={countrySlug} details showDate={false} summaryTo={summaryTo} />)}
     </div>
   ));

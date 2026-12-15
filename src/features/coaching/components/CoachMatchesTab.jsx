@@ -1,3 +1,4 @@
+import { formatDayMonthYear } from "../../../lib/dateTime";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -52,7 +53,7 @@ CoachMatchDetail.propTypes = { x: PropTypes.object.isRequired, clubPath: PropTyp
  * "Más filtros": portería a cero, goles a favor y sistema.
  */
 const CoachMatchesTab = ({ club, matches, squads, iso, clubPath }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const squadOf = (side) => (squads?.[side.club ?? side.team]?.squad ?? []).map(toPlayer);
   const items = matches.filter((m) => m.status === "FT").map((raw) => {
     const m = completeMatch(raw, { h: squadOf(raw.home), a: squadOf(raw.away) });
@@ -77,7 +78,7 @@ const CoachMatchesTab = ({ club, matches, squads, iso, clubPath }) => {
       title={`🗓 ${t("coach.tabs.matches", "Matches")}`}
       items={items}
       columns={[
-        { id: "date", label: t("player.col.date", "Date"), sort: (x) => x.date, render: (x) => <span className="mn" style={{ fontSize: "var(--fs-sm)" }}>{new Date(x.m.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "2-digit" })}</span> },
+        { id: "date", label: t("player.col.date", "Date"), sort: (x) => x.date, render: (x) => <span className="mn" style={{ fontSize: "var(--fs-sm)" }}>{formatDayMonthYear(x.m.date)}</span> },
         {
           id: "opponent", label: t("player.col.opponent", "Opponent"), sort: (x) => x.opponent,
           render: (x) => (
