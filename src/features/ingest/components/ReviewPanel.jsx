@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
+import DateFieldInput from "../../../components/molecules/DateFieldInput";
 import { useReviewDocument, useReclassifyDocument } from "../hooks/useIngest";
 import EntitySearch from "./EntitySearch";
 import ProfilePhotoCropper from "./ProfilePhotoCropper";
@@ -298,12 +299,20 @@ const DynamicForm = ({ fields, values, onChange }) => (
     {fields.map((f) => (
       <div key={f.key} className={f.wide ? "sm:col-span-2" : ""}>
         <label className="block text-xs mb-1" style={{ color: "var(--text3)" }}>{f.label}</label>
-        <input
-          type={f.type || "text"}
-          className="dash-input w-full"
-          value={values[f.key] ?? ""}
-          onChange={(e) => onChange(f.key, f.type === "number" ? Number(e.target.value) : e.target.value)}
-        />
+        {f.type === "date" ? (
+          <DateFieldInput
+            className="dash-input w-full"
+            value={values[f.key] ?? ""}
+            onChange={(iso) => onChange(f.key, iso)}
+          />
+        ) : (
+          <input
+            type={f.type || "text"}
+            className="dash-input w-full"
+            value={values[f.key] ?? ""}
+            onChange={(e) => onChange(f.key, f.type === "number" ? Number(e.target.value) : e.target.value)}
+          />
+        )}
       </div>
     ))}
   </div>
@@ -357,6 +366,12 @@ const EditableTable = ({ columns, rows, onChange, onAdd, onRemove }) => {
                         className="dash-input w-full text-xs"
                         value={row[col.key] ?? ""}
                         onChange={(e) => onChange(rowIdx, col.key, e.target.value)}
+                      />
+                    ) : col.type === "date" ? (
+                      <DateFieldInput
+                        className="dash-input w-full text-xs"
+                        value={row[col.key] ?? ""}
+                        onChange={(iso) => onChange(rowIdx, col.key, iso)}
                       />
                     ) : (
                       <input
