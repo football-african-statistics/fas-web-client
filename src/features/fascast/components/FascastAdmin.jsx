@@ -460,6 +460,7 @@ const FascastAdmin = () => {
                   <input
                     className="dash-input"
                     type="date"
+                    lang="en-GB"
                     value={form.recordedOn}
                     onChange={set("recordedOn")}
                   />

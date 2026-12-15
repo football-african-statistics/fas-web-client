@@ -180,10 +180,10 @@ const AuditLogAdmin = () => {
             </select>
           </DashField>
           <DashField label={t("audit.from", "From")}>
-            <input className="dash-input" type="date" value={draft.from} max={draft.to || undefined} onChange={set("from")} />
+            <input className="dash-input" type="date" lang="en-GB" value={draft.from} max={draft.to || undefined} onChange={set("from")} />
           </DashField>
           <DashField label={t("audit.to", "To")}>
-            <input className="dash-input" type="date" value={draft.to} min={draft.from || undefined} onChange={set("to")} />
+            <input className="dash-input" type="date" lang="en-GB" value={draft.to} min={draft.from || undefined} onChange={set("to")} />
           </DashField>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <DashAction type="submit">{t("actions.applyFilters", "Apply filters")}</DashAction>

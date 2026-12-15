@@ -187,6 +187,7 @@ const CrudPanel = ({
                       type={f.type || "text"}
                       className="dash-input"
                       placeholder={f.placeholder}
+                      lang={f.type === "date" ? "en-GB" : undefined}
                       {...register(f.name, rules)}
                     />
                   )}
