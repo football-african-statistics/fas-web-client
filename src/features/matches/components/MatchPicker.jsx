@@ -2,7 +2,7 @@ import PropTypes from "prop-types";
 import DashField from "../../dashboard/components/DashField";
 import { useMatches } from "../hooks/useMatches";
 import { useMatchContext } from "../hooks/useMatchContext";
-import { splitDateTime } from "../../../lib/dateTime";
+import { formatDayMonthYear, splitDateTime } from "../../../lib/dateTime";
 
 /**
  * Selector de partido para los paneles admin que trabajan "por partido"
@@ -16,7 +16,7 @@ const MatchPicker = ({ value, onChange, label = "Match" }) => {
 
   const labelOf = (m) => {
     const { date } = splitDateTime(m.kickOff);
-    return `${ctx.teamName(m.homeTeamId) ?? "—"} vs ${ctx.teamName(m.awayTeamId) ?? "—"}${date ? ` · ${date}` : ""}`;
+    return `${ctx.teamName(m.homeTeamId) ?? "—"} vs ${ctx.teamName(m.awayTeamId) ?? "—"}${date ? ` · ${formatDayMonthYear(date)}` : ""}`;
   };
 
   return (

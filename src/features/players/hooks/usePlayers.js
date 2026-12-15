@@ -17,14 +17,15 @@ import {
 
 /** Claves de cache de react-query para jugadores. */
 export const playerKeys = {
-  players: (page, limit) => ["players", "list", { page, limit }],
+  players: (page, limit, filters = {}) => ["players", "list", { page, limit, ...filters }],
   player: (id) => ["players", "detail", id],
 };
 
-export function usePlayers({ page = 1, limit = 20 } = {}) {
+export function usePlayers({ page = 1, limit = 20, name, teamId, nationality, position } = {}) {
+  const filters = { name: name || null, teamId: teamId || null, nationality: nationality || null, position: position || null };
   return useQuery({
-    queryKey: playerKeys.players(page, limit),
-    queryFn: ({ signal }) => fetchPlayers({ page, limit, signal }),
+    queryKey: playerKeys.players(page, limit, filters),
+    queryFn: ({ signal }) => fetchPlayers({ page, limit, ...filters, signal }),
     placeholderData: keepPreviousData,
   });
 }

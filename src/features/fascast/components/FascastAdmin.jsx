@@ -1,3 +1,4 @@
+import DateFieldInput from "../../../components/molecules/DateFieldInput";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import DashSection from "../../dashboard/components/DashSection";
@@ -457,9 +458,7 @@ const FascastAdmin = () => {
                   </select>
                 </Field>
                 <Field label={t("fascast.admin.recordedOn", "Recorded on")}>
-                  <input
-                    className="dash-input"
-                    type="date"
+                  <DateFieldInput
                     value={form.recordedOn}
                     onChange={set("recordedOn")}
                   />

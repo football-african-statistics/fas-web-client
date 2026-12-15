@@ -1,3 +1,4 @@
+import { formatDayMonthYear } from "../../../lib/dateTime";
 import { useEffect, useRef } from "react";
 import { apiMatchById } from "../../apiData/data/apiRegistry";
 import { useMatchLineups, useTeamMatchStatistics } from "../../matches/hooks/useMatches";
@@ -181,7 +182,7 @@ const CountryMatchPage = () => {
             <TeamHead side={m.away} iso={iso} countrySlug={slug} />
           </div>
           <div style={{ textAlign: "center", fontSize: 12, color: "var(--text2)", marginTop: 14 }}>
-            {date.toLocaleDateString(i18n.language, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+            {formatDayMonthYear(m.date)}
             {" · "}{date.toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" })}
             {venue && <> · 🏟 {[venue, m.city].filter(Boolean).join(", ")}</>}
             {m.attendance ? <> · {t("match.attendance", { count: m.attendance.toLocaleString(i18n.language), defaultValue: "{{count}} spectators" })}</> : null}

@@ -11,7 +11,7 @@ import { useCurrentSeason, usePlayerSeasonStats } from "../../stats/hooks/useSta
 import { useAuth } from "../../auth/hooks/useAuth";
 import { ROLES } from "../../auth/config/roles";
 import { fullName, ageFromDob, formatValue } from "../../../lib/entityFormat";
-import { splitDateTime } from "../../../lib/dateTime";
+import { formatDayMonthYear, splitDateTime } from "../../../lib/dateTime";
 import { setLinkedPlayerId } from "../../../lib/myPlayerLink";
 import MediaGallery from "../../media/components/MediaGallery";
 import RelatedNews from "../../news/components/RelatedNews";
@@ -240,7 +240,7 @@ const PlayerPage = () => {
             return (
               <div className="match-grid" key={m.id} style={{ cursor: "pointer" }} onClick={() => navigate(`/match/${m.id}`)}>
                 <div style={{ fontFamily: "var(--mono)", color: "var(--text3)" }}>{i + 1}</div>
-                <div style={{ color: "var(--text3)" }}>{splitDateTime(m.kickOff).date || "—"}</div>
+                <div style={{ color: "var(--text3)" }}>{formatDayMonthYear(splitDateTime(m.kickOff).date) || "—"}</div>
                 <div>{home ? "vs" : "@"} {teamOf(home ? m.awayTeamId : m.homeTeamId)?.name ?? "—"}</div>
                 <div className="r mn">{s.minutesPlayed ?? 0}&apos;</div>
                 <div className={`c mn ${s.goals ? "g" : ""}`}>{s.goals ?? 0}</div>

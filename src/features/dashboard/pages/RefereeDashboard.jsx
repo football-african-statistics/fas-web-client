@@ -25,7 +25,7 @@ import {
 import { getLinkedRefereeId, setLinkedRefereeId, clearLinkedRefereeId } from "../../../lib/myRefereeLink";
 import { getIdToken } from "../../../lib/authToken";
 import { fullName } from "../../../lib/entityFormat";
-import { splitDateTime } from "../../../lib/dateTime";
+import { formatDayMonthYear, splitDateTime } from "../../../lib/dateTime";
 
 const fmt1 = (n) => (n === null || n === undefined ? "—" : Number(n).toFixed(1));
 
@@ -89,10 +89,11 @@ const RefereeDashboard = () => {
 
   const historyRows = (history.data ?? []).map((h) => {
     const { date } = splitDateTime(h.kickOff);
+    const displayDate = formatDayMonthYear(date);
     return {
       id: `${h.matchId}-${h.role}`,
       match: `${h.homeTeam?.name ?? "—"} vs ${h.awayTeam?.name ?? "—"}`,
-      date: date || "—",
+      date: displayDate || "—",
       role: h.role,
       score: h.homeScore === null || h.homeScore === undefined ? "—" : `${h.homeScore} - ${h.awayScore ?? 0}`,
       status: h.status,

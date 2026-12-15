@@ -1,3 +1,4 @@
+import DateFieldInput from "../../../components/molecules/DateFieldInput";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card } from "../../../components/atoms/Card";
@@ -9,7 +10,7 @@ import DashAction from "../../dashboard/components/DashAction";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { PERMISSIONS, roleHasPermission } from "../../auth/config/roles";
 import { useAuditLogs } from "../../auth/hooks/useAuthApi";
-import { toDateTime } from "../../../lib/dateTime";
+import { toDateTime, formatDayMonthYear } from "../../../lib/dateTime";
 import PropTypes from "prop-types";
 
 const PAGE_SIZE = 25;
@@ -32,11 +33,14 @@ const outcomeVariant = (outcome) => {
   return "red";
 };
 
-/** ISO → fecha/hora local legible (o el valor original si no es parseable). */
+/** ISO → "DD/MM/YYYY HH:mm" (mismo formato de fecha en todo el panel). */
 const formatTimestamp = (value) => {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+  const day = formatDayMonthYear(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
 /** Payload JSON en una fila colapsable; evita volcar objetos grandes por defecto. */
@@ -177,10 +181,10 @@ const AuditLogAdmin = () => {
             </select>
           </DashField>
           <DashField label={t("audit.from", "From")}>
-            <input className="dash-input" type="date" value={draft.from} max={draft.to || undefined} onChange={set("from")} />
+            <DateFieldInput value={draft.from} max={draft.to || undefined} onChange={set("from")} />
           </DashField>
           <DashField label={t("audit.to", "To")}>
-            <input className="dash-input" type="date" value={draft.to} min={draft.from || undefined} onChange={set("to")} />
+            <DateFieldInput value={draft.to} min={draft.from || undefined} onChange={set("to")} />
           </DashField>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <DashAction type="submit">{t("actions.applyFilters", "Apply filters")}</DashAction>

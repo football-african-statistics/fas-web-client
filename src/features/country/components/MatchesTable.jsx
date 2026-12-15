@@ -1,3 +1,4 @@
+import DateFieldInput from "../../../components/molecules/DateFieldInput";
 import { useState } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
@@ -63,8 +64,8 @@ const MatchesTable = ({ title, items, columns, selects = [], moreSelects = [], r
   return (
     <div className="matches-table-shell">
       <div className="fm-filters table-controls table-controls-top">
-        {field(t("player.fm.fromDate", "From date"), <input type="date" className="dash-input fm-date" value={f.from} max={f.to || undefined} onChange={set("from")} />)}
-        {field(t("player.fm.toDate", "To date"), <input type="date" className="dash-input fm-date" value={f.to} min={f.from || undefined} onChange={set("to")} />)}
+        {field(t("player.fm.fromDate", "From date"), <DateFieldInput className="dash-input fm-date" value={f.from} max={f.to || undefined} onChange={set("from")} />)}
+        {field(t("player.fm.toDate", "To date"), <DateFieldInput className="dash-input fm-date" value={f.to} min={f.from || undefined} onChange={set("to")} />)}
         {field(t("player.fm.searchOpponent", "Search opponent"), <input type="search" className="dash-input fm-search" value={f.q} placeholder={t("player.fm.searchPlaceholder", "Search opponent…")} onChange={set("q")} />)}
         {select({ key: "result", label: t("player.fm.allResults", "All results"), options: [["", t("player.fm.allResults", "All results")], ["W", t("player.fm.win", "Win")], ["D", t("player.fm.draw", "Draw")], ["L", t("player.fm.loss", "Loss")]] })}
         {selects.map(select)}

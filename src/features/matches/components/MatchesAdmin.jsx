@@ -8,7 +8,7 @@ import { useStadiums } from "../../locations/hooks/useLocations";
 import { useReferees } from "../../officials/hooks/useOfficials";
 import { useStages, useCompetitions } from "../../competitions/hooks/useCompetitions";
 import { MATCH_STATUSES } from "../api/matchesApi";
-import { toDateTimeInput, splitDateTime } from "../../../lib/dateTime";
+import { formatDayMonthYear, toDateTimeInput, splitDateTime } from "../../../lib/dateTime";
 import { fullName } from "../../../lib/entityFormat";
 
 const GEO = ["platform:configure", "editorial:access"];
@@ -83,7 +83,7 @@ const MatchesAdmin = () => {
       ]}
       columns={[
         { key: "name", label: "Match" },
-        { key: "kickOff", label: "Kick-off", render: (r) => { const { date, time } = splitDateTime(r.kickOff); return date ? `${date} ${time}` : "—"; } },
+        { key: "kickOff", label: "Kick-off", render: (r) => { const { date, time } = splitDateTime(r.kickOff); return date ? `${formatDayMonthYear(date)} ${time}` : "—"; } },
         { key: "score", label: "Score", align: "center", render: (r) => (r.homeScore ?? null) === null ? "—" : `${r.homeScore} - ${r.awayScore ?? 0}` },
         { key: "status", label: "Status", align: "center" },
       ]}

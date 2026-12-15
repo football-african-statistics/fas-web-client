@@ -30,6 +30,14 @@ describe("teamsApi", () => {
     expect(opts?.auth).toBeFalsy();
   });
 
+  it("fetchTeams forwards the name search filter", async () => {
+    graphqlRequest.mockResolvedValueOnce({ teams: { items: [], meta: { total: 0 } } });
+    await fetchTeams({ page: 1, limit: 50, name: "wydad" });
+    const [query, vars] = graphqlRequest.mock.calls[0];
+    expect(query).toContain("name: $name");
+    expect(vars).toEqual({ page: 1, limit: 50, name: "wydad" });
+  });
+
   it("fetchAllTeams concatena todas las páginas para resolver equipos fuera de la primera", async () => {
     graphqlRequest
       .mockResolvedValueOnce({

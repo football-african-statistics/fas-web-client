@@ -1,3 +1,4 @@
+import { formatDayMonthYear } from "../../../lib/dateTime";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -13,9 +14,9 @@ const COLS = ["pld", "w", "d", "l", "gf", "ga", "gd"];
 const MARKS = { C: "Champion", R: "Relegated", Q: "Qualified", A: "Advanced to the next phase", O: "Play-off winner", E: "Eliminated", P: "Promoted", T: "Qualified, phase to be decided", X: "Qualified, phase to be decided", Y: "Qualified, phase to be decided" };
 
 /** "22 September 2026" (Wikipedia, en inglés) en el idioma de la interfaz. */
-const localDate = (s, lang) => {
+const localDate = (s) => {
   const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" });
+  return Number.isNaN(d.getTime()) ? s : formatDayMonthYear(s);
 };
 
 /** Nombre de la tabla (fase/grupo) traducido; null si es genérico ("League table"). */
@@ -46,7 +47,7 @@ const FormPills = ({ form }) => (
 FormPills.propTypes = { form: PropTypes.arrayOf(PropTypes.string).isRequired };
 
 const StandingsTable = ({ table, iso, countrySlug }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const withForm = table.rows.some((r) => r.form?.length);
   const zones = zonesOf(table.rows);
   const markLabel = (m) => table.marks?.[m] ?? t(`standings.marks.${m}`, MARKS[m] ?? m);
@@ -114,7 +115,7 @@ const StandingsTable = ({ table, iso, countrySlug }) => {
       )}
       <div style={{ marginTop: 6, fontSize: "var(--fs-sm)", color: "var(--text3)" }}>
         {[
-          table.updated && t("standings.updated", { date: localDate(table.updated, i18n.language), defaultValue: "Updated to matches played on {{date}}" }),
+          table.updated && t("standings.updated", { date: localDate(table.updated, "en-US"), defaultValue: "Updated to matches played on {{date}}" }),
           table.rules && t("standings.rules", { rules: table.rules, defaultValue: "Tie-breakers: {{rules}}" }),
         ].filter(Boolean).join(" · ")}
       </div>

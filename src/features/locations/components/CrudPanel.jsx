@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import DashSection from "../../dashboard/components/DashSection";
 import DashField from "../../dashboard/components/DashField";
 import DashAction from "../../dashboard/components/DashAction";
 import StatusMessage from "../../../components/molecules/StatusMessage";
 import Pagination from "../../../components/molecules/Pagination";
 import { Card, CardBody } from "../../../components/atoms/Card";
+import DateFieldInput from "../../../components/molecules/DateFieldInput";
 
 const emptyValues = (fields) => Object.fromEntries(fields.map((f) => [f.name, ""]));
 
@@ -74,7 +75,7 @@ const CrudPanel = ({
   const [editing, setEditing] = useState(null); // fila en edición o null (alta)
   const [mode, setMode] = useState("list"); // "list" | "form"
   const [actionError, setActionError] = useState(null);
-  const { register, handleSubmit, reset, formState: { errors } } = useForm({
+  const { control, register, handleSubmit, reset, formState: { errors } } = useForm({
     defaultValues: emptyValues(fields),
   });
 
@@ -161,7 +162,22 @@ const CrudPanel = ({
               };
               return (
                 <DashField key={f.name} label={f.label} error={errors[f.name]?.message}>
-                  {f.type === "select" ? (
+                  {f.type === "date" ? (
+                    <Controller
+                      control={control}
+                      name={f.name}
+                      rules={rules}
+                      render={({ field }) => (
+                        <DateFieldInput
+                          name={field.name}
+                          value={field.value}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          inputRef={field.ref}
+                        />
+                      )}
+                    />
+                  ) : f.type === "select" ? (
                     <select className="dash-select" {...register(f.name, rules)}>
                       <option value="" disabled={Boolean(f.required)}>{f.placeholder || `Select ${f.label}`}</option>
                       {f.options.map((o) => (
@@ -187,6 +203,7 @@ const CrudPanel = ({
                       type={f.type || "text"}
                       className="dash-input"
                       placeholder={f.placeholder}
+                      lang={f.type === "date" ? "en-GB" : undefined}
                       {...register(f.name, rules)}
                     />
                   )}

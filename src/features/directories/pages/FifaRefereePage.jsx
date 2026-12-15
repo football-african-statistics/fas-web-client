@@ -1,3 +1,4 @@
+import { formatDayMonthYear } from "../../../lib/dateTime";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
@@ -138,7 +139,7 @@ const FifaRefereePage = () => {
                 <tbody>
                   {p.recent.map((m) => (
                     <tr key={`${m.date}-${m.home}`}>
-                      <td className="mn" style={{ fontSize: "var(--fs-sm)" }}>{new Date(m.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short" })}</td>
+                      <td className="mn" style={{ fontSize: "var(--fs-sm)" }}>{formatDayMonthYear(m.date)}</td>
                       <td style={{ fontSize: 12 }}>{team(m.home)}<br />{team(m.away)}</td>
                       <td className="c mn" style={{ fontWeight: 800 }}>{m.hs} – {m.as}</td>
                       {isRef && <td style={{ textAlign: "right" }}><span className="mn">{m.yellow} / {m.red}</span></td>}

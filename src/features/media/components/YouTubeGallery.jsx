@@ -1,3 +1,4 @@
+import { formatDayMonthYear } from "../../../lib/dateTime";
 import { useState } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
@@ -25,12 +26,12 @@ YouTubePlayer.propTypes = { video: videoShape.isRequired, autoplay: PropTypes.bo
  * Empieza por el último resumen de partido, si lo hay.
  */
 const YouTubeGallery = ({ videos, limit = 12 }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [current, setCurrent] = useState(null);
   const [shown, setShown] = useState(limit);
   if (!videos.length) return null;
   const playing = current ?? videos.find((v) => v.highlights) ?? videos[0];
-  const date = (v) => new Date(v.published).toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "numeric" });
+  const date = (v) => formatDayMonthYear(v.published);
   return (
     <div style={{ display: "grid", gap: 14 }}>
       <div className="yt-main">

@@ -1,3 +1,4 @@
+import { formatDayMonthYear } from "../../../lib/dateTime";
 /**
  * Estrategias de selección de entidad dueña para la subida de media.
  *
@@ -38,7 +39,7 @@ async function loadTeams(_values, signal, term) {
 
 const fmtDate = (iso) => {
   if (!iso) return "";
-  try { return new Date(iso).toLocaleDateString(); } catch { return iso; }
+  try { return formatDayMonthYear(iso) ?? iso; } catch { return iso; }
 };
 
 function listByName(query, root, label) {

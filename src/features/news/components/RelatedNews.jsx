@@ -1,3 +1,4 @@
+import { formatDayMonthYear } from "../../../lib/dateTime";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -11,7 +12,7 @@ import { usePublishedNews } from "../hooks/useNewsApi";
  * que se filtra la lista pública ya cacheada. Sin noticias, no pinta nada.
  */
 const RelatedNews = ({ entityType, entityId, limit = 5 }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const news = usePublishedNews({ enabled: Boolean(entityId) });
   const items = (news.data?.items ?? [])
     .filter((a) => a.status === "PUBLISHED" && a.relatedEntityType === entityType && a.relatedEntityId === entityId)
@@ -19,7 +20,7 @@ const RelatedNews = ({ entityType, entityId, limit = 5 }) => {
     .slice(0, limit);
   if (!entityId || items.length === 0) return null;
 
-  const fmt = (d) => (d ? new Date(d).toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "numeric" }) : "");
+  const fmt = (d) => (d ? formatDayMonthYear(d) : "");
 
   return (
     <Card>

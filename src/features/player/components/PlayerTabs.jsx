@@ -1,3 +1,4 @@
+import { formatDayMonthYear } from "../../../lib/dateTime";
 import { useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
@@ -42,7 +43,7 @@ const ratingColor = (r) => (r >= 7.5 ? "var(--green)" : r >= 6.5 ? "var(--gold)"
  * Cada fila se despliega con su detalle en el partido y lleva el icono 🎬.
  */
 export const PlayerMatchesTab = ({ played, name, club, pos, iso, clubPath }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   if (!played.length) return <div className="dash-empty">{t("player.noApps", "No appearances this season.")}</div>;
   const items = played.map((x) => ({ ...x, id: x.m.id, date: String(x.m.date), opponent: (x.home ? x.m.away : x.m.home).team }));
   const num = (k, aria, label) => ({ id: k, label, aria, className: "c", sort: (x) => x[k], render: (x) => <span className="mn">{x[k] || "—"}</span> });
@@ -51,7 +52,7 @@ export const PlayerMatchesTab = ({ played, name, club, pos, iso, clubPath }) => 
       title={`🗓 ${t("player.tabs.matches", "Full matches")}`}
       items={items}
       columns={[
-        { id: "date", label: t("player.col.date", "Date"), sort: (x) => x.date, render: (x) => <span className="mn" style={{ fontSize: "var(--fs-sm)" }}>{new Date(x.m.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short", year: "2-digit" })}</span> },
+        { id: "date", label: t("player.col.date", "Date"), sort: (x) => x.date, render: (x) => <span className="mn" style={{ fontSize: "var(--fs-sm)" }}>{formatDayMonthYear(x.m.date)}</span> },
         { id: "opponent", label: t("player.col.opponent", "Opponent"), sort: (x) => x.opponent, render: (x) => <Opponent x={x} iso={iso} /> },
         {
           id: "result", label: t("player.col.result", "Result"), className: "c", sort: (x) => MatchesTable.resultOrder(x.result),
@@ -156,7 +157,7 @@ MatchDetail.propTypes = { x: PropTypes.object.isRequired, name: PropTypes.string
  * fila abre el vídeo del partido en su ficha (`#video`).
  */
 export const PlayerSeasonTab = ({ played, name, club, pos, iso, clubPath, season }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(null);
   return (
     <Card>
@@ -169,7 +170,7 @@ export const PlayerSeasonTab = ({ played, name, club, pos, iso, clubPath, season
             <div key={x.m.id} className={`ps-row${isOpen ? " open" : ""}`}>
               <div className="ps-head">
                 <button type="button" className="ps-toggle" aria-expanded={isOpen} aria-controls={panel} onClick={() => setOpen(isOpen ? null : x.m.id)}>
-                  <span style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{new Date(x.m.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short" })}</span>
+                  <span style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{formatDayMonthYear(x.m.date)}</span>
                   <Opponent x={x} iso={iso} />
                   <span>{x.goals > 0 ? "⚽".repeat(x.goals) : ""}{x.assists > 0 ? "🅰️".repeat(x.assists) : ""}</span>
                   <span className="mn" style={{ fontWeight: 800 }}>{x.m.home.score} – {x.m.away.score}</span>
@@ -192,7 +193,7 @@ const EVENT_ICON = { goal: "⚽", penalty: "⚽", assist: "🅰️", yellow: "�
 
 /** Cronología de goles, asistencias, tarjetas y cambios del jugador, por partido. */
 export const PlayerEventsTab = ({ name, played, iso, clubPath }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const withEvents = played.map((x) => ({ x, events: playerEvents(name, [x]) })).filter((e) => e.events.length);
   if (!withEvents.length) return <div className="dash-empty">{t("player.noEvents", "No events this season.")}</div>;
   return (
@@ -202,7 +203,7 @@ export const PlayerEventsTab = ({ name, played, iso, clubPath }) => {
         {withEvents.map(({ x, events }) => (
           <div key={x.m.id} style={{ marginBottom: 14 }}>
             <Link to={`${clubPath}/match/${x.m.id}`} className="squad-pos-lbl" style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--text2)" }}>
-              <span>{new Date(x.m.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short" })}</span>
+              <span>{formatDayMonthYear(x.m.date)}</span>
               <Opponent x={x} iso={iso} />
               <span className="mn" style={{ marginLeft: "auto" }}>{x.m.home.score} – {x.m.away.score}</span>
             </Link>
@@ -383,7 +384,7 @@ PlayerMediaTab.propTypes = { name: PropTypes.string.isRequired, played: playedSh
  * abre el vídeo de su partido.
  */
 export const PlayerHighlightsTab = ({ name, club, pos, played, perf, clubPath }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [sel, setSel] = useState("report");
   const hl = playerHighlights({ name, club, pos, played, perf });
   const all = [hl.report, hl.best, ...hl.categories];
@@ -422,7 +423,7 @@ export const PlayerHighlightsTab = ({ name, club, pos, played, perf, clubPath })
                   <VideoThumb label={label} min={c.min} />
                   <span style={{ fontSize: 12, fontWeight: 700 }}>🎬 {label}</span>
                   <span className="mn" style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>
-                    {new Date(c.x.m.date).toLocaleDateString(i18n.language, { day: "numeric", month: "short" })} · {c.x.m.home.team} {c.x.m.home.score} – {c.x.m.away.score} {c.x.m.away.team} · 0:{String(c.dur).padStart(2, "0")}
+                    {formatDayMonthYear(c.x.m.date)} · {c.x.m.home.team} {c.x.m.home.score} – {c.x.m.away.score} {c.x.m.away.team} · 0:{String(c.dur).padStart(2, "0")}
                   </span>
                 </Link>
               );
