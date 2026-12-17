@@ -19,6 +19,7 @@ import {
 import { toLeagueRow } from "../../competitions/utils/competitionHelpers";
 import CompetitionStages from "../../competitions/components/CompetitionStages";
 import { fullName } from "../../../lib/entityFormat";
+import FavoriteStar from "../../favorites/components/FavoriteStar";
 
 /* Contenido de demostración (MTN Elite One) mientras no haya una liga cargada en la API. */
 const INITIAL_STANDINGS = [
@@ -173,6 +174,16 @@ const LeaguePage = () => {
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {usingApi && (
+              <FavoriteStar
+                kind="league"
+                refId={`/league/${competition.id}`}
+                to={`/league/${competition.id}`}
+                label={competition.name}
+                competitionId={competition.id}
+                size={22}
+              />
+            )}
             {usingApi ? (
               <span
                 role="status"

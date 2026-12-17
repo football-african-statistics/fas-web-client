@@ -2495,6 +2495,15 @@ export default {
     application: "My application",
     dangerZone: "Danger zone",
   },
+  realtime: {
+    notifications: "Notifications",
+    preferences: "Notification preferences",
+    history: "Notification history",
+    empty: "No notifications yet.",
+    unread: "{{count}} unread",
+    invalidTarget: "Enter a valid UUID.",
+    targetsHint: "Notifications follow your saved league, club and player targets.",
+  },
   favorites: {
     title: "Favourites",
     following: "You follow",

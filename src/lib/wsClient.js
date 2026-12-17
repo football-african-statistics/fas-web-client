@@ -7,14 +7,25 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createClient } from "graphql-ws";
 import { WS_URL } from "./env";
-import { getIdToken } from "./authToken";
+import { getIdToken, getIdTokenClaims } from "./authToken";
 
 /** Instancia singleton del cliente WebSocket. Se crea lazily. */
 let wsClient = null;
 let socketConnected = false;
+let socketIdentity = null;
 
 function getClient() {
+  const identity = getIdTokenClaims()?.sub ?? null;
+  if (wsClient && identity !== socketIdentity) {
+    // The token now belongs to a different account. A graphql-ws connection
+    // keeps the identity from its handshake, so reusing it would leak the
+    // previous user's subscriptions. Close it and create a fresh client.
+    try { wsClient.dispose(); } catch { /* already closed */ }
+    wsClient = null;
+    socketConnected = false;
+  }
   if (!wsClient) {
+    socketIdentity = identity;
     wsClient = createClient({
       url: WS_URL,
       connectionParams: () => {

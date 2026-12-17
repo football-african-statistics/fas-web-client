@@ -67,7 +67,20 @@ const FavoritesPage = () => {
                       {f.to ? <Link to={f.to} className="fav-name">{f.label}</Link> : <span className="fav-name">{f.label}</span>}
                       {f.sub && <span className="fav-sub">{f.sub}</span>}
                     </span>
-                    <FavoriteStar kind={f.kind} refId={f.refId} label={f.label} size={18} />
+                    <FavoriteStar
+                      kind={f.kind}
+                      refId={f.refId}
+                      label={f.label}
+                      to={f.to}
+                      sub={f.sub}
+                      iso={f.iso}
+                      gender={f.gender}
+                      club={f.club}
+                      competitionId={f.competitionId}
+                      teamId={f.teamId}
+                      playerId={f.playerId}
+                      size={18}
+                    />
                   </div>
                 ))}
               </CardBody>

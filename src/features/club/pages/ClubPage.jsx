@@ -290,6 +290,8 @@ const ApiClubView = ({ team }) => {
                 to={`/club?team=${team.id}`}
                 label={team.name}
                 sub={[federation?.name, competition?.name].filter(Boolean).join(" · ") || undefined}
+                teamId={team.id}
+                competitionId={competition?.id}
               />
             </div>
             <div className="clu-full">{[federation?.name, competition?.name].filter(Boolean).join(" · ") || "—"}</div>

@@ -2420,6 +2420,15 @@ export default {
     application: "Ma demande",
     dangerZone: "Zone de danger",
   },
+  realtime: {
+    notifications: "Notifications",
+    preferences: "Préférences de notification",
+    history: "Historique des notifications",
+    empty: "Aucune notification pour l'instant.",
+    unread: "{{count}} non lues",
+    invalidTarget: "Saisissez un UUID valide.",
+    targetsHint: "Les notifications suivent vos ligues, clubs et joueurs enregistrés.",
+  },
   favorites: {
     title: "Favoris",
     following: "Vous suivez",

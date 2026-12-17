@@ -122,7 +122,15 @@ const PlayerPage = () => {
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <div className="pl-name">{fullName(player)}</div>
-              <FavoriteStar kind="player" refId={`/player/${player.id}`} to={`/player/${player.id}`} label={fullName(player)} sub={team?.name} />
+              <FavoriteStar
+                kind="player"
+                refId={`/player/${player.id}`}
+                to={`/player/${player.id}`}
+                label={fullName(player)}
+                sub={team?.name}
+                playerId={player.id}
+                teamId={team?.id}
+              />
             </div>
             <div className="pl-pos-badge">{player.position || "—"}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" }}>

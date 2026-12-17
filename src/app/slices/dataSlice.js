@@ -319,8 +319,38 @@ const dataSlice = createSlice({
           state.favorites.push(payload);
         }
       },
-      prepare: ({ userEmail = null, kind, refId, label, to, sub, iso, gender, club }) => ({
-        payload: { id: nanoid(6), userEmail, kind, refId, label, to, sub, iso, gender, club, at: new Date().toISOString() },
+      prepare: ({
+        userEmail = null,
+        kind,
+        refId,
+        label,
+        to,
+        sub,
+        iso,
+        gender,
+        club,
+        // FP-71: backend ids used to subscribe to league/club/player events.
+        // Kept separate from refId, which is a UI route key.
+        competitionId,
+        teamId,
+        playerId,
+      }) => ({
+        payload: {
+          id: nanoid(6),
+          userEmail,
+          kind,
+          refId,
+          label,
+          to,
+          sub,
+          iso,
+          gender,
+          club,
+          competitionId,
+          teamId,
+          playerId,
+          at: new Date().toISOString(),
+        },
       }),
     },
     removeFavorite: (state, { payload: id }) => { state.favorites = state.favorites.filter((f) => f.id !== id); },

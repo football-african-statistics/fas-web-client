@@ -2424,6 +2424,15 @@ export default {
     application: "طلبي",
     dangerZone: "منطقة الخطر",
   },
+  realtime: {
+    notifications: "الإشعارات",
+    preferences: "تفضيلات الإشعارات",
+    history: "سجل الإشعارات",
+    empty: "لا توجد إشعارات بعد.",
+    unread: "{{count}} غير مقروءة",
+    invalidTarget: "أدخل UUID صالحًا.",
+    targetsHint: "تتبع الإشعارات الدوريات والأندية واللاعبين الذين حفظتهم.",
+  },
   favorites: {
     title: "المفضلة",
     following: "تتابع",
