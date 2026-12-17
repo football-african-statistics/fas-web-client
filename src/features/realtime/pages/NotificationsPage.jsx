@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
-import { favoritesForUser } from "../../../app/slices/dataSlice";
+import { favoritesOf, selectFavorites } from "../../../app/slices/dataSlice";
 import DashboardTopbar from "../../dashboard/components/DashboardTopbar";
 import DashSection from "../../dashboard/components/DashSection";
 import { Card, CardBody } from "../../../components/atoms/Card";
@@ -28,7 +28,14 @@ const TARGETS = [
 const NotificationsPage = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const favorites = useSelector((state) => favoritesForUser(state, user?.email));
+  const allFavorites = useSelector(selectFavorites);
+  // favoritesForUser returns a filtered array; memoizing by the source list
+  // and email keeps the reference stable across renders. Without this, the
+  // sync effect would run on every render and could trigger extra writes.
+  const favorites = useMemo(
+    () => favoritesOf(allFavorites, user?.email),
+    [allFavorites, user?.email],
+  );
   const { items, unreadCount, isLoading, error, markRead } = useMyNotifications({ limit: 50 });
   const {
     preferences,

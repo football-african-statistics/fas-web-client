@@ -100,6 +100,30 @@ describe("useMyNotifications", () => {
     expect(result.current.unreadCount).toBe(2);
   });
 
+  it("reloads durable history after a reconnect", async () => {
+    const { result, rerender } = renderHook(() => useMyNotifications(), {
+      wrapper: wrapperFor(client),
+    });
+    await vi.waitFor(() => expect(result.current.isLoading).toBe(false));
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+
+    // first connection: no reconciliation
+    connected = true;
+    rerender();
+    expect(invalidate).not.toHaveBeenCalled();
+
+    // drop the socket
+    connected = false;
+    rerender();
+
+    // reconnect: reconcile against the durable history
+    connected = true;
+    rerender();
+    await vi.waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["myNotifications"] }),
+    );
+  });
+
   it("marks a notification as read without going negative", async () => {
     graphqlRequest.mockImplementation((query) => {
       if (query.includes("mutation MarkNotificationRead")) {

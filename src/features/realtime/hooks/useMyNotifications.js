@@ -57,22 +57,29 @@ export function useMyNotifications({ limit = 50 } = {}) {
 
   // A reconnect can happen after events were published. Re-read the durable
   // history so gaps in the non-persistent pub/sub stream do not leave the UI
-  // stale. Skip the initial render; only actual reconnections reconcile.
-  const wasConnected = useRef(false);
+  // stale. The first connection is not a reconciliation; a later transition
+  // offline → online is.
+  const connectedNow = useRef(false);
+  const hasConnectedOnce = useRef(false);
   useEffect(() => {
     if (!enabled) {
-      wasConnected.current = false;
+      connectedNow.current = false;
+      hasConnectedOnce.current = false;
       return;
     }
-    if (realtime.isConnected && !wasConnected.current) {
-      wasConnected.current = true;
+    if (!realtime.isConnected) {
+      connectedNow.current = false;
       return;
     }
-    if (realtime.isConnected && wasConnected.current) {
+    if (!hasConnectedOnce.current) {
+      hasConnectedOnce.current = true;
+      connectedNow.current = true;
+      return;
+    }
+    if (!connectedNow.current) {
+      connectedNow.current = true;
       qc.invalidateQueries({ queryKey: ["myNotifications"] });
-      return;
     }
-    wasConnected.current = false;
   }, [enabled, qc, realtime.isConnected]);
 
   const markRead = useMutation({
