@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
@@ -56,7 +56,22 @@ const EditorAccessAdmin = () => {
   const scopes = access.data?.scopes ?? [];
   const roles = access.data?.roles ?? selected?.roles ?? [];
   const hasEditorRole = roles.some((r) => r === "EDITOR_COUNTRY" || r === "EDITOR_LEAGUE");
+  const availableScopeTypes = useMemo(
+    () => SCOPE_TYPES.filter((type) =>
+      roles.includes(type === "COUNTRY" ? "EDITOR_COUNTRY" : "EDITOR_LEAGUE"),
+    ),
+    [roles],
+  );
   const busy = assign.isPending || revoke.isPending || assignRole.isPending || removeRole.isPending;
+
+  // The backend rejects a scope whose role is not held by the user. Keep the
+  // form aligned with the authoritative role set instead of offering an
+  // option that can only fail.
+  useEffect(() => {
+    if (availableScopeTypes.length > 0 && !availableScopeTypes.includes(scopeType)) {
+      setScopeType(availableScopeTypes[0]);
+    }
+  }, [availableScopeTypes, scopeType]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -294,7 +309,7 @@ const EditorAccessAdmin = () => {
                   value={scopeType}
                   onChange={(e) => setScopeType(e.target.value)}
                 >
-                  {SCOPE_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                  {availableScopeTypes.map((type) => <option key={type} value={type}>{type}</option>)}
                 </select>
               </DashField>
               {scopeType === "COUNTRY" ? (
