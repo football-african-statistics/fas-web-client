@@ -99,4 +99,36 @@ describe("useStandingsRealtime", () => {
       expect.arrayContaining(["standings", "topScorers", "topMinutesPlayers", "topAssists"]),
     );
   });
+
+  it("ignores updates for a different stage and clears the highlight on stage change", () => {
+    const { result, rerender } = renderHook(
+      ({ stageId }) => useStandingsRealtime(stageId),
+      { wrapper: wrapperFor(client), initialProps: { stageId: "stage-1" } },
+    );
+
+    const options = subscribe.mock.calls[0][2];
+    act(() => {
+      options.onNext({
+        standingsUpdated: { stageId: "stage-2", competitionId: "comp-2" },
+      });
+    });
+    expect(result.current.lastUpdate).toBeNull();
+    expect(result.current.highlight).toBe(false);
+
+    act(() => {
+      options.onNext({
+        standingsUpdated: { stageId: "stage-1", competitionId: "comp-1" },
+      });
+    });
+    expect(result.current.lastUpdate).toMatchObject({ stageId: "stage-1" });
+
+    rerender({ stageId: "stage-3" });
+    expect(result.current.lastUpdate).toBeNull();
+    expect(result.current.highlight).toBe(false);
+    expect(subscribe).toHaveBeenLastCalledWith(
+      expect.any(String),
+      { stageId: "stage-3" },
+      expect.objectContaining({ enabled: true }),
+    );
+  });
 });
