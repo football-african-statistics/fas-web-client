@@ -100,6 +100,38 @@ describe("useMyNotifications", () => {
     expect(result.current.unreadCount).toBe(2);
   });
 
+  it("replaces a corrected notification without duplicating it or changing unread", async () => {
+    const { result } = renderHook(() => useMyNotifications(), {
+      wrapper: wrapperFor(client),
+    });
+    await vi.waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    const onNext = subscribe.mock.calls[0][2].onNext;
+    act(() =>
+      onNext({
+        myNotification: {
+          id: "n-1",
+          type: "GOAL",
+          title: "Goal corrected",
+          body: "Goal corrected · NPFL · 60'",
+          data: {},
+          createdAt: "2026-12-17T10:00:00.000Z",
+          update: true,
+        },
+      }),
+    );
+
+    await vi.waitFor(() =>
+      expect(result.current.items[0]).toMatchObject({
+        id: "n-1",
+        title: "Goal corrected",
+        body: "Goal corrected · NPFL · 60'",
+      }),
+    );
+    expect(result.current.items).toHaveLength(1);
+    expect(result.current.unreadCount).toBe(1);
+  });
+
   it("reloads durable history after a reconnect", async () => {
     const { result, rerender } = renderHook(() => useMyNotifications(), {
       wrapper: wrapperFor(client),

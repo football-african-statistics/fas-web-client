@@ -14,6 +14,7 @@ const MY_NOTIFICATION = `
       body
       data
       createdAt
+      update
     }
   }
 `;
@@ -43,7 +44,19 @@ export function useMyNotifications({ limit = 50 } = {}) {
       if (!incoming?.id) return;
       qc.setQueryData(["myNotifications", limit], (current) => {
         const items = current?.items ?? [];
-        if (items.some((item) => item.id === incoming.id)) return current;
+        const index = items.findIndex((item) => item.id === incoming.id);
+        if (index !== -1) {
+          // Edit/cancel: replace the existing notification in place and keep
+          // its read state and position. Do not increment the unread count.
+          const next = [...items];
+          next[index] = {
+            ...next[index],
+            ...incoming,
+            readAt: next[index].readAt,
+          };
+          return { ...current, items: next };
+        }
+        if (incoming.update) return current;
         return {
           items: [{ ...incoming, readAt: null, unreadCount: (current?.unreadCount ?? 0) + 1 }, ...items],
           unreadCount: (current?.unreadCount ?? 0) + 1,
