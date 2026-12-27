@@ -48,7 +48,7 @@ const SubscriptionsAdmin = () => {
     <CrudPanel
       id="subscriptions"
       title={t("sections.subscriptions")}
-      icon="💳"
+      icon="credit-card"
       permission={GEO}
       toolbar={
         <form

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, userEvent, waitFor } from "../../../test/test-utils";
+import { render, screen, userEvent } from "../../../test/test-utils";
 import { mockGraphqlByOperation } from "../../../test/graphqlMock";
 
 vi.mock("../../../lib/graphqlClient", async (orig) => ({

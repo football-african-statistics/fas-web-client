@@ -32,7 +32,7 @@ const AssociationsAdmin = () => {
     <CrudPanel
       id="associations"
       title={t("sections.associations")}
-      icon="🤝"
+      icon="handshake"
       permission={GEO}
       createLabel={t("actions.addAssociation")}
       empty="No associations yet — add one above."

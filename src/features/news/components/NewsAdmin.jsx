@@ -30,7 +30,7 @@ const NewsAdmin = () => {
     <CrudPanel
       id="newsAdmin"
       title={t("sections.newsAdmin")}
-      icon="📰"
+      icon="newspaper"
       permission={["platform:configure", "content:moderate"]}
       createLabel="Create article"
       empty="No articles yet — create one above."

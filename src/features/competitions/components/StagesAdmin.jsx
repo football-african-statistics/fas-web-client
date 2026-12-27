@@ -40,7 +40,7 @@ const StagesAdmin = () => {
     <CrudPanel
       id="stages"
       title={t("sections.stages")}
-      icon="🪜"
+      icon="list-ordered"
       permission={GEO}
       createLabel={t("actions.addStage", "Add stage")}
       empty="No stages yet — add one above."

@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ADMIN_BASE, sectionPath } from "../../admin/config/adminNav";
+import Icon from "../../../components/atoms/Icon";
 
 /**
  * Grupo de navegación desplegable (acordeón) del sidebar admin. Cada grupo
@@ -35,7 +36,9 @@ const DashNavGroup = ({ item }) => {
         to={item.route ?? groupBase}
         className={({ isActive }) => `dash-nav-link ${isActive ? "active" : ""}`.trim()}
       >
-        <span className="dash-nav-icon">{item.icon}</span>
+        <span className="dash-nav-icon">
+          {typeof item.icon === "string" ? <Icon name={item.icon} size={18} /> : item.icon}
+        </span>
         {label}
       </NavLink>
     );
@@ -49,9 +52,13 @@ const DashNavGroup = ({ item }) => {
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="dash-nav-icon">{item.icon}</span>
+        <span className="dash-nav-icon">
+          {typeof item.icon === "string" ? <Icon name={item.icon} size={18} /> : item.icon}
+        </span>
         <span className="dash-nav-group-label">{label}</span>
-        <span className="dash-nav-caret">{open ? "▾" : "▸"}</span>
+        <span className="dash-nav-caret" aria-hidden="true">
+          <Icon name={open ? "chevron-down" : "chevron-right"} size={14} />
+        </span>
       </button>
 
       {open && (

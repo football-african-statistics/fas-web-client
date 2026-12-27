@@ -5,6 +5,7 @@ import DashboardTopbar from "../../dashboard/components/DashboardTopbar";
 import DashSection from "../../dashboard/components/DashSection";
 import DashStats from "../../dashboard/components/DashStats";
 import { Card, CardBody } from "../../../components/atoms/Card";
+import Icon from "../../../components/atoms/Icon";
 import { firstAllowedChildPath, navForRole } from "../config/adminNav";
 import { useAuth } from "../../auth/hooks/useAuth";
 import {
@@ -49,7 +50,7 @@ const AdminDashboard = () => {
     <>
       <DashboardTopbar title={t("dash.titles.platform_admin")} subtitle={t("dash.restrictedArea")} />
 
-      <DashSection id="overview" title={t("sections.control")} icon="🛡">
+      <DashSection id="overview" title={t("sections.control")} icon="shield">
         <DashStats items={[
           { value: fmt(totals.countries), label: t("sections.countries") },
           { value: fmt(totals.leagues), label: t("sections.leagues"), variant: "blue" },
@@ -58,7 +59,7 @@ const AdminDashboard = () => {
         ]} />
       </DashSection>
 
-      <DashSection id="domains" title={t("sections.control", "Control")} icon="🧭">
+      <DashSection id="domains" title={t("sections.control", "Control")} icon="compass">
         <div className="grid-3">
           {visibleNav.map((item) => (
             <Link
@@ -68,7 +69,9 @@ const AdminDashboard = () => {
             >
               <Card className="admin-domain-card">
                 <CardBody>
-                  <div style={{ fontSize: 22, marginBottom: 6 }}>{item.icon}</div>
+                  <div style={{ marginBottom: 6, color: "var(--green)", display: "flex" }}>
+                    {typeof item.icon === "string" ? <Icon name={item.icon} size={22} /> : item.icon}
+                  </div>
                   <div className="card-title" style={{ marginBottom: 4 }}>
                     {t(item.labelKey, item.fallback)}
                   </div>

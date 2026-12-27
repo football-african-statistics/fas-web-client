@@ -124,7 +124,7 @@ const AuditLogAdmin = () => {
 
   if (!canRead) {
     return (
-      <DashSection id="audit-logs" title={t("sections.auditLogs", "Audit Log")} icon="📜">
+      <DashSection id="audit-logs" title={t("sections.auditLogs", "Audit Log")} icon="scroll-text">
         <Card>
           <div className="dash-empty" style={{ color: "var(--red)" }}>
             {t("audit.forbidden", "You do not have permission to view the audit log.")}
@@ -153,7 +153,7 @@ const AuditLogAdmin = () => {
   };
 
   return (
-    <DashSection id="audit-logs" title={t("sections.auditLogs", "Audit Log")} icon="📜">
+    <DashSection id="audit-logs" title={t("sections.auditLogs", "Audit Log")} icon="scroll-text">
       <Card>
         <form className="dash-form" onSubmit={applyFilters} style={{ padding: 12 }}>
           <DashField label={t("audit.actorSub", "Actor sub")}>

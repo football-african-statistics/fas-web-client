@@ -18,7 +18,7 @@ const UsersAdmin = () => {
     <DashSection
       id="users"
       title={t("sections.users")}
-      icon="👥"
+      icon="users"
       actions={
         <DashAction permission="roles:assign" onClick={openCreate}>
           {t("actions.createUser", "Create user")}

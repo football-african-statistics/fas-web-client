@@ -32,7 +32,7 @@ const FixturesAdmin = () => {
     <CrudPanel
       id="fixtures"
       title={t("sections.fixtures")}
-      icon="🗓"
+      icon="calendar-days"
       permission={GEO}
       createLabel={t("actions.addFixture", "Add matchday")}
       empty="No matchdays yet — add one above."

@@ -3,8 +3,27 @@ import { render } from "../../test/test-utils";
 import Icon from "./Icon";
 
 describe("Icon", () => {
-  it("renders an svg for a known icon name", () => {
+  it("renders an svg for a semantic icon name", () => {
     const { container } = render(<Icon name="search" />);
+    expect(container.querySelector("svg")).toBeInTheDocument();
+  });
+
+  it("keeps the 3 original icons", () => {
+    for (const name of ["chevron-down", "search", "arrow-right"]) {
+      const { container } = render(<Icon name={name} />);
+      expect(container.querySelector("svg")).toBeInTheDocument();
+    }
+  });
+
+  it("renders the new semantic admin icons", () => {
+    for (const name of ["globe", "users", "trophy", "credit-card", "bar-chart-3", "user", "shield"]) {
+      const { container } = render(<Icon name={name} />);
+      expect(container.querySelector("svg")).toBeInTheDocument();
+    }
+  });
+
+  it("renders a vector for legacy emoji names", () => {
+    const { container } = render(<Icon name="🌍" />);
     expect(container.querySelector("svg")).toBeInTheDocument();
   });
 
@@ -20,10 +39,10 @@ describe("Icon", () => {
     expect(container.querySelector("span")).toHaveClass("text-white/30");
   });
 
-  it("renders each supported icon", () => {
-    for (const name of ["chevron-down", "search", "arrow-right"]) {
-      const { container } = render(<Icon name={name} />);
-      expect(container.querySelector("svg")).toBeInTheDocument();
-    }
+  it("applies the requested size to the svg", () => {
+    const { container } = render(<Icon name="users" size={32} />);
+    const svg = container.querySelector("svg");
+    expect(svg).toHaveAttribute("width", "32");
+    expect(svg).toHaveAttribute("height", "32");
   });
 });

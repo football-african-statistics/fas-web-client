@@ -37,7 +37,7 @@ const FeaturedCountriesAdmin = () => {
     <CrudPanel
       id="featuredCountries"
       title={t("sections.featuredCountries")}
-      icon="🌍"
+      icon="globe"
       permission={GEO}
       createLabel={t("actions.addFeaturedCountry", "Feature a country")}
       empty="No featured countries yet — add one above."

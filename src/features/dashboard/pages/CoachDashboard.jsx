@@ -47,7 +47,7 @@ const CoachDashboard = () => {
     <>
       <DashboardTopbar title={t("dash.titles.coach")} subtitle={apiCoach ? (apiTeam?.name ?? user?.org) : (club ? club.name : user?.org)} />
 
-      <DashSection id="overview" title={t("sections.overview")} icon="📊">
+      <DashSection id="overview" title={t("sections.overview")} icon="bar-chart-3">
         <DashStats items={[
           { value: apiCoach ? apiSquad.length : squad.length, label: t("sections.squad") },
           { value: "18", label: "Wins", variant: "green" },
@@ -56,7 +56,7 @@ const CoachDashboard = () => {
         ]} />
       </DashSection>
 
-      <DashSection id="profile" title={t("sections.profile")} icon="👤"
+      <DashSection id="profile" title={t("sections.profile")} icon="user"
         actions={<DashAction permission="profile:edit">{t("actions.editProfile")}</DashAction>}>
         <Card><CardBody>
           <div style={{ fontFamily: "var(--head)", fontSize: 24, fontWeight: 900 }}>{apiCoach ? fullName(apiCoach) : user?.name}</div>
@@ -74,7 +74,7 @@ const CoachDashboard = () => {
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="squad" title={t("sections.squad")} icon="👥">
+      <DashSection id="squad" title={t("sections.squad")} icon="users">
         {apiCoach ? (
           <Card style={{ overflowX: "auto" }}>
             <EntityTable
@@ -120,19 +120,19 @@ const CoachDashboard = () => {
         </>)}
       </DashSection>
 
-      <DashSection id="matches" title={t("sections.matchLog")} icon="📅">
+      <DashSection id="matches" title={t("sections.matchLog")} icon="calendar">
         <Card><CardBody>
           <DashInfoRow label="vs Morocco · 14 Jun"><span className="green">W 2–1</span></DashInfoRow>
           <DashInfoRow label="vs Egypt · 09 Jun">D 1–1</DashInfoRow>
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="stats" title={t("sections.performance")} icon="📈"
+      <DashSection id="stats" title={t("sections.performance")} icon="trending-up"
         actions={<DashAction permission="stats:edit" variant="o">{t("actions.logTraining")}</DashAction>}>
         <Card><CardBody style={{ color: "var(--text2)", fontSize: 12 }}>Possession 58% · xG 1.8 · Clean sheets 9</CardBody></Card>
       </DashSection>
 
-      <DashSection id="documents" title={t("sections.licences")} icon="🎖"
+      <DashSection id="documents" title={t("sections.licences")} icon="medal"
         actions={<DashAction permission="documents:manage" variant="o">{t("actions.uploadLicence")}</DashAction>}>
         <Card><CardBody>
           <DashInfoRow label="CAF Pro Licence"><Badge variant="green">Verified</Badge></DashInfoRow>
@@ -140,7 +140,7 @@ const CoachDashboard = () => {
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="billing" title={t("sections.billing")} icon="💳"
+      <DashSection id="billing" title={t("sections.billing")} icon="credit-card"
         actions={<DashAction permission="billing:manage" variant="o">{t("actions.managePlan")}</DashAction>}>
         <Card><CardBody>
           <DashInfoRow label="Plan">Coach · €15/yr</DashInfoRow>

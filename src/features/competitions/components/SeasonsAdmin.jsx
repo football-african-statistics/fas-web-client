@@ -26,7 +26,7 @@ const SeasonsAdmin = () => {
     <CrudPanel
       id="seasons"
       title={t("sections.seasons")}
-      icon="📅"
+      icon="calendar"
       permission={GEO}
       createPermission={GLOBAL}
       editPermission={GLOBAL}

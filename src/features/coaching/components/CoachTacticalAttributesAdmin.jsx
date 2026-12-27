@@ -30,7 +30,7 @@ const CoachTacticalAttributesAdmin = () => {
     <CrudPanel
       id="tacticalAttributes"
       title={t("sections.tacticalAttributes")}
-      icon="🎯"
+      icon="target"
       permission={GEO}
       createPermission={GLOBAL}
       editPermission={GLOBAL}

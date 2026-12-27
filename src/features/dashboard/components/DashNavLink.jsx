@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import { NavLink } from "react-router-dom";
+import Icon from "../../../components/atoms/Icon";
 
 /**
  * Sidebar navigation link. Renders a react-router <NavLink> when `to` is set
@@ -11,7 +12,9 @@ import { NavLink } from "react-router-dom";
 const DashNavLink = ({ to, href, icon, children, className = "", end = false }) => {
   const content = (
     <>
-      <span className="dash-nav-icon">{icon}</span>
+      <span className="dash-nav-icon">
+        {typeof icon === "string" ? <Icon name={icon} size={18} /> : icon}
+      </span>
       {children}
     </>
   );

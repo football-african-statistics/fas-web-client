@@ -17,7 +17,7 @@ export const ADMIN_NAV = [
   {
     id: "geography",
     slug: "geography",
-    icon: "🌍",
+    icon: "globe",
     labelKey: "sections.geography",
     fallback: "Geography",
     permission: P.EDITORIAL_ACCESS,
@@ -32,7 +32,7 @@ export const ADMIN_NAV = [
   {
     id: "governance",
     slug: "governance",
-    icon: "🏛",
+    icon: "landmark",
     labelKey: "sections.governance",
     fallback: "Governance",
     permission: P.GLOBAL_EDITORIAL,
@@ -45,7 +45,7 @@ export const ADMIN_NAV = [
   {
     id: "competitions",
     slug: "competitions",
-    icon: "🏆",
+    icon: "trophy",
     labelKey: "sections.competitions",
     fallback: "Competitions",
     permission: P.EDITORIAL_ACCESS,
@@ -59,7 +59,7 @@ export const ADMIN_NAV = [
   {
     id: "matches",
     slug: "matches",
-    icon: "⚽",
+    icon: "circle-dot",
     labelKey: "sections.matches",
     fallback: "Matches",
     permission: P.EDITORIAL_ACCESS,
@@ -75,7 +75,7 @@ export const ADMIN_NAV = [
   {
     id: "football",
     slug: "football",
-    icon: "🛡",
+    icon: "shield",
     labelKey: "sections.football",
     fallback: "Football entities",
     permission: P.EDITORIAL_ACCESS,
@@ -95,7 +95,7 @@ export const ADMIN_NAV = [
   {
     id: "structure",
     slug: "structure",
-    icon: "📋",
+    icon: "clipboard-list",
     labelKey: "sections.structure",
     fallback: "Leagues & Clubs",
     permission: P.PLATFORM_CONFIGURE,
@@ -107,7 +107,7 @@ export const ADMIN_NAV = [
   {
     id: "ingest",
     slug: "ingest",
-    icon: "📥",
+    icon: "download",
     labelKey: "sections.ingest",
     fallback: "Ingest",
     permission: P.CONTENT_MODERATE,
@@ -117,7 +117,7 @@ export const ADMIN_NAV = [
   {
     id: "media",
     slug: "media",
-    icon: "🎬",
+    icon: "clapperboard",
     labelKey: "sections.media",
     fallback: "Media",
     permission: P.CONTENT_MODERATE,
@@ -129,7 +129,7 @@ export const ADMIN_NAV = [
   {
     id: "content",
     slug: "content",
-    icon: "📰",
+    icon: "newspaper",
     labelKey: "sections.content",
     fallback: "Content",
     permission: P.EDITORIAL_ACCESS,
@@ -143,7 +143,7 @@ export const ADMIN_NAV = [
   {
     id: "billing",
     slug: "billing",
-    icon: "💳",
+    icon: "credit-card",
     labelKey: "sections.billing",
     fallback: "Billing",
     permission: P.PLATFORM_CONFIGURE,
@@ -155,7 +155,7 @@ export const ADMIN_NAV = [
   {
     id: "users",
     slug: "users",
-    icon: "👥",
+    icon: "users",
     labelKey: "sections.userManagement",
     fallback: "User Management",
     permission: P.USERS_MANAGE,
@@ -168,7 +168,7 @@ export const ADMIN_NAV = [
   {
     id: "audit",
     slug: "audit",
-    icon: "📜",
+    icon: "scroll-text",
     labelKey: "sections.auditLogs",
     fallback: "Audit Log",
     permission: P.AUDIT_READ,

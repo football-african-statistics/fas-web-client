@@ -11,5 +11,5 @@ const meta = {
 
 export default meta;
 
-export const Anchor = { args: { href: "#stats", icon: "📈", children: "Statistics" } };
-export const RouterLink = { args: { to: "/", icon: "←", children: "Back to platform" } };
+export const Anchor = { args: { href: "#stats", icon: "trending-up", children: "Statistics" } };
+export const RouterLink = { args: { to: "/", icon: "arrow-left", children: "Back to platform" } };

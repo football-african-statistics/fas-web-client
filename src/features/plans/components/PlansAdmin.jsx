@@ -55,7 +55,7 @@ const PlansAdmin = () => {
       <CrudPanel
         id="planCategories"
         title={t("sections.planCategories")}
-        icon="🗂"
+        icon="folder"
         permission={GEO}
         createLabel={t("actions.addCategory", "Add category")}
         empty="No categories yet — add one above."
@@ -82,7 +82,7 @@ const PlansAdmin = () => {
       <CrudPanel
         id="plans"
         title={t("sections.plans")}
-        icon="🎟"
+        icon="ticket"
         permission={GEO}
         createLabel={t("actions.addPlan", "Add plan")}
         empty="No plans yet — add one above."

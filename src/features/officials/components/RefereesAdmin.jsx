@@ -27,7 +27,7 @@ const RefereesAdmin = () => {
     <CrudPanel
       id="referees"
       title={t("sections.referees")}
-      icon="🟨"
+      icon="square"
       permission={GEO}
       createLabel={t("actions.addReferee", "Add referee")}
       empty="No referees yet — add one above."

@@ -107,7 +107,7 @@ const RefereeDashboard = () => {
 
       {!linkedId && <LinkRefereeCard onLink={link} />}
 
-      <DashSection id="overview" title={t("sections.overview")} icon="📊">
+      <DashSection id="overview" title={t("sections.overview")} icon="bar-chart-3">
         <DashStats items={real ? [
           { value: historyRows.length, label: t("sections.appointments") },
           { value: s?.evaluationsCount ?? 0, label: "Evaluations", variant: "gold" },
@@ -121,7 +121,7 @@ const RefereeDashboard = () => {
         ]} />
       </DashSection>
 
-      <DashSection id="profile" title={t("sections.profile")} icon="👤"
+      <DashSection id="profile" title={t("sections.profile")} icon="user"
         actions={<DashAction permission="profile:edit">{t("actions.editProfile")}</DashAction>}>
         <Card><CardBody>
           <div style={{ fontFamily: "var(--head)", fontSize: 24, fontWeight: 900 }}>{real ? fullName(real) : user?.name}</div>
@@ -151,7 +151,7 @@ const RefereeDashboard = () => {
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="availability" title={t("sections.availability")} icon="🗓"
+      <DashSection id="availability" title={t("sections.availability")} icon="calendar-days"
         actions={<DashAction permission="availability:manage">{t("actions.setAvailability")}</DashAction>}>
         <Card><CardBody>
           <DashInfoRow label="This week"><Badge variant="green">Available</Badge></DashInfoRow>
@@ -159,7 +159,7 @@ const RefereeDashboard = () => {
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="matches" title={t("sections.appointments")} icon="📅">
+      <DashSection id="matches" title={t("sections.appointments")} icon="calendar">
         {real ? (
           <Card style={{ overflowX: "auto" }}>
             <EntityTable
@@ -208,7 +208,7 @@ const RefereeDashboard = () => {
       </DashSection>
 
       {real && (
-        <DashSection id="evaluations" title={t("sections.evaluations")} icon="⭐">
+        <DashSection id="evaluations" title={t("sections.evaluations")} icon="star">
           <Card><CardBody>
             <DashInfoRow label="Game control">{fmt1(s?.avgGameControl)}</DashInfoRow>
             <DashInfoRow label="Rule application">{fmt1(s?.avgRuleApplication)}</DashInfoRow>
@@ -230,7 +230,7 @@ const RefereeDashboard = () => {
         </DashSection>
       )}
 
-      <DashSection id="documents" title={t("sections.certifications")} icon="🎖"
+      <DashSection id="documents" title={t("sections.certifications")} icon="medal"
         actions={<DashAction permission="documents:manage" variant="o">{t("actions.uploadCertificate")}</DashAction>}>
         <Card><CardBody>
           <DashInfoRow label="FIFA badge 2025"><Badge variant="green">Verified</Badge></DashInfoRow>
@@ -238,7 +238,7 @@ const RefereeDashboard = () => {
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="billing" title={t("sections.billing")} icon="💳"
+      <DashSection id="billing" title={t("sections.billing")} icon="credit-card"
         actions={<DashAction permission="billing:manage" variant="o">{t("actions.managePlan")}</DashAction>}>
         <Card><CardBody>
           <DashInfoRow label="Plan">Referee · €15/yr</DashInfoRow>

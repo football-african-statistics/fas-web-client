@@ -34,7 +34,7 @@ const CountriesAdmin = () => {
     <CrudPanel
       id="geo-countries"
       title={t("sections.countries")}
-      icon="🌍"
+      icon="globe"
       permission={GEO}
       createPermission={GLOBAL}
       deletePermission={GLOBAL}

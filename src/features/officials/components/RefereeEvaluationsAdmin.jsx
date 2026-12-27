@@ -57,7 +57,7 @@ const RefereeEvaluationsAdmin = () => {
     <CrudPanel
       id="refereeEvaluations"
       title={t("sections.refereeEvaluations")}
-      icon="⭐"
+      icon="star"
       permission={GEO}
       toolbar={
         <div style={{ display: "flex", gap: 16, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 12 }}>

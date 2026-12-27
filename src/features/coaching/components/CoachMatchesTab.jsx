@@ -16,7 +16,7 @@ const CoachMatchDetail = ({ x, clubPath }) => {
   const { m, us, them } = x;
   const pct = (k) => (k === "possession" || k === "passPct" ? "%" : "");
   const events = [
-    ...(m.goals ?? []).map((g) => ({ ...g, icon: "⚽" })),
+    ...(m.goals ?? []).map((g) => ({ ...g, icon: "circle-dot" })),
     ...(m.cards ?? []).map((c) => ({ ...c, icon: c.red ? "🟥" : "🟨" })),
   ].sort((a, b) => parseInt(a.min, 10) - parseInt(b.min, 10));
   return (

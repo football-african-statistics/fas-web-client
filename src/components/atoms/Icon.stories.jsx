@@ -15,7 +15,7 @@ const meta = {
   argTypes: {
     name: {
       control: "select",
-      options: ["chevron-down", "search", "arrow-right"],
+      options: ["chevron-down", "search", "arrow-right", "globe", "users", "trophy", "bar-chart-3", "credit-card", "shield"],
       description: "Icon name to render",
     },
     size: {
@@ -55,7 +55,7 @@ export const ArrowRight = {
 export const AllIcons = {
   render: () => (
     <div style={{ background: "#050B14", padding: "24px", borderRadius: "12px" }} className="flex items-center gap-6">
-      {["chevron-down", "search", "arrow-right"].map((name) => (
+      {["chevron-down", "search", "arrow-right", "globe", "users", "trophy", "bar-chart-3", "credit-card", "shield", "calendar", "star", "bell", "settings"].map((name) => (
         <div key={name} className="flex flex-col items-center gap-2">
           <Icon name={name} size={24} className="text-[#00D46A]" />
           <span style={{ color: "rgba(255,255,255,0.4)", fontSize: "10px", fontFamily: "monospace" }}>{name}</span>

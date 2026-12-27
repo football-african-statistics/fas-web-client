@@ -83,7 +83,7 @@ const CallUpsAdmin = () => {
       <CrudPanel
         id="squads"
         title={t("sections.squads")}
-        icon="🏳️"
+        icon="flag"
         permission={GEO}
         toolbar={
           <div style={{ minWidth: 260, maxWidth: 360, marginBottom: 12 }}>

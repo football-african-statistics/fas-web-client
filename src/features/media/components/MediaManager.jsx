@@ -211,7 +211,7 @@ const MediaManager = () => {
   };
 
   return (
-    <DashSection id="media" title={t("sections.media")} icon="🎬">
+    <DashSection id="media" title={t("sections.media")} icon="clapperboard">
       <Card><CardBody>
         <form onSubmit={submit} className="dash-form" noValidate>
           <DashField label="Entity type">

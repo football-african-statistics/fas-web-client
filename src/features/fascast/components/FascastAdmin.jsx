@@ -222,7 +222,7 @@ const FascastAdmin = () => {
     <DashSection
       id="fascastAdmin"
       title={t("sections.fascastAdmin", "FASCAST")}
-      icon="🎙️"
+      icon="mic-2"
       actions={
         <div style={{ display: "flex", gap: 8 }}>
           <button

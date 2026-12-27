@@ -69,7 +69,7 @@ const PlayerDashboard = () => {
         </div>
       )}
 
-      <DashSection id="overview" title={t("sections.overview")} icon="📊">
+      <DashSection id="overview" title={t("sections.overview")} icon="bar-chart-3">
         <DashStats items={real ? [
           { value: real.shirtNumber ?? "—", label: t("sections.profile") },
           { value: real.position || "—", label: "Position", variant: "gold" },
@@ -83,7 +83,7 @@ const PlayerDashboard = () => {
         ]} />
       </DashSection>
 
-      <DashSection id="profile" title={t("sections.profile")} icon="👤"
+      <DashSection id="profile" title={t("sections.profile")} icon="user"
         actions={<DashAction permission="profile:edit">{t("actions.editProfile")}</DashAction>}>
         <Card><CardBody>
           <div style={{ display: "flex", gap: 20, alignItems: "center" }}>
@@ -123,7 +123,7 @@ const PlayerDashboard = () => {
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="career" title={t("sections.career")} icon="🏟">
+      <DashSection id="career" title={t("sections.career")} icon="building-2">
         <Card><CardBody>
           {real ? (
             realTeam ? (
@@ -152,7 +152,7 @@ const PlayerDashboard = () => {
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="stats" title={t("sections.statistics")} icon="📈"
+      <DashSection id="stats" title={t("sections.statistics")} icon="trending-up"
         actions={<DashAction permission="stats:edit">{t("actions.updateStats")}</DashAction>}>
         <Card><CardBody>
           {real ? (
@@ -174,19 +174,19 @@ const PlayerDashboard = () => {
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="matches" title={t("sections.matchLog")} icon="📅">
+      <DashSection id="matches" title={t("sections.matchLog")} icon="calendar">
         <Card><CardBody>
           <DashInfoRow label="vs Morocco · 14 Jun"><span className="green">⚽ 2 · ⭐ 8.4</span></DashInfoRow>
           <DashInfoRow label="vs Egypt · 09 Jun">⚽ 0 · ⭐ 6.9</DashInfoRow>
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="media" title={t("sections.media")} icon="🎬"
+      <DashSection id="media" title={t("sections.media")} icon="clapperboard"
         actions={<DashAction permission="media:manage">{t("actions.uploadMedia")}</DashAction>}>
         <Card><CardBody style={{ color: "var(--text2)", fontSize: 12 }}>3 highlight reels · 12 photos uploaded.</CardBody></Card>
       </DashSection>
 
-      <DashSection id="documents" title={t("sections.documents")} icon="📄"
+      <DashSection id="documents" title={t("sections.documents")} icon="file-text"
         actions={<DashAction permission="documents:manage" variant="o">{t("actions.uploadDocument")}</DashAction>}>
         <Card><CardBody>
           <DashInfoRow label="Passport / ID"><Badge variant="green">Verified</Badge></DashInfoRow>
@@ -194,7 +194,7 @@ const PlayerDashboard = () => {
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="billing" title={t("sections.billing")} icon="💳"
+      <DashSection id="billing" title={t("sections.billing")} icon="credit-card"
         actions={<DashAction permission="billing:manage" variant="o">{t("actions.managePlan")}</DashAction>}>
         <Card><CardBody>
           <DashInfoRow label="Plan">Player Package 1 · €25/yr</DashInfoRow>

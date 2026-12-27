@@ -91,7 +91,7 @@ const CompetitionsAdmin = () => {
     <CrudPanel
       id="competitions"
       title={t("sections.competitions")}
-      icon="🏆"
+      icon="trophy"
       permission={GEO}
       createPermission={GLOBAL}
       createLabel={t("actions.addCompetition", "Add competition")}

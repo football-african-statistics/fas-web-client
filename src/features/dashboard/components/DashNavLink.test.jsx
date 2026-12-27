@@ -4,14 +4,14 @@ import DashNavLink from "./DashNavLink";
 
 describe("DashNavLink", () => {
   it("renders an anchor for in-page jumps", () => {
-    render(<DashNavLink href="#stats" icon="📈">Statistics</DashNavLink>);
+    render(<DashNavLink href="#stats" icon="trending-up">Statistics</DashNavLink>);
     const link = screen.getByRole("link", { name: /Statistics/ });
     expect(link).toHaveAttribute("href", "#stats");
     expect(link).toHaveClass("dash-nav-link");
   });
 
   it("renders a router link when `to` is set", () => {
-    render(<DashNavLink to="/dashboard" icon="←">Back</DashNavLink>);
+    render(<DashNavLink to="/dashboard" icon="arrow-left">Back</DashNavLink>);
     expect(screen.getByRole("link", { name: /Back/ })).toHaveAttribute("href", "/dashboard");
   });
 

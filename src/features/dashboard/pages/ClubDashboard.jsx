@@ -50,7 +50,7 @@ const ClubDashboard = () => {
     <>
       <DashboardTopbar title={t("dash.titles.club")} subtitle={apiTeam?.name ?? (club ? club.name : user?.name)} />
 
-      <DashSection id="overview" title={t("sections.overview")} icon="📊">
+      <DashSection id="overview" title={t("sections.overview")} icon="bar-chart-3">
         <DashStats items={apiTeam ? [
           { value: apiRoster.length, label: t("sections.roster") },
           { value: apiTeam.teamGender || "—", label: "Category", variant: "blue" },
@@ -64,7 +64,7 @@ const ClubDashboard = () => {
         ]} />
       </DashSection>
 
-      <DashSection id="profile" title={t("sections.clubProfile")} icon="🏟"
+      <DashSection id="profile" title={t("sections.clubProfile")} icon="building-2"
         actions={<DashAction permission="profile:edit">{t("actions.editClub")}</DashAction>}>
         <Card><CardBody>
           {apiTeam ? (
@@ -86,7 +86,7 @@ const ClubDashboard = () => {
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="roster" title={t("sections.roster")} icon="👥">
+      <DashSection id="roster" title={t("sections.roster")} icon="users">
         {apiTeam ? (
           <Card style={{ overflowX: "auto" }}>
             <EntityTable
@@ -132,7 +132,7 @@ const ClubDashboard = () => {
         </>)}
       </DashSection>
 
-      <DashSection id="transfers" title={t("sections.transfers")} icon="🔁"
+      <DashSection id="transfers" title={t("sections.transfers")} icon="repeat-2"
         actions={<DashAction permission="transfers:manage">{t("actions.newTransfer")}</DashAction>}>
         <Card><CardBody>
           <DashInfoRow label="Incoming · S. Diallo"><Badge variant="gold">Negotiating</Badge></DashInfoRow>
@@ -140,12 +140,12 @@ const ClubDashboard = () => {
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="analytics" title={t("sections.analytics")} icon="📈"
+      <DashSection id="analytics" title={t("sections.analytics")} icon="trending-up"
         actions={<DashAction permission="analytics:view" variant="o">{t("actions.openReports")}</DashAction>}>
         <Card><CardBody style={{ color: "var(--text2)", fontSize: 12 }}>League position 1st · xG diff +14 · attendance 78%.</CardBody></Card>
       </DashSection>
 
-      <DashSection id="billing" title={t("sections.billing")} icon="💳"
+      <DashSection id="billing" title={t("sections.billing")} icon="credit-card"
         actions={<DashAction permission="billing:manage" variant="o">{t("actions.managePlan")}</DashAction>}>
         <Card><CardBody>
           <DashInfoRow label="Plan">Clubs · €500/yr</DashInfoRow>

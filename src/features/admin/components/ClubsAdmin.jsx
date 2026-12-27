@@ -22,7 +22,7 @@ const ClubsAdmin = () => {
   const nameOfLeague = (id) => leagues.find((l) => l.id === id)?.name || "—";
 
   return (
-    <DashSection id="clubs" title={t("sections.clubs")} icon="🏟">
+    <DashSection id="clubs" title={t("sections.clubs")} icon="building-2">
       <Card><CardBody>
         <EntityForm
           submitLabel={t("actions.addClub")}

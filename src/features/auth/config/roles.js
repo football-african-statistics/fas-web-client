@@ -165,17 +165,17 @@ export const ROLE_PERMISSIONS = {
 
 /** Human-friendly metadata per role (labels, accent colour, icon, home path). */
 export const ROLE_META = {
-  [ROLES.PLATFORM_ADMIN]: { label: "Platform Admin", icon: "🛡", color: "var(--red)", home: "/internal/control" },
-  [ROLES.OPERATOR]: { label: "Operator", icon: "🛠", color: "var(--blue)", home: "/internal/control" },
-  [ROLES.EDITOR_COUNTRY]: { label: "Country Editor", icon: "🌍", color: "var(--gold)", home: "/internal/control" },
-  [ROLES.EDITOR_LEAGUE]: { label: "League Editor", icon: "🏆", color: "var(--gold)", home: "/internal/control" },
-  [ROLES.COACH]: { label: "Coach", icon: "🧑‍💼", color: "var(--gold)", home: "/dashboard/coach" },
-  [ROLES.PLAYER]: { label: "Player", icon: "⚽", color: "var(--green)", home: "/dashboard/player" },
-  [ROLES.REFEREE]: { label: "Referee", icon: "🟨", color: "var(--gold)", home: "/dashboard/referee" },
-  [ROLES.CLUB]: { label: "Club", icon: "🏟", color: "var(--blue)", home: "/dashboard/club" },
-  [ROLES.ACADEMY]: { label: "Academy", icon: "🎓", color: "var(--blue)", home: "/dashboard/academy" },
-  [ROLES.AGENT]: { label: "Agent", icon: "🤝", color: "var(--green)", home: "/dashboard/agent" },
-  [ROLES.MEMBER]: { label: "Member", icon: "👤", color: "var(--green)", home: "/dashboard/account" },
+  [ROLES.PLATFORM_ADMIN]: { label: "Platform Admin", icon: "shield", color: "var(--red)", home: "/internal/control" },
+  [ROLES.OPERATOR]: { label: "Operator", icon: "wrench", color: "var(--blue)", home: "/internal/control" },
+  [ROLES.EDITOR_COUNTRY]: { label: "Country Editor", icon: "globe", color: "var(--gold)", home: "/internal/control" },
+  [ROLES.EDITOR_LEAGUE]: { label: "League Editor", icon: "trophy", color: "var(--gold)", home: "/internal/control" },
+  [ROLES.COACH]: { label: "Coach", icon: "briefcase", color: "var(--gold)", home: "/dashboard/coach" },
+  [ROLES.PLAYER]: { label: "Player", icon: "circle-dot", color: "var(--green)", home: "/dashboard/player" },
+  [ROLES.REFEREE]: { label: "Referee", icon: "square", color: "var(--gold)", home: "/dashboard/referee" },
+  [ROLES.CLUB]: { label: "Club", icon: "building-2", color: "var(--blue)", home: "/dashboard/club" },
+  [ROLES.ACADEMY]: { label: "Academy", icon: "graduation-cap", color: "var(--blue)", home: "/dashboard/academy" },
+  [ROLES.AGENT]: { label: "Agent", icon: "handshake", color: "var(--green)", home: "/dashboard/agent" },
+  [ROLES.MEMBER]: { label: "Member", icon: "user", color: "var(--green)", home: "/dashboard/account" },
 };
 
 /** True if `role` is granted `permission` (admin wildcard passes everything). */

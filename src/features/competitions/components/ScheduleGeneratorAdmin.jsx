@@ -98,7 +98,7 @@ const ScheduleGeneratorAdmin = () => {
   };
 
   return (
-    <DashSection id="scheduleGenerator" title={t("sections.scheduleGenerator")} icon="🧬">
+    <DashSection id="scheduleGenerator" title={t("sections.scheduleGenerator")} icon="dna">
       <Card><CardBody>
         <div className="dash-form">
           <DashField label="Generator">

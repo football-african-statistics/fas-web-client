@@ -69,7 +69,7 @@ const AccountLinksAdmin = () => {
     <DashSection
       id="accountLinks"
       title={t("sections.accountLinks")}
-      icon="🔗"
+      icon="link"
       subtitle={t(
         "admin.accountLinksHint",
         "Account Links associates Cognito accounts with club, player, coach or referee profiles. It is not an editorial-scope assignment.",

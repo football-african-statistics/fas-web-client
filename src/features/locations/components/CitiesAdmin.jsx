@@ -27,7 +27,7 @@ const CitiesAdmin = () => {
     <CrudPanel
       id="cities"
       title={t("sections.cities")}
-      icon="🏙"
+      icon="building"
       permission={GEO}
       createLabel={t("actions.addCity")}
       empty="No cities yet — add one above."

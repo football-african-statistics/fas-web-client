@@ -46,7 +46,7 @@ const FederationsAdmin = () => {
     <CrudPanel
       id="federations"
       title={t("sections.federations")}
-      icon="🏅"
+      icon="medal"
       permission={GEO}
       createLabel={t("actions.addFederation")}
       empty="No federations yet — add one above."

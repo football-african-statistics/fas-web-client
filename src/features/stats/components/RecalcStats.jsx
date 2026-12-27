@@ -30,7 +30,7 @@ const RecalcStats = () => {
   };
 
   return (
-    <DashSection id="recalc" title={t("sections.recalc")} icon="🧮">
+    <DashSection id="recalc" title={t("sections.recalc")} icon="calculator">
       <Card><CardBody>
         <div className="dash-form">
           <DashField label="League">

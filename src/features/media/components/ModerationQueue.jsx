@@ -75,7 +75,7 @@ const ModerationQueue = () => {
     <DashSection
       id="moderation"
       title={t("sections.moderation")}
-      icon="🧹"
+      icon="brush"
       actions={<Badge variant={pending.length ? "gold" : "green"}>{pending.length} pending</Badge>}
     >
       {error && (

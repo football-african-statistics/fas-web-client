@@ -37,7 +37,7 @@ const FeaturedTeamsAdmin = () => {
     <CrudPanel
       id="featuredTeams"
       title={t("sections.featuredTeams")}
-      icon="⭐"
+      icon="star"
       permission={GEO}
       createLabel={t("actions.addFeaturedTeam", "Feature a team")}
       empty="No featured teams yet — add one above."

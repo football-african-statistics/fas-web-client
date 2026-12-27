@@ -44,7 +44,7 @@ const CoachAttributeScoresAdmin = () => {
     <CrudPanel
       id="coachScores"
       title={t("sections.coachScores")}
-      icon="📊"
+      icon="bar-chart-3"
       permission={GEO}
       createPermission={GLOBAL}
       createLabel={t("actions.addCoachScore", "Add rating")}

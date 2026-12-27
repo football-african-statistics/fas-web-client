@@ -1,55 +1,246 @@
 import PropTypes from "prop-types";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  Baby,
+  BookOpen,
+  Briefcase,
+  Building,
+  Building2,
+  Calculator,
+  Calendar,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CircleDot,
+  CircleHelp,
+  Clapperboard,
+  ClipboardList,
+  Compass,
+  CreditCard,
+  Dna,
+  Download,
+  Earth,
+  FileText,
+  Flag,
+  Folder,
+  Gavel,
+  Gem,
+  Globe,
+  Globe2,
+  GraduationCap,
+  Handshake,
+  Home,
+  Inbox,
+  Key,
+  KeyRound,
+  Landmark,
+  LifeBuoy,
+  Link,
+  Lock,
+  Mail,
+  Map,
+  Medal,
+  MessageSquare,
+  Mic2,
+  Minus,
+  Newspaper,
+  Pencil,
+  Plane,
+  Repeat2,
+  Scale,
+  ScrollText,
+  Search,
+  Settings,
+  Shield,
+  Square,
+  Star,
+  Target,
+  Ticket,
+  Timer,
+  TrendingUp,
+  TriangleAlert,
+  Trophy,
+  Type,
+  Upload,
+  User,
+  UserRound,
+  Users,
+  Wrench,
+  X,
+  BarChart3,
+  ListOrdered,
+  Brush,
+  Footprints,
+  Volleyball,
+} from "lucide-react";
+
+// Semantic names used by ADMIN_NAV and dashboardNav.
+const ICONS = {
+  "chevron-down": ChevronDown,
+  search: Search,
+  "arrow-right": ArrowRight,
+  "arrow-left": ArrowLeft,
+  "chevron-right": ChevronRight,
+  globe: Globe,
+  "globe-2": Globe2,
+  earth: Earth,
+  landmark: Landmark,
+  trophy: Trophy,
+  "circle-dot": CircleDot,
+  shield: Shield,
+  "clipboard-list": ClipboardList,
+  download: Download,
+  upload: Upload,
+  clapperboard: Clapperboard,
+  newspaper: Newspaper,
+  "credit-card": CreditCard,
+  users: Users,
+  "scroll-text": ScrollText,
+  "bar-chart-3": BarChart3,
+  "trending-up": TrendingUp,
+  user: User,
+  "user-round": UserRound,
+  "building-2": Building2,
+  building: Building,
+  star: Star,
+  calendar: Calendar,
+  "calendar-days": CalendarDays,
+  handshake: Handshake,
+  "repeat-2": Repeat2,
+  medal: Medal,
+  briefcase: Briefcase,
+  home: Home,
+  "graduation-cap": GraduationCap,
+  "message-square": MessageSquare,
+  inbox: Inbox,
+  pencil: Pencil,
+  footprints: Footprints,
+  target: Target,
+  square: Square,
+  gavel: Gavel,
+  brush: Brush,
+  flag: Flag,
+  folder: Folder,
+  ticket: Ticket,
+  link: Link,
+  "key-round": KeyRound,
+  settings: Settings,
+  map: Map,
+  lock: Lock,
+  "file-text": FileText,
+  "book-open": BookOpen,
+  key: Key,
+  plane: Plane,
+  "triangle-alert": TriangleAlert,
+  timer: Timer,
+  "life-buoy": LifeBuoy,
+  compass: Compass,
+  dna: Dna,
+  "list-ordered": ListOrdered,
+  baby: Baby,
+  calculator: Calculator,
+  "help-circle": CircleHelp,
+  x: X,
+  type: Type,
+  check: Check,
+  mail: Mail,
+  scale: Scale,
+  minus: Minus,
+  gem: Gem,
+  award: Award,
+  "mic-2": Mic2,
+  "volleyball": Volleyball,
+  wrench: Wrench,
+};
+
+// Legacy emoji compatibility: keeps any existing `icon="..."` call site
+// rendering a vector icon while ADMIN_NAV/crud panels migrate to names.
+const EMOJI_ICON = {
+  "📊": "bar-chart-3",
+  "💳": "credit-card",
+  "📈": "trending-up",
+  "👤": "user",
+  "🏟": "building-2",
+  "⭐": "star",
+  "📋": "clipboard-list",
+  "📅": "calendar",
+  "👥": "users",
+  "🌍": "globe",
+  "🌐": "globe-2",
+  "🌏": "earth",
+  "🤝": "handshake",
+  "🛡": "shield",
+  "🛡️": "shield",
+  "📜": "scroll-text",
+  "🎖": "medal",
+  "🧑‍💼": "briefcase",
+  "💼": "briefcase",
+  "🏠": "home",
+  "🎬": "clapperboard",
+  "🎓": "graduation-cap",
+  "🗓": "calendar-days",
+  "🔔": "bell",
+  "📨": "inbox",
+  "📥": "download",
+  "📤": "upload",
+  "📝": "pencil",
+  "📄": "file-text",
+  "🏃": "footprints",
+  "✉️": "mail",
+  "⚙️": "settings",
+  "←": "arrow-left",
+  "🟨": "square",
+  "🟥": "square",
+  "🥈": "medal",
+  "🏅": "medal",
+  "🔁": "repeat-2",
+  "👩": "user-round",
+  "🗺": "map",
+  "🗂": "folder",
+  "🔗": "link",
+  "🔒": "lock",
+  "🔑": "key-round",
+  "📰": "newspaper",
+  "🏙": "building",
+  "🎯": "target",
+  "🎟": "ticket",
+  "🎙️": "mic-2",
+  "❓": "help-circle",
+  "⚠️": "triangle-alert",
+  "⚖️": "scale",
+  "🧑‍⚖️": "gavel",
+  "🛟": "life-buoy",
+  "🧭": "compass",
+  "🧬": "dna",
+  "🪜": "list-ordered",
+  "🧒": "baby",
+  "🧳": "briefcase",
+  "🧹": "brush",
+  "🧮": "calculator",
+  "🅰️": "type",
+  "🛠": "wrench",
+  "⏱": "timer",
+  "📖": "book-open",
+  "🏛": "landmark",
+  "✈️": "plane",
+  "🇳🇬": "flag",
+  "✕": "x",
+  "✓": "check",
+  "–": "minus",
+};
 
 const Icon = ({ name, className = "", size = 20 }) => {
-  const icons = {
-    "chevron-down": (
-      <svg
-        className={`w-${size} h-${size}`}
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M19 9l-7 7-7-7"
-        />
-      </svg>
-    ),
-    search: (
-      <svg
-        className={`w-${size} h-${size}`}
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-        />
-      </svg>
-    ),
-    "arrow-right": (
-      <svg
-        className={`w-${size} h-${size}`}
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M9 5l7 7-7 7"
-        />
-      </svg>
-    ),
-  };
-
-  return <span className={className}>{icons[name]}</span>;
+  // Semantic lucide names win; emojis are only a legacy fallback.
+  const key = ICONS[name] ? name : (EMOJI_ICON[name] ?? name);
+  const Glyph = ICONS[key];
+  return (
+    <span className={className} aria-hidden="true">
+      {Glyph ? <Glyph size={size} strokeWidth={2} /> : null}
+    </span>
+  );
 };
 
 Icon.propTypes = {
