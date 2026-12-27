@@ -32,31 +32,29 @@ const COUNTRIES = {
 describe("RoleAssignment", () => {
   beforeEach(() => graphqlRequest.mockReset());
 
-  it("checks the email and assigns the chosen role by email", async () => {
+  it("creates a user with a regular role", async () => {
     mockGraphqlByOperation(graphqlRequest, {
       ...ROLES,
       ...COUNTRIES,
       UserExistsByEmail: { userExistsByEmail: false },
-      AssignRoleByEmail: { assignRoleByEmail: true },
+      AdminUserCreate: { adminUserCreate: true },
     });
     render(<RoleAssignment />, { preloadedState: authState("platform_admin") });
     await screen.findByRole("option", { name: "Coach / Staff (COACH)" });
 
     await userEvent.type(screen.getByPlaceholderText("user@example.com"), "new.coach@fas.africa");
-    await userEvent.tab();
-    expect(await screen.findByText("New account — it will be created")).toBeInTheDocument();
-
+    await userEvent.type(screen.getByLabelText("Password"), "Secret123!");
     await userEvent.selectOptions(screen.getAllByRole("combobox")[0], "COACH");
-    await userEvent.type(screen.getByRole("textbox", { name: /First name/ }), "Aliou");
-    await screen.findByRole("option", { name: "Colombia (CO)" });
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Country (new accounts)" }), "CO");
-    await userEvent.click(screen.getByRole("button", { name: "Assign role" }));
+    await userEvent.click(screen.getByRole("button", { name: /Create user/i }));
 
-    expect(await screen.findByText("Assigned COACH to new.coach@fas.africa.")).toBeInTheDocument();
-    const call = graphqlRequest.mock.calls.find((c) => c[0].includes("AssignRoleByEmail"));
-    expect(call[1]).toEqual({ email: "new.coach@fas.africa", roleCode: "COACH", firstName: "Aliou", country: "CO" });
+    expect(await screen.findByText("User created with password and access assigned.")).toBeInTheDocument();
+    const call = graphqlRequest.mock.calls.find((c) => c[0].includes("AdminUserCreate"));
+    expect(call[1].input).toMatchObject({
+      email: "new.coach@fas.africa",
+      password: "Secret123!",
+      roleCode: "COACH",
+    });
     expect(call[2].auth).toBe(true);
-    await waitFor(() => expect(graphqlRequest.mock.calls.filter((c) => c[0].includes("AssignRoleByEmail")) ).toHaveLength(1));
   });
 
   it("creates a user with password, role and country scope in one step", async () => {
@@ -64,7 +62,9 @@ describe("RoleAssignment", () => {
       ...ROLES,
       ...COUNTRIES,
       UserExistsByEmail: { userExistsByEmail: false },
+      UserEditorAccess: { userEditorAccess: { userId: "u1", email: "editor.rw@fas.africa", roles: ["EDITOR_COUNTRY"], scopes: [{ id: "s1", scopeType: "COUNTRY", countryCode: "RW", competitionId: null, assignedBy: "a", assignedAt: "2026-01-01" }] } },
       AdminUserCreate: { adminUserCreate: true },
+      AdminUserUpdate: { adminUserUpdate: true },
     });
     render(<RoleAssignment />, { preloadedState: authState("platform_admin") });
     await screen.findByRole("option", { name: "Country Editor (EDITOR_COUNTRY)" });
@@ -84,6 +84,24 @@ describe("RoleAssignment", () => {
       scopeType: "COUNTRY",
       countryCode: "CO",
     });
+    expect(call[2].auth).toBe(true);
+  });
+
+  it("loads the same form for an existing user and saves changes", async () => {
+    mockGraphqlByOperation(graphqlRequest, {
+      ...ROLES,
+      ...COUNTRIES,
+      UserEditorAccess: { userEditorAccess: { userId: "u1", email: "editor.rw@fas.africa", roles: ["EDITOR_COUNTRY"], scopes: [{ id: "s1", scopeType: "COUNTRY", countryCode: "RW", competitionId: null, assignedBy: "a", assignedAt: "2026-01-01" }] } },
+      AdminUserUpdate: { adminUserUpdate: true },
+    });
+    render(<RoleAssignment user={{ id: "u1", email: "editor.rw@fas.africa" }} />, { preloadedState: authState("platform_admin") });
+
+    expect(await screen.findByDisplayValue("editor.rw@fas.africa")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("User updated.")).toBeInTheDocument();
+    const call = graphqlRequest.mock.calls.find((c) => c[0].includes("AdminUserUpdate"));
+    expect(call[1].input).toMatchObject({ userId: "u1", roleCode: "EDITOR_COUNTRY", scopeType: "COUNTRY", countryCode: "RW" });
     expect(call[2].auth).toBe(true);
   });
 });

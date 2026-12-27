@@ -11,9 +11,9 @@ import CreateUserModal from "./CreateUserModal";
  */
 const UsersAdmin = () => {
   const { t } = useTranslation();
-  const [modal, setModal] = useState({ open: false, userId: "" });
-  const openCreate = () => setModal({ open: true, userId: "" });
-  const closeModal = () => setModal({ open: false, userId: "" });
+  const [modal, setModal] = useState({ open: false, user: null });
+  const openCreate = () => setModal({ open: true, user: null });
+  const closeModal = () => setModal({ open: false, user: null });
   return (
     <DashSection
       id="users"
@@ -25,10 +25,10 @@ const UsersAdmin = () => {
         </DashAction>
       }
     >
-      <UsersTable onEditUser={(u) => setModal({ open: true, userId: u.id })} />
+      <UsersTable onEditUser={(u) => setModal({ open: true, user: u })} />
       <CreateUserModal
         open={modal.open}
-        userId={modal.userId}
+        user={modal.user}
         onClose={closeModal}
       />
     </DashSection>

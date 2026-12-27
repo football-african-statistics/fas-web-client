@@ -2,13 +2,13 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import RoleAssignment from "./RoleAssignment";
-import EditorAccessAdmin from "./EditorAccessAdmin";
 
 /**
- * Modal único de usuarios: alta completa (contraseña + rol + scope opcional)
- * y, al editar una cuenta existente, su acceso editorial.
+ * Modal único de usuarios: el mismo formulario para crear (sin usuario)
+ * y editar (con el usuario seleccionado), con contraseña opcional y scope
+ * editorial precargado.
  */
-const CreateUserModal = ({ open, userId, onClose }) => {
+const CreateUserModal = ({ open, user, onClose }) => {
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -34,20 +34,16 @@ const CreateUserModal = ({ open, userId, onClose }) => {
         style={{
           background: "var(--card1, #1e1e2e)",
           border: "1px solid var(--border)",
-          width: "min(760px, 94vw)",
+          width: "min(640px, 94vw)",
           maxHeight: "90vh",
           overflowY: "auto",
         }}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={t("actions.createUser", "Create user")}
+        aria-label={user ? t("actions.edit", "Edit user") : t("actions.createUser", "Create user")}
       >
-        {userId ? (
-          <EditorAccessAdmin initialUserId={userId} />
-        ) : (
-          <RoleAssignment onClose={onClose} />
-        )}
+        <RoleAssignment user={user} onClose={onClose} />
       </div>
     </div>,
     document.body,

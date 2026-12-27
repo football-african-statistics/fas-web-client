@@ -18,6 +18,7 @@ import {
   fetchPermissionCatalog,
   assignRoleByEmail,
   adminCreateUser,
+  adminUpdateUser,
   removeRoleByEmail,
   fetchUsers,
   suspendUser,
@@ -89,6 +90,15 @@ export const useAdminCreateUser = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: adminCreateUser,
+    onSuccess: () => invalidateAccess(qc),
+  });
+};
+
+/** Editar cuenta existente: contraseña opcional, rol y scope. */
+export const useAdminUpdateUser = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: adminUpdateUser,
     onSuccess: () => invalidateAccess(qc),
   });
 };
