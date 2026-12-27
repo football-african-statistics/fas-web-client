@@ -14,6 +14,7 @@ import { authState } from "../../auth/config/authState";
 const ROLES = { Roles: { roles: [
   { id: "1", code: "COACH", name: "Coach / Staff", isActive: true },
   { id: "2", code: "REFEREE", name: "Referee / Match Commissioner", isActive: true },
+  { id: "3", code: "EDITOR_COUNTRY", name: "Country Editor", isActive: true },
 ] } };
 
 const COUNTRIES = {
@@ -55,7 +56,35 @@ describe("RoleAssignment", () => {
     const call = graphqlRequest.mock.calls.find((c) => c[0].includes("AssignRoleByEmail"));
     expect(call[1]).toEqual({ email: "new.coach@fas.africa", roleCode: "COACH", firstName: "Aliou", country: "CO" });
     expect(call[2].auth).toBe(true);
-    await waitFor(() => expect(graphqlRequest.mock.calls.filter((c) => c[0].includes("AssignRoleByEmail"))).toHaveLength(1));
+    await waitFor(() => expect(graphqlRequest.mock.calls.filter((c) => c[0].includes("AssignRoleByEmail")) ).toHaveLength(1));
+  });
+
+  it("creates a user with password, role and country scope in one step", async () => {
+    mockGraphqlByOperation(graphqlRequest, {
+      ...ROLES,
+      ...COUNTRIES,
+      UserExistsByEmail: { userExistsByEmail: false },
+      AdminUserCreate: { adminUserCreate: true },
+    });
+    render(<RoleAssignment />, { preloadedState: authState("platform_admin") });
+    await screen.findByRole("option", { name: "Country Editor (EDITOR_COUNTRY)" });
+
+    await userEvent.type(screen.getByPlaceholderText("user@example.com"), "editor.rw@fas.africa");
+    await userEvent.type(screen.getByLabelText("Password"), "Secret123!");
+    await userEvent.selectOptions(screen.getAllByRole("combobox")[0], "EDITOR_COUNTRY");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Country (ISO alpha-2)" }), "CO");
+    await userEvent.click(screen.getByRole("button", { name: /create user/i }));
+
+    expect(await screen.findByText("User created with password and access assigned.")).toBeInTheDocument();
+    const call = graphqlRequest.mock.calls.find((c) => c[0].includes("AdminUserCreate"));
+    expect(call[1].input).toEqual({
+      email: "editor.rw@fas.africa",
+      password: "Secret123!",
+      roleCode: "EDITOR_COUNTRY",
+      scopeType: "COUNTRY",
+      countryCode: "CO",
+    });
+    expect(call[2].auth).toBe(true);
   });
 });
 

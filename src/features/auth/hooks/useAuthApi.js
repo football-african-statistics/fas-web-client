@@ -17,6 +17,7 @@ import {
   fetchRoles,
   fetchPermissionCatalog,
   assignRoleByEmail,
+  adminCreateUser,
   removeRoleByEmail,
   fetchUsers,
   suspendUser,
@@ -80,6 +81,15 @@ export const useAssignRole = () => {
       qc.invalidateQueries({ queryKey: ["roles"] });
       invalidateAccess(qc);
     },
+  });
+};
+
+/** Alta completa de usuario con contraseña, rol y scope opcional. */
+export const useAdminCreateUser = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: adminCreateUser,
+    onSuccess: () => invalidateAccess(qc),
   });
 };
 

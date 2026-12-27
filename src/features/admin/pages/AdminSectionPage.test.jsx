@@ -28,6 +28,11 @@ describe("AdminSectionPage", () => {
     expect(screen.getAllByRole("heading", { name: /Editor Access/ }).length).toBeGreaterThan(0);
   });
 
+  it("opens the unified create-user modal from the users section", () => {
+    renderAt("/internal/control/users/users");
+    expect(screen.getByRole("button", { name: /Create user/i })).toBeInTheDocument();
+  });
+
   it("renders a single section heading (one CRUD per route)", () => {
     renderAt("/internal/control/geography/continents");
     // El topbar muestra el título de la sección activa (Continents).

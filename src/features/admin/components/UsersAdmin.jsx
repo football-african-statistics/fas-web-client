@@ -1,35 +1,30 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import DashSection from "../../dashboard/components/DashSection";
 import DashAction from "../../dashboard/components/DashAction";
 import UsersTable from "./UsersTable";
-import RoleAssignment from "./RoleAssignment";
+import CreateUserModal from "./CreateUserModal";
 
 /**
- * CRUD de usuarios: tabla de usuarios + asignación de rol por email. Son la
- * unidad funcional de "gestión de usuarios", por eso van en la misma ruta.
+ * Gestión de usuarios: tabla de cuentas + modal de alta completa (contraseña,
+ * rol y scope editorial) y revocación de roles (FP-69).
  */
 const UsersAdmin = () => {
   const { t } = useTranslation();
+  const [createOpen, setCreateOpen] = useState(false);
   return (
     <DashSection
       id="users"
       title={t("sections.users")}
       icon="👥"
       actions={
-        <DashAction
-          permission="roles:assign"
-          onClick={() => {
-            const input = document.getElementById("role-assignment-email");
-            input?.scrollIntoView({ behavior: "smooth", block: "center" });
-            input?.focus({ preventScroll: true });
-          }}
-        >
-          {t("actions.assignRole", "Assign role")}
+        <DashAction permission="roles:assign" onClick={() => setCreateOpen(true)}>
+          {t("actions.createUser", "Create user")}
         </DashAction>
       }
     >
       <UsersTable />
-      <RoleAssignment />
+      <CreateUserModal open={createOpen} onClose={() => setCreateOpen(false)} />
     </DashSection>
   );
 };
