@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
-import DashSection from "../../dashboard/components/DashSection";
 import DashField from "../../dashboard/components/DashField";
 import DashAction from "../../dashboard/components/DashAction";
 import { useAuth } from "../../auth/hooks/useAuth";
+import { useCountries } from "../../countries/hooks/useCountries";
 import { PERMISSIONS, roleHasPermission } from "../../auth/config/roles";
 import {
   useUsers,
@@ -26,25 +26,24 @@ const EDITOR_ROLES = [
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
- * Gestión del acceso editorial (FP-69): busca una cuenta, muestra sus roles y
- * scopes COUNTRY/LEAGUE y permite asignarlos o revocarlos. La asignación solo
- * está disponible para SUPER_ADMIN/ADMIN (permiso users:manage); el backend
- * además exige que el usuario tenga el rol EDITOR_COUNTRY/EDITOR_LEAGUE.
+ * Gestión del acceso editorial (FP-69) integrada en Users: muestra roles y
+ * scopes COUNTRY/LEAGUE del usuario seleccionado y permite asignarlos o
+ * revocarlos. `initialUserId` precarga la cuenta al editarla.
  */
-const EditorAccessAdmin = () => {
+const EditorAccessAdmin = ({ initialUserId = "" }) => {
   const { t } = useTranslation();
   const { role } = useAuth();
   const canMutate = roleHasPermission(role, MANAGE);
 
-  const [search, setSearch] = useState("");
-  const [userId, setUserId] = useState("");
-  const [scopeType, setScopeType] = useState("COUNTRY");
+  const [userId, setUserId] = useState(initialUserId);
+  const [scopeType, setScopeType] = useState("");
   const [countryCode, setCountryCode] = useState("");
   const [competitionId, setCompetitionId] = useState("");
   const [editorRole, setEditorRole] = useState("EDITOR_COUNTRY");
   const [result, setResult] = useState(null); // { ok, text }
 
-  const users = useUsers({ page: 1, limit: 100, email: search.trim() || undefined });
+  const users = useUsers({ page: 1, limit: 200 });
+  const countries = useCountries({ page: 1, limit: 300 });
   const access = useUserEditorAccess(userId);
   const assign = useAssignEditorScope();
   const revoke = useRevokeEditorScope();
@@ -64,14 +63,16 @@ const EditorAccessAdmin = () => {
   );
   const busy = assign.isPending || revoke.isPending || assignRole.isPending || removeRole.isPending;
 
-  // The backend rejects a scope whose role is not held by the user. Keep the
-  // form aligned with the authoritative role set instead of offering an
-  // option that can only fail.
-  useEffect(() => {
-    if (availableScopeTypes.length > 0 && !availableScopeTypes.includes(scopeType)) {
-      setScopeType(availableScopeTypes[0]);
-    }
-  }, [availableScopeTypes, scopeType]);
+  const countryOptions = (countries.data?.items ?? [])
+    .filter((c) => /^[A-Za-z]{2}$/.test(c.isoCode ?? ""))
+    .map((c) => ({ value: c.isoCode.toUpperCase(), label: `${c.name} (${c.isoCode.toUpperCase()})` }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
+  // Default to the first scope allowed by the authoritative roles.
+  const effectiveScopeType =
+    scopeType && availableScopeTypes.includes(scopeType)
+      ? scopeType
+      : availableScopeTypes[0] ?? "COUNTRY";
 
   const submit = async (event) => {
     event.preventDefault();
@@ -82,20 +83,20 @@ const EditorAccessAdmin = () => {
     }
 
     let input;
-    if (scopeType === "COUNTRY") {
+    if (effectiveScopeType === "COUNTRY") {
       const code = countryCode.trim().toUpperCase();
       if (!/^[A-Z]{2}$/.test(code)) {
         setResult({ ok: false, text: t("editorAccess.invalidCountry", "Country code must be ISO alpha-2 (e.g. MA).") });
         return;
       }
-      input = { userId, scopeType, countryCode: code };
+      input = { userId, scopeType: effectiveScopeType, countryCode: code };
     } else {
       const id = competitionId.trim();
       if (!UUID_RE.test(id)) {
         setResult({ ok: false, text: t("editorAccess.invalidCompetition", "Competition ID must be a UUID.") });
         return;
       }
-      input = { userId, scopeType, competitionId: id };
+      input = { userId, scopeType: effectiveScopeType, competitionId: id };
     }
 
     try {
@@ -154,28 +155,14 @@ const EditorAccessAdmin = () => {
   };
 
   return (
-    <DashSection
-      id="editor-access"
-      title={t("sections.editorAccess", "Editor Access")}
-      icon="🧭"
-    >
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <Card>
-        <CardHead title={t("editorAccess.findUser", "Find a user")} />
+        <CardHead title={t("editorAccess.scopes", "Editorial access")} />
         <CardBody>
           <div className="dash-form">
-            <DashField label={t("editorAccess.searchEmail", "Search by email")}>
-              <input
-                className="dash-input"
-                type="search"
-                value={search}
-                placeholder="user@example.com"
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </DashField>
             <DashField label={t("editorAccess.account", "Account")}>
               <select
                 className="dash-select"
-                aria-label={t("editorAccess.account", "Account")}
                 value={userId}
                 onChange={(e) => { setUserId(e.target.value); setResult(null); }}
               >
@@ -191,27 +178,27 @@ const EditorAccessAdmin = () => {
                 ))}
               </select>
             </DashField>
+            {selected && (
+              <div style={{ fontSize: 13, color: "var(--text2)" }}>
+                <strong>{selected.email}</strong>
+                <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 6 }}>
+                  {roles.map((r) => (
+                    <Badge key={r} variant={r === "SUPER_ADMIN" ? "red" : "dim"}>{r}</Badge>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           {users.isError && (
             <div role="alert" className="dash-empty" style={{ color: "var(--red)", marginTop: 12 }}>
               {users.error?.message}
             </div>
           )}
-          {selected && (
-            <div style={{ marginTop: 12, fontSize: 13, color: "var(--text2)" }}>
-              <strong>{selected.email}</strong>
-              <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 6 }}>
-                {roles.map((r) => (
-                  <Badge key={r} variant={r === "SUPER_ADMIN" ? "red" : "dim"}>{r}</Badge>
-                ))}
-              </div>
-            </div>
-          )}
         </CardBody>
       </Card>
 
       {userId && (
-        <Card style={{ marginTop: 12 }}>
+        <Card>
           <CardHead title={t("editorAccess.scopes", "Assigned scopes")} />
           <CardBody>
             {access.isLoading ? (
@@ -264,8 +251,8 @@ const EditorAccessAdmin = () => {
       )}
 
       {canMutate && userId && (
-        <Card style={{ marginTop: 12 }}>
-          <CardHead title={t("editorAccess.step1", "1. Assign the editorial role")} />
+        <Card>
+          <CardHead title={t("editorAccess.step1", "Editorial role")} />
           <CardBody>
             <div className="dash-form">
               <DashField label={t("editorAccess.role", "Editorial role")}>
@@ -288,39 +275,38 @@ const EditorAccessAdmin = () => {
                 </DashAction>
               </div>
             </div>
-            <p style={{ marginTop: 10, fontSize: 12, color: "var(--text3)" }}>
-              {t(
-                "editorAccess.step1Hint",
-                "The role is required before a country/league scope can be assigned. Removing the role also removes its scopes.",
-              )}
-            </p>
           </CardBody>
         </Card>
       )}
 
       {canMutate && userId && hasEditorRole && (
-        <Card style={{ marginTop: 12 }}>
-          <CardHead title={t("editorAccess.step2", "2. Assign the country/league scope")} />
+        <Card>
+          <CardHead title={t("editorAccess.step2", "Country/league scope")} />
           <CardBody>
             <form className="dash-form" onSubmit={submit} noValidate>
               <DashField label={t("editorAccess.scopeType", "Type")}>
                 <select
                   className="dash-select"
-                  value={scopeType}
+                  value={effectiveScopeType}
                   onChange={(e) => setScopeType(e.target.value)}
                 >
                   {availableScopeTypes.map((type) => <option key={type} value={type}>{type}</option>)}
                 </select>
               </DashField>
-              {scopeType === "COUNTRY" ? (
+              {effectiveScopeType === "COUNTRY" ? (
                 <DashField label={t("editorAccess.countryIso", "Country (ISO alpha-2)")}>
-                  <input
-                    className="dash-input"
+                  <select
+                    className="dash-select"
                     value={countryCode}
-                    maxLength={2}
-                    placeholder="MA"
                     onChange={(e) => setCountryCode(e.target.value)}
-                  />
+                  >
+                    <option value="">
+                      {countries.isLoading ? "Loading countries…" : "Select a country"}
+                    </option>
+                    {countryOptions.map((country) => (
+                      <option key={country.value} value={country.value}>{country.label}</option>
+                    ))}
+                  </select>
                 </DashField>
               ) : (
                 <DashField label={t("editorAccess.competitionUuid", "Competition (UUID)")}>
@@ -338,12 +324,6 @@ const EditorAccessAdmin = () => {
                 </DashAction>
               </div>
             </form>
-            <p style={{ marginTop: 10, fontSize: 12, color: "var(--text3)" }}>
-              {t(
-                "editorAccess.roleHint",
-                "The user must hold EDITOR_COUNTRY or EDITOR_LEAGUE before a scope can be assigned.",
-              )}
-            </p>
           </CardBody>
         </Card>
       )}
@@ -352,7 +332,6 @@ const EditorAccessAdmin = () => {
         <div
           role="alert"
           style={{
-            marginTop: 12,
             padding: "9px 12px",
             borderRadius: 6,
             fontSize: 12,
@@ -363,7 +342,7 @@ const EditorAccessAdmin = () => {
           {result.text}
         </div>
       )}
-    </DashSection>
+    </div>
   );
 };
 

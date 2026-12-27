@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
@@ -25,9 +24,8 @@ const PAGE_SIZE = 25;
  * API no devuelve el estado de la cuenta, así que se ofrecen ambas acciones.
  * Sin sesión de la API se muestran las cuentas de demostración (MOCK_USERS).
  */
-const UsersTable = () => {
+const UsersTable = ({ onEditUser }) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const live = Boolean(getIdToken());
   const [role, setRole] = useState("");
   const [email, setEmail] = useState("");
@@ -142,9 +140,9 @@ const UsersTable = () => {
                     permission="roles:assign"
                     variant="o"
                     disabled={busy}
-                    onClick={() => navigate("/internal/control/users/editor-access")}
+                    onClick={() => onEditUser?.(u)}
                   >
-                    {t("actions.role", "Role")}
+                    {t("actions.edit", "Edit user")}
                   </DashAction>{" "}
                   <DashAction permission="users:manage" variant="o" disabled={busy} onClick={() => run("reactivate", u.email)}>{t("actions.reactivate", "Reactivate")}</DashAction>{" "}
                   <DashAction permission="users:manage" variant="r" disabled={busy} onClick={() => run("suspend", u.email)}>{t("actions.suspend")}</DashAction>{" "}

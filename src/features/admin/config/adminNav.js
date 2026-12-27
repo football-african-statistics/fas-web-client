@@ -162,7 +162,6 @@ export const ADMIN_NAV = [
     children: [
       { slug: "users", component: "users", labelKey: "sections.users", fallback: "Users", permission: P.USERS_MANAGE },
       { slug: "roles", component: "roles", labelKey: "sections.rolesAccess", fallback: "Roles & Access", permission: P.ROLES_ASSIGN },
-      { slug: "editor-access", component: "editorAccess", labelKey: "sections.editorAccess", fallback: "Editor Access", permission: P.USERS_MANAGE },
       { slug: "account-links", component: "accountLinks", labelKey: "sections.accountLinks", fallback: "Account Links", permission: P.PLATFORM_CONFIGURE },
     ],
   },

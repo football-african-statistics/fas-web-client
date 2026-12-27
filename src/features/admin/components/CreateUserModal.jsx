@@ -1,12 +1,14 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import RoleAssignment from "./RoleAssignment";
+import EditorAccessAdmin from "./EditorAccessAdmin";
 
 /**
- * Modal de alta/gestión de acceso. Envuelve RoleAssignment para que la tabla
- * de Users quede limpia y el alta completa esté a un clic.
+ * Modal único de usuarios: alta completa (contraseña + rol + scope opcional)
+ * y, al editar una cuenta existente, su acceso editorial.
  */
-const CreateUserModal = ({ open, onClose }) => {
+const CreateUserModal = ({ open, userId, onClose }) => {
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -20,7 +22,7 @@ const CreateUserModal = ({ open, onClose }) => {
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center"
       style={{ background: "rgba(0,0,0,.6)" }}
@@ -32,7 +34,7 @@ const CreateUserModal = ({ open, onClose }) => {
         style={{
           background: "var(--card1, #1e1e2e)",
           border: "1px solid var(--border)",
-          width: "min(640px, 94vw)",
+          width: "min(760px, 94vw)",
           maxHeight: "90vh",
           overflowY: "auto",
         }}
@@ -41,9 +43,14 @@ const CreateUserModal = ({ open, onClose }) => {
         aria-modal="true"
         aria-label={t("actions.createUser", "Create user")}
       >
-        <RoleAssignment onClose={onClose} />
+        {userId ? (
+          <EditorAccessAdmin initialUserId={userId} />
+        ) : (
+          <RoleAssignment onClose={onClose} />
+        )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

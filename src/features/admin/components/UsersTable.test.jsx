@@ -42,7 +42,8 @@ describe("UsersTable", () => {
   it("lists real accounts, filters by role and suspends / reactivates by email", async () => {
     setTokens({ idToken: "id", accessToken: "acc" });
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    render(<UsersTable />, { preloadedState: authState("platform_admin") });
+    const edit = vi.fn();
+    render(<UsersTable onEditUser={edit} />, { preloadedState: authState("platform_admin") });
 
     expect(await screen.findByText("coach@club.africa")).toBeInTheDocument();
     expect(screen.getByText("1 account(s)")).toBeInTheDocument();
@@ -54,6 +55,9 @@ describe("UsersTable", () => {
       expect(call[1]).toMatchObject({ role: "COACH", page: 1 });
       expect(call[2].auth).toBe(true);
     });
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit user" }));
+    expect(edit).toHaveBeenCalledWith(expect.objectContaining({ id: "u1", email: "coach@club.africa" }));
 
     await userEvent.click(screen.getByRole("button", { name: "Suspend" }));
     expect(await screen.findByText("Suspended coach@club.africa.")).toBeInTheDocument();

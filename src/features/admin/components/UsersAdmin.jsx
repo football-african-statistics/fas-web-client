@@ -11,20 +11,26 @@ import CreateUserModal from "./CreateUserModal";
  */
 const UsersAdmin = () => {
   const { t } = useTranslation();
-  const [createOpen, setCreateOpen] = useState(false);
+  const [modal, setModal] = useState({ open: false, userId: "" });
+  const openCreate = () => setModal({ open: true, userId: "" });
+  const closeModal = () => setModal({ open: false, userId: "" });
   return (
     <DashSection
       id="users"
       title={t("sections.users")}
       icon="👥"
       actions={
-        <DashAction permission="roles:assign" onClick={() => setCreateOpen(true)}>
+        <DashAction permission="roles:assign" onClick={openCreate}>
           {t("actions.createUser", "Create user")}
         </DashAction>
       }
     >
-      <UsersTable />
-      <CreateUserModal open={createOpen} onClose={() => setCreateOpen(false)} />
+      <UsersTable onEditUser={(u) => setModal({ open: true, userId: u.id })} />
+      <CreateUserModal
+        open={modal.open}
+        userId={modal.userId}
+        onClose={closeModal}
+      />
     </DashSection>
   );
 };

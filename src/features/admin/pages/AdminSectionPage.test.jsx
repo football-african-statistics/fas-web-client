@@ -23,9 +23,9 @@ describe("AdminSectionPage", () => {
     expect(screen.getByText("admin@fas.africa")).toBeInTheDocument();
   });
 
-  it("renders the editor-access section for an admin", () => {
+  it("redirects the removed editor-access route to the unified users page", () => {
     renderAt("/internal/control/users/editor-access");
-    expect(screen.getAllByRole("heading", { name: /Editor Access/ }).length).toBeGreaterThan(0);
+    expect(screen.getByText("Control home")).toBeInTheDocument();
   });
 
   it("opens the unified create-user modal from the users section", () => {

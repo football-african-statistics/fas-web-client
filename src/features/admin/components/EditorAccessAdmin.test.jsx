@@ -27,7 +27,20 @@ const COUNTRY_SCOPE = {
   assignedAt: "2026-01-02T00:00:00Z",
 };
 
+const COUNTRIES = {
+  Countries: {
+    countries: {
+      items: [
+        { id: "c1", name: "Morocco", isoCode: "MA" },
+        { id: "c2", name: "Senegal", isoCode: "SN" },
+      ],
+      meta: { total: 2, page: 1, limit: 300, totalPages: 1 },
+    },
+  },
+};
+
 const handlers = {
+  ...COUNTRIES,
   Users: { users: { items: [ADMIN], total: 1, page: 1, limit: 100 } },
   EditorScopeAssign: (vars) => ({
     editorScopeAssign: {
@@ -75,7 +88,7 @@ describe("EditorAccessAdmin", () => {
     await screen.findByRole("option", { name: /editor@fas.africa/ });
     await userEvent.selectOptions(screen.getByRole("combobox"), "u1");
     await screen.findByText("MA");
-    await userEvent.type(screen.getByPlaceholderText("MA"), "sn");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Country (ISO alpha-2)" }), "SN");
     await userEvent.click(screen.getByRole("button", { name: "Assign scope" }));
 
     await waitFor(() => {
