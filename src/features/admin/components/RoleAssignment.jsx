@@ -175,14 +175,18 @@ const RoleAssignment = ({ onClose }) => {
             </DashField>
           )}
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            {!onClose && (
+              <>
+                <DashAction type="button" permission={PERMISSION} onClick={run("assign")} disabled={busy}>
+                  {t("actions.assignRole", "Assign role")}
+                </DashAction>
+                <DashAction type="button" permission={PERMISSION} variant="r" onClick={run("remove")} disabled={busy}>
+                  {t("actions.removeRole", "Remove role")}
+                </DashAction>
+              </>
+            )}
             <DashAction type="submit" permission={PERMISSION} disabled={busy}>
               {t("actions.createUser", "Create user")}
-            </DashAction>
-            <DashAction type="button" permission={PERMISSION} onClick={run("assign")} disabled={busy}>
-              {t("actions.assignRole", "Assign role")}
-            </DashAction>
-            <DashAction type="button" permission={PERMISSION} variant="r" onClick={run("remove")} disabled={busy}>
-              {t("actions.removeRole", "Remove role")}
             </DashAction>
             {exists !== null && (
               <span style={{ fontSize: 12, color: exists ? "var(--green)" : "var(--gold)" }}>
