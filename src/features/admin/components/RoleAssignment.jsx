@@ -14,6 +14,7 @@ import {
 } from "../../auth/hooks/useAuthApi";
 import { userExistsByEmail } from "../../auth/api/authApi";
 import { useCountries } from "../../countries/hooks/useCountries";
+import { useCompetitions } from "../../competitions/hooks/useCompetitions";
 
 const PERMISSION = "roles:assign";
 const PROFILE_FIELDS = [
@@ -40,6 +41,7 @@ const RoleAssignment = ({ user, onClose }) => {
   const editing = Boolean(user?.id);
   const roles = useRoles();
   const countries = useCountries({ page: 1, limit: 300 });
+  const competitions = useCompetitions({ page: 1, limit: 200 });
   const access = useUserEditorAccess(user?.id);
   const assign = useAssignRole();
   const create = useAdminCreateUser();
@@ -93,6 +95,9 @@ const RoleAssignment = ({ user, onClose }) => {
   const countryOptions = (countries.data?.items ?? [])
     .filter((c) => /^[A-Za-z]{2}$/.test(c.isoCode ?? ""))
     .map((c) => ({ value: c.isoCode.toUpperCase(), label: `${c.name} (${c.isoCode.toUpperCase()})` }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const competitionOptions = (competitions.data?.items ?? [])
+    .map((c) => ({ value: c.id, label: c.name }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
   const submit = handleSubmit(async (values) => {
@@ -191,19 +196,10 @@ const RoleAssignment = ({ user, onClose }) => {
               })} />
             </DashField>
           ))}
-          {scopeType === "COUNTRY" ? (
-            <DashField label={t("editorAccess.countryIso", "Country (ISO alpha-2)")}>
-              <select className="dash-select" {...register("country")}>
-                <option value="">
-                  {countries.isLoading ? "Loading countries…" : "Select a country"}
-                </option>
-                {countryOptions.map((country) => (
-                  <option key={country.value} value={country.value}>{country.label}</option>
-                ))}
-              </select>
-            </DashField>
-          ) : (
-            <DashField label={t("admin.countryNewAccounts", "Country (new accounts)")}>
+          {scopeType !== "LEAGUE" && (
+            <DashField label={scopeType === "COUNTRY"
+              ? t("editorAccess.countryIso", "Country (ISO alpha-2)")
+              : t("admin.countryNewAccounts", "Country (new accounts)")}>
               <select className="dash-select" {...register("country")}>
                 <option value="">
                   {countries.isLoading ? "Loading countries…" : "Select a country"}
@@ -215,12 +211,15 @@ const RoleAssignment = ({ user, onClose }) => {
             </DashField>
           )}
           {scopeType === "LEAGUE" && (
-            <DashField label={t("editorAccess.competitionUuid", "Competition (UUID)")}>
-              <input
-                className="dash-input"
-                placeholder="00000000-0000-0000-0000-000000000000"
-                {...register("competitionId")}
-              />
+            <DashField label={t("editorAccess.competition", "Competition")}>
+              <select className="dash-select" {...register("competitionId")}>
+                <option value="">
+                  {competitions.isLoading ? "Loading competitions…" : "Select a competition"}
+                </option>
+                {competitionOptions.map((c) => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
+                ))}
+              </select>
             </DashField>
           )}
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>

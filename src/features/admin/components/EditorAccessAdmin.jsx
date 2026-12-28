@@ -6,6 +6,7 @@ import DashField from "../../dashboard/components/DashField";
 import DashAction from "../../dashboard/components/DashAction";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { useCountries } from "../../countries/hooks/useCountries";
+import { useCompetitions } from "../../competitions/hooks/useCompetitions";
 import { PERMISSIONS, roleHasPermission } from "../../auth/config/roles";
 import {
   useUsers,
@@ -44,6 +45,7 @@ const EditorAccessAdmin = ({ initialUserId = "" }) => {
 
   const users = useUsers({ page: 1, limit: 200 });
   const countries = useCountries({ page: 1, limit: 300 });
+  const competitions = useCompetitions({ page: 1, limit: 200 });
   const access = useUserEditorAccess(userId);
   const assign = useAssignEditorScope();
   const revoke = useRevokeEditorScope();
@@ -66,6 +68,9 @@ const EditorAccessAdmin = ({ initialUserId = "" }) => {
   const countryOptions = (countries.data?.items ?? [])
     .filter((c) => /^[A-Za-z]{2}$/.test(c.isoCode ?? ""))
     .map((c) => ({ value: c.isoCode.toUpperCase(), label: `${c.name} (${c.isoCode.toUpperCase()})` }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const competitionOptions = (competitions.data?.items ?? [])
+    .map((c) => ({ value: c.id, label: c.name }))
     .sort((a, b) => a.label.localeCompare(b.label));
 
   // Default to the first scope allowed by the authoritative roles.
@@ -309,13 +314,19 @@ const EditorAccessAdmin = ({ initialUserId = "" }) => {
                   </select>
                 </DashField>
               ) : (
-                <DashField label={t("editorAccess.competitionUuid", "Competition (UUID)")}>
-                  <input
-                    className="dash-input"
+                <DashField label={t("editorAccess.competition", "Competition")}>
+                  <select
+                    className="dash-select"
                     value={competitionId}
-                    placeholder="00000000-0000-0000-0000-000000000000"
                     onChange={(e) => setCompetitionId(e.target.value)}
-                  />
+                  >
+                    <option value="">
+                      {competitions.isLoading ? "Loading competitions…" : "Select a competition"}
+                    </option>
+                    {competitionOptions.map((c) => (
+                      <option key={c.value} value={c.value}>{c.label}</option>
+                    ))}
+                  </select>
                 </DashField>
               )}
               <div>

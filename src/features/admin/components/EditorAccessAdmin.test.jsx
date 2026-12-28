@@ -39,8 +39,21 @@ const COUNTRIES = {
   },
 };
 
+const COMPETITIONS = {
+  Competitions: {
+    competitions: {
+      items: [
+        { id: "123e4567-e89b-42d3-a456-426614174000", name: "Ligue 1 Test", code: "L1" },
+        { id: "123e4567-e89b-42d3-a456-426614174001", name: "Ligue 2 Test", code: "L2" },
+      ],
+      meta: { total: 2, page: 1, limit: 200, totalPages: 1 },
+    },
+  },
+};
+
 const handlers = {
   ...COUNTRIES,
+  ...COMPETITIONS,
   Users: { users: { items: [ADMIN], total: 1, page: 1, limit: 100 } },
   EditorScopeAssign: (vars) => ({
     editorScopeAssign: {
@@ -157,8 +170,8 @@ describe("EditorAccessAdmin", () => {
     expect(screen.queryByRole("option", { name: "COUNTRY" })).not.toBeInTheDocument();
 
     const competitionId = "123e4567-e89b-42d3-a456-426614174000";
-    await userEvent.type(
-      screen.getByPlaceholderText("00000000-0000-0000-0000-000000000000"),
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Competition" }),
       competitionId,
     );
     await userEvent.click(screen.getByRole("button", { name: "Assign scope" }));
