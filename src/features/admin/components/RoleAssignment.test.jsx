@@ -47,7 +47,7 @@ const ENTITIES = {
   UserEditorAccess: { userEditorAccess: { userId: "u1", email: "editor@fas.africa", roles: ["EDITOR_COUNTRY"], scopes: [] } },
 };
 
-const renderForm = (extra = {}, user) =>
+const renderForm = ({ user } = {}) =>
   render(<RoleAssignment user={user} />, { preloadedState: authState("platform_admin") });
 
 describe("RoleAssignment", () => {
