@@ -238,7 +238,7 @@ const ASSIGN_ROLE = `
 
 const ADMIN_CREATE_USER = `
   mutation AdminUserCreate($input: AdminCreateUserInput!) {
-    adminUserCreate(input: $input)
+    adminUserCreate(input: $input) { id email roles }
   }
 `;
 

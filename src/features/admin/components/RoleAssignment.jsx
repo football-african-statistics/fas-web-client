@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { CardBody, CardHead } from "../../../components/atoms/Card";
 import DashField from "../../dashboard/components/DashField";
 import DashAction from "../../dashboard/components/DashAction";
+import RoleSpecificFields from "./RoleSpecificFields";
+import { roleAccessConfig } from "./roleAccessConfig";
 import {
   useRoles,
   useAssignRole,
@@ -15,6 +17,10 @@ import {
 import { userExistsByEmail } from "../../auth/api/authApi";
 import { useCountries } from "../../countries/hooks/useCountries";
 import { useCompetitions } from "../../competitions/hooks/useCompetitions";
+import { useTeams, useLinkTeamUser } from "../../teams/hooks/useTeams";
+import { usePlayers, useLinkPlayerUser } from "../../players/hooks/usePlayers";
+import { useCoaches, useLinkCoachUser } from "../../coaching/hooks/useCoaching";
+import { useReferees, useLinkRefereeUser } from "../../officials/hooks/useOfficials";
 
 const PERMISSION = "roles:assign";
 const PROFILE_FIELDS = [
@@ -23,18 +29,14 @@ const PROFILE_FIELDS = [
   ["phone", "Phone", { maxLength: 20, placeholder: "+57…" }],
   ["city", "City", { maxLength: 50 }],
 ];
-const EDITOR_SCOPE_BY_ROLE = {
-  EDITOR_COUNTRY: "COUNTRY",
-  EDITOR_LEAGUE: "LEAGUE",
-};
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
  * Formulario único de alta/edición de acceso (FP-69).
  *
- * En modo creación pide contraseña, rol y scope opcional; en modo edición
- * precarga email, rol y scope del usuario y solo cambia la contraseña si se
- * escribe una nueva. El país siempre se elige en un SELECT.
+ * Los campos cambian según el rol: solo los editores piden país/competición;
+ * club/coach/árbitro piden su ficha para vincularla; el resto ve identidad,
+ * contraseña y rol. El país y la competición son selects, nunca UUID manual.
  */
 const RoleAssignment = ({ user, onClose }) => {
   const { t } = useTranslation();
@@ -42,32 +44,41 @@ const RoleAssignment = ({ user, onClose }) => {
   const roles = useRoles();
   const countries = useCountries({ page: 1, limit: 300 });
   const competitions = useCompetitions({ page: 1, limit: 200 });
+  const teams = useTeams({ page: 1, limit: 500 });
+  const players = usePlayers({ page: 1, limit: 1000 });
+  const coaches = useCoaches({ page: 1, limit: 500 });
+  const referees = useReferees({ page: 1, limit: 500 });
   const access = useUserEditorAccess(user?.id);
   const assign = useAssignRole();
   const create = useAdminCreateUser();
   const update = useAdminUpdateUser();
   const remove = useRemoveRole();
+  const linkTeam = useLinkTeamUser();
+  const linkPlayer = useLinkPlayerUser();
+  const linkCoach = useLinkCoachUser();
+  const linkReferee = useLinkRefereeUser();
   const [result, setResult] = useState(null); // { ok, text }
   const [exists, setExists] = useState(editing);
   const [showRoleTools, setShowRoleTools] = useState(false);
 
+  const assignedScope = access.data?.scopes?.[0];
+  const defaultRole = editing ? access.data?.roles?.[0] ?? "" : "";
+  const defaultCountry =
+    assignedScope?.scopeType === "COUNTRY" ? assignedScope.countryCode ?? "" : "";
+  const defaultCompetition =
+    assignedScope?.scopeType === "LEAGUE" ? assignedScope.competitionId ?? "" : "";
+  const linkKind = roleAccessConfig(defaultRole).link;
+  const linkedEntity = linkKind
+    ? (linkKind === "team"
+      ? teams.data?.items
+      : linkKind === "player"
+        ? players.data?.items
+        : linkKind === "coach"
+          ? coaches.data?.items
+          : referees.data?.items)?.find((row) => row.userId === user?.id)
+    : null;
 
-  const assigned = access.data?.scopes?.[0];
-  const defaultRole = editing
-    ? access.data?.roles?.[0] ?? ""
-    : "";
-  const defaultCountry = editing
-    ? assigned?.scopeType === "COUNTRY"
-      ? assigned.countryCode ?? ""
-      : ""
-    : "";
-  const defaultCompetition = editing
-    ? assigned?.scopeType === "LEAGUE"
-      ? assigned.competitionId ?? ""
-      : ""
-    : "";
-
-  const { register, handleSubmit, getValues, watch, formState: { errors } } = useForm({
+  const { register, handleSubmit, getValues, watch, setValue, formState: { errors } } = useForm({
     values: {
       email: editing ? access.data?.email ?? user?.email ?? "" : "",
       roleCode: defaultRole,
@@ -78,19 +89,18 @@ const RoleAssignment = ({ user, onClose }) => {
       city: "",
       country: defaultCountry,
       competitionId: defaultCompetition,
+      entityId: linkedEntity?.id ?? "",
     },
   });
 
   const roleCode = watch("roleCode");
-  const scopeType = EDITOR_SCOPE_BY_ROLE[roleCode];
-  const busy = assign.isPending || create.isPending || update.isPending || remove.isPending;
-
-  const clean = (values) =>
-    Object.fromEntries(
-      Object.entries(values)
-        .map(([k, v]) => [k, typeof v === "string" ? v.trim() : v])
-        .filter(([, v]) => v !== ""),
-    );
+  const config = roleAccessConfig(roleCode);
+  const entityId = watch("entityId");
+  const country = watch("country");
+  const competitionId = watch("competitionId");
+  const busy =
+    assign.isPending || create.isPending || update.isPending || remove.isPending ||
+    linkTeam.isPending || linkPlayer.isPending || linkCoach.isPending || linkReferee.isPending;
 
   const countryOptions = (countries.data?.items ?? [])
     .filter((c) => /^[A-Za-z]{2}$/.test(c.isoCode ?? ""))
@@ -99,44 +109,76 @@ const RoleAssignment = ({ user, onClose }) => {
   const competitionOptions = (competitions.data?.items ?? [])
     .map((c) => ({ value: c.id, label: c.name }))
     .sort((a, b) => a.label.localeCompare(b.label));
+  const entityData = {
+    team: teams.data?.items ?? [],
+    player: players.data?.items ?? [],
+    coach: coaches.data?.items ?? [],
+    referee: referees.data?.items ?? [],
+  };
+  const entitiesLoading =
+    teams.isLoading || players.isLoading || coaches.isLoading || referees.isLoading;
 
   const submit = handleSubmit(async (values) => {
     setResult(null);
-    const input = clean(values);
-    if (scopeType === "COUNTRY") input.countryCode = (input.country ?? "").toUpperCase();
+    const input = { ...values };
+    delete input.entityId;
     delete input.country;
-    if (scopeType === "LEAGUE" && !UUID_RE.test(input.competitionId ?? "")) {
-      setResult({ ok: false, text: t("editorAccess.invalidCompetition", "Competition ID must be a UUID.") });
+    if (config.scope === "COUNTRY") {
+      input.countryCode = (values.country ?? "").toUpperCase();
+      if (!/^[A-Z]{2}$/.test(input.countryCode)) {
+        setResult({ ok: false, text: t("editorAccess.invalidCountry", "Select a country.") });
+        return;
+      }
+    }
+    if (config.scope === "LEAGUE") {
+      if (!UUID_RE.test(values.competitionId ?? "")) {
+        setResult({ ok: false, text: t("editorAccess.invalidCompetition", "Select a competition.") });
+        return;
+      }
+      input.competitionId = values.competitionId;
+    }
+    if (config.link && !entityId) {
+      setResult({ ok: false, text: t("admin.selectProfile", "Select a profile to link.") });
       return;
     }
     try {
-      const ok = editing
+      const created = editing ? null : await create.mutateAsync({
+        email: input.email,
+        password: input.password,
+        roleCode: input.roleCode,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        phone: input.phone,
+        scopeType: config.scope ?? undefined,
+        countryCode: config.scope === "COUNTRY" ? input.countryCode : undefined,
+        competitionId: config.scope === "LEAGUE" ? input.competitionId : undefined,
+      });
+      const saved = editing
         ? await update.mutateAsync({
             userId: user.id,
             password: input.password || undefined,
             roleCode: input.roleCode,
-            scopeType,
-            countryCode: scopeType === "COUNTRY" ? input.countryCode : undefined,
-            competitionId: scopeType === "LEAGUE" ? input.competitionId : undefined,
+            scopeType: config.scope ?? undefined,
+            countryCode: config.scope === "COUNTRY" ? input.countryCode : undefined,
+            competitionId: config.scope === "LEAGUE" ? input.competitionId : undefined,
           })
-        : await create.mutateAsync({
-            email: input.email,
-            password: input.password,
-            roleCode: input.roleCode,
-            firstName: input.firstName,
-            lastName: input.lastName,
-            phone: input.phone,
-            scopeType,
-            countryCode: scopeType === "COUNTRY" ? input.countryCode : undefined,
-            competitionId: scopeType === "LEAGUE" ? input.competitionId : undefined,
-          });
+        : created;
+      if (!saved) throw new Error(t("admin.userCreateFailed", "The API did not save the user."));
+
+      if (config.link) {
+        const accountId = editing ? user.id : created?.id;
+        if (!accountId) throw new Error(t("admin.userLinkMissing", "User saved, but the profile could not be linked."));
+        if (config.link === "team") await linkTeam.mutateAsync({ teamId: entityId, userId: accountId });
+        if (config.link === "player") await linkPlayer.mutateAsync({ playerId: entityId, userId: accountId });
+        if (config.link === "coach") await linkCoach.mutateAsync({ coachId: entityId, userId: accountId });
+        if (config.link === "referee") await linkReferee.mutateAsync({ refereeId: entityId, userId: accountId });
+      }
+
       setResult({
-        ok,
-        text: ok
-          ? editing
-            ? t("admin.userUpdated", "User updated.")
-            : t("admin.userCreated", "User created with password and access assigned.")
-          : t("admin.userCreateFailed", "The API did not save the user."),
+        ok: true,
+        text: editing
+          ? t("admin.userUpdated", "User updated.")
+          : t("admin.userCreated", "User created with password and access assigned."),
       });
     } catch (e) {
       setResult({ ok: false, text: e.message });
@@ -196,32 +238,24 @@ const RoleAssignment = ({ user, onClose }) => {
               })} />
             </DashField>
           ))}
-          {scopeType !== "LEAGUE" && (
-            <DashField label={scopeType === "COUNTRY"
-              ? t("editorAccess.countryIso", "Country (ISO alpha-2)")
-              : t("admin.countryNewAccounts", "Country (new accounts)")}>
-              <select className="dash-select" {...register("country")}>
-                <option value="">
-                  {countries.isLoading ? "Loading countries…" : "Select a country"}
-                </option>
-                {countryOptions.map((country) => (
-                  <option key={country.value} value={country.value}>{country.label}</option>
-                ))}
-              </select>
-            </DashField>
-          )}
-          {scopeType === "LEAGUE" && (
-            <DashField label={t("editorAccess.competition", "Competition")}>
-              <select className="dash-select" {...register("competitionId")}>
-                <option value="">
-                  {competitions.isLoading ? "Loading competitions…" : "Select a competition"}
-                </option>
-                {competitionOptions.map((c) => (
-                  <option key={c.value} value={c.value}>{c.label}</option>
-                ))}
-              </select>
-            </DashField>
-          )}
+          <RoleSpecificFields
+            roleCode={roleCode}
+            value={{ countryCode: country, competitionId, entityId }}
+            onChange={(patch) => {
+              if (patch.countryCode !== undefined) setValue("country", patch.countryCode);
+              if (patch.competitionId !== undefined) setValue("competitionId", patch.competitionId);
+              if (patch.entityId !== undefined) setValue("entityId", patch.entityId);
+            }}
+            data={{
+              countryOptions,
+              competitionOptions,
+              countries,
+              competitions,
+              entities: entityData,
+              entitiesLoading,
+            }}
+            disabled={busy}
+          />
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
             <DashAction type="submit" permission={PERMISSION} disabled={busy}>
               {editing ? t("actions.saveChanges", "Save changes") : t("actions.createUser", "Create user")}
@@ -258,13 +292,6 @@ const RoleAssignment = ({ user, onClose }) => {
                 {t("actions.removeRole", "Remove role")}
               </DashAction>
             </div>
-          )}
-          {scopeType && (
-            <p style={{ marginTop: 8, fontSize: 12, color: "var(--text3)" }}>
-              {scopeType === "COUNTRY"
-                ? t("admin.scopeCountryHint", "Creating/saving this user assigns EDITOR_COUNTRY and the selected country.")
-                : t("admin.scopeLeagueHint", "Creating/saving this user assigns EDITOR_LEAGUE and the selected competition.")}
-            </p>
           )}
         </form>
         {result && (
