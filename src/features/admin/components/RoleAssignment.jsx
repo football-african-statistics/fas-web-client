@@ -14,7 +14,6 @@ import {
   useRemoveRole,
   useUserEditorAccess,
 } from "../../auth/hooks/useAuthApi";
-import { userExistsByEmail } from "../../auth/api/authApi";
 import { useCountries } from "../../countries/hooks/useCountries";
 import { useCompetitions } from "../../competitions/hooks/useCompetitions";
 import { useTeams, useLinkTeamUser } from "../../teams/hooks/useTeams";
@@ -58,7 +57,6 @@ const RoleAssignment = ({ user, onClose }) => {
   const linkCoach = useLinkCoachUser();
   const linkReferee = useLinkRefereeUser();
   const [result, setResult] = useState(null); // { ok, text }
-  const [exists, setExists] = useState(editing);
   const [showRoleTools, setShowRoleTools] = useState(false);
 
   const assignedScope = access.data?.scopes?.[0];
@@ -185,17 +183,6 @@ const RoleAssignment = ({ user, onClose }) => {
     }
   });
 
-  const checkEmail = async () => {
-    const email = getValues("email")?.trim();
-    setExists(null);
-    if (!email) return;
-    try {
-      setExists(await userExistsByEmail(email));
-    } catch {
-      setExists(null);
-    }
-  };
-
   return (
     <>
       <CardHead title={editing
@@ -210,7 +197,7 @@ const RoleAssignment = ({ user, onClose }) => {
               className="dash-input"
               placeholder="user@example.com"
               disabled={editing}
-              {...register("email", { required: "Email is required", onBlur: checkEmail })}
+              {...register("email", { required: "Email is required" })}
             />
           </DashField>
           <DashField label={t("auth.password", "Password")} error={errors.password?.message}>
@@ -218,7 +205,6 @@ const RoleAssignment = ({ user, onClose }) => {
               type="password"
               className="dash-input"
               autoComplete="new-password"
-              placeholder={editing ? t("admin.passwordKeep", "Leave blank to keep it") : ""}
               {...register("password", {
                 minLength: { value: 8, message: "Min 8 characters" },
                 required: editing ? false : "Password is required",
@@ -268,11 +254,6 @@ const RoleAssignment = ({ user, onClose }) => {
               >
                 {t("actions.role", "Role")}
               </button>
-            )}
-            {exists !== null && !editing && (
-              <span style={{ fontSize: 12, color: exists ? "var(--green)" : "var(--gold)" }}>
-                {exists ? "Existing account" : "New account — it will be created"}
-              </span>
             )}
           </div>
           {editing && showRoleTools && (
