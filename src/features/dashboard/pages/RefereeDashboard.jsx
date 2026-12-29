@@ -1,6 +1,5 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
-import { useSelector, useDispatch } from "react-redux";
 import { useTranslation } from "react-i18next";
 import DashboardTopbar from "../components/DashboardTopbar";
 import DashSection from "../components/DashSection";
@@ -8,12 +7,10 @@ import DashStats from "../components/DashStats";
 import DashAction from "../components/DashAction";
 import DashInfoRow from "../components/DashInfoRow";
 import DashField from "../components/DashField";
-import EntityForm from "../components/EntityForm";
 import EntityTable from "../components/EntityTable";
 import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useAuth } from "../../auth/hooks/useAuth";
-import { selectAppointments, addAppointment, removeAppointment } from "../../../app/slices/dataSlice";
 import {
   useReferees,
   useReferee,
@@ -60,18 +57,12 @@ const LinkRefereeCard = ({ onLink }) => {
 LinkRefereeCard.propTypes = { onLink: PropTypes.func.isRequired };
 
 /**
- * Referee panel: availability, appointments (own match assignments), certs.
- *
- * API-first: la ficha es la vinculada por el admin (myReferee) o, si no hay, la
- * elegida en el cliente (myRefereeLink). Con ella, el perfil, las
- * designaciones (refereeMatchHistory, que carga el admin con refereeAssign) y
- * las evaluaciones vienen de la API. Si no, se ofrece vincularla y se mantienen
- * las designaciones de demostración (dataSlice).
+ * Referee panel: real referee profile (myReferee or local link), appointments
+ * from refereeMatchHistory and real evaluations. No mock/demo data.
  */
 const RefereeDashboard = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const dispatch = useDispatch();
   const myReferee = useMyReferee({ enabled: Boolean(getIdToken()) });
   const [localId, setLocalId] = useState(() => getLinkedRefereeId(user?.email));
   const serverLinked = Boolean(myReferee.data);
@@ -80,8 +71,6 @@ const RefereeDashboard = () => {
   const history = useRefereeMatchHistory(linkedId);
   const evaluations = useRefereeEvaluations(linkedId);
   const summary = useRefereeEvaluationSummary(linkedId);
-  const appointments = useSelector(selectAppointments);
-  const mine = appointments.filter((a) => a.refereeEmail === user?.email);
 
   const real = myReferee.data ?? referee.data;
   const link = (id) => { setLinkedRefereeId(user?.email, id); setLocalId(id); };
@@ -114,10 +103,10 @@ const RefereeDashboard = () => {
           { value: fmt1(s?.avgOverall), label: "Avg. rating", variant: "white" },
           { value: real.isActive ? "Active" : "Inactive", label: "Status", variant: real.isActive ? "green" : "white" },
         ] : [
-          { value: mine.length, label: t("sections.appointments") },
-          { value: "118", label: "Yellow cards", variant: "gold" },
-          { value: "6", label: "Red cards", variant: "red" },
-          { value: "8.6", label: "Rating", variant: "white" },
+          { value: "—", label: t("sections.appointments") },
+          { value: "—", label: "Evaluations", variant: "gold" },
+          { value: "—", label: "Avg. rating", variant: "white" },
+          { value: "—", label: "Status", variant: "white" },
         ]} />
       </DashSection>
 
@@ -125,37 +114,29 @@ const RefereeDashboard = () => {
         actions={<DashAction permission="profile:edit">{t("actions.editProfile")}</DashAction>}>
         <Card><CardBody>
           <div style={{ fontFamily: "var(--head)", fontSize: 24, fontWeight: 900 }}>{real ? fullName(real) : user?.name}</div>
-          <div style={{ marginTop: 8, display: "flex", gap: 6 }}>
-            {real ? (
-              <>
+          {real ? (
+            <>
+              <div style={{ marginTop: 8, display: "flex", gap: 6 }}>
                 <Badge variant="gold">{real.isFifaBadge ? "FIFA" : real.badgeType || "—"}</Badge>
                 <Badge variant={real.isActive ? "green" : "dim"}>{real.isActive ? "Active" : "Inactive"}</Badge>
-              </>
-            ) : (
-              <><Badge variant="gold">FIFA Elite</Badge><Badge variant="green">Active</Badge></>
-            )}
-          </div>
-          {real && (
-            <div style={{ marginTop: 16 }}>
-              <DashInfoRow label="Badge">{real.badgeType || "—"}</DashInfoRow>
-              <DashInfoRow label="Division">{real.refereeDivision ?? "—"}</DashInfoRow>
-              <DashInfoRow label="Nationality">{real.nationality || "—"}</DashInfoRow>
-              <DashInfoRow label="City">{real.city || "—"}</DashInfoRow>
-              {!serverLinked && (
-                <DashInfoRow label={t("dash.referee.realProfile", "Real profile")}>
-                  <button type="button" className="dash-btn dash-btn-o" onClick={unlink}>{t("dash.player.change", "Change")}</button>
-                </DashInfoRow>
-              )}
+              </div>
+              <div style={{ marginTop: 16 }}>
+                <DashInfoRow label="Badge">{real.badgeType || "—"}</DashInfoRow>
+                <DashInfoRow label="Division">{real.refereeDivision ?? "—"}</DashInfoRow>
+                <DashInfoRow label="Nationality">{real.nationality || "—"}</DashInfoRow>
+                <DashInfoRow label="City">{real.city || "—"}</DashInfoRow>
+                {!serverLinked && (
+                  <DashInfoRow label={t("dash.referee.realProfile", "Real profile")}>
+                    <button type="button" className="dash-btn dash-btn-o" onClick={unlink}>{t("dash.player.change", "Change")}</button>
+                  </DashInfoRow>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="dash-empty" style={{ marginTop: 10 }}>
+              {t("dash.referee.noProfile", "No referee profile linked yet.")}
             </div>
           )}
-        </CardBody></Card>
-      </DashSection>
-
-      <DashSection id="availability" title={t("sections.availability")} icon="calendar-days"
-        actions={<DashAction permission="availability:manage">{t("actions.setAvailability")}</DashAction>}>
-        <Card><CardBody>
-          <DashInfoRow label="This week"><Badge variant="green">Available</Badge></DashInfoRow>
-          <DashInfoRow label="Travel radius">National</DashInfoRow>
         </CardBody></Card>
       </DashSection>
 
@@ -175,35 +156,7 @@ const RefereeDashboard = () => {
             />
           </Card>
         ) : (
-          <>
-            <Card><CardBody>
-              <EntityForm
-                submitLabel={t("actions.addAppointment")}
-                onSubmit={(v) => dispatch(addAppointment({ ...v, refereeEmail: user.email }))}
-                fields={[
-                  { name: "match", label: "Match", required: true, placeholder: "Home vs Away" },
-                  { name: "date", label: "Date", placeholder: "2026-06-20" },
-                  { name: "role", label: "Role", type: "select", options: [
-                    { value: "Center", label: "Center" }, { value: "AR1", label: "Assistant 1" },
-                    { value: "AR2", label: "Assistant 2" }, { value: "VAR", label: "VAR" }, { value: "4th", label: "4th official" },
-                  ] },
-                ]}
-              />
-            </CardBody></Card>
-            <Card style={{ overflowX: "auto" }}>
-              <EntityTable
-                rows={mine}
-                onDelete={(r) => dispatch(removeAppointment(r.id))}
-                deletePermission="availability:manage"
-                empty="No appointments yet — add one above."
-                columns={[
-                  { key: "match", label: "Match" },
-                  { key: "date", label: "Date", align: "center" },
-                  { key: "role", label: "Role", align: "center", render: (r) => <Badge variant="gold">{r.role}</Badge> },
-                ]}
-              />
-            </Card>
-          </>
+          <Card><CardBody><div className="dash-empty">{t("dash.referee.noAppointments", "Link a referee profile to see your appointments.")}</div></CardBody></Card>
         )}
       </DashSection>
 
@@ -230,19 +183,10 @@ const RefereeDashboard = () => {
         </DashSection>
       )}
 
-      <DashSection id="documents" title={t("sections.certifications")} icon="medal"
-        actions={<DashAction permission="documents:manage" variant="o">{t("actions.uploadCertificate")}</DashAction>}>
-        <Card><CardBody>
-          <DashInfoRow label="FIFA badge 2025"><Badge variant="green">Verified</Badge></DashInfoRow>
-          <DashInfoRow label="Fitness test"><Badge variant="green">Passed</Badge></DashInfoRow>
-        </CardBody></Card>
-      </DashSection>
-
       <DashSection id="billing" title={t("sections.billing")} icon="credit-card"
         actions={<DashAction permission="billing:manage" variant="o">{t("actions.managePlan")}</DashAction>}>
         <Card><CardBody>
-          <DashInfoRow label="Plan">Referee · €15/yr</DashInfoRow>
-          <DashInfoRow label="Status"><Badge variant="green">Active</Badge></DashInfoRow>
+          <div className="dash-empty">{t("dash.noBillingData", "No billing information available from the backend yet.")}</div>
         </CardBody></Card>
       </DashSection>
     </>

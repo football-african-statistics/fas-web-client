@@ -10,15 +10,9 @@ describe("AgentDashboard", () => {
     expect(screen.getByRole("heading", { name: /Clients/ })).toBeInTheDocument();
   });
 
-  it("exposes client and offer management for the agent", () => {
+  it("shows an empty state instead of demo clients/offers", () => {
     render(<AgentDashboard />, { preloadedState: authState("agent") });
-    expect(screen.getByRole("button", { name: "Represent player" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "New offer" })).toBeInTheDocument();
-  });
-
-  it("lists the agent's existing clients", () => {
-    render(<AgentDashboard />, { preloadedState: authState("agent") });
-    // seed links agent@fas.africa → Sadio Mané
-    expect(screen.getByText("Sadio Mané")).toBeInTheDocument();
+    expect(screen.getByText(/not available in the backend yet/i)).toBeInTheDocument();
+    expect(screen.queryByText("Sadio Mané")).not.toBeInTheDocument();
   });
 });

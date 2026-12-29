@@ -33,9 +33,9 @@ describe("UsersTable", () => {
   });
   afterEach(() => clearTokens());
 
-  it("shows the demo accounts without an API session", () => {
+  it("asks to sign in without an API session (no demo accounts)", () => {
     render(<UsersTable />, { preloadedState: authState("platform_admin") });
-    expect(screen.getByText("admin@fas.africa")).toBeInTheDocument();
+    expect(screen.getByText(/Sign in with an administrator account/i)).toBeInTheDocument();
     expect(graphqlRequest.mock.calls.some((c) => c[0].includes("query Users"))).toBe(false);
   });
 

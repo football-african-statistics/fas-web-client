@@ -20,7 +20,6 @@ describe("AdminSectionPage", () => {
     renderAt("/internal/control/users/users");
     // La sección de usuarios se muestra como "Users" dentro de User Management.
     expect(screen.getAllByRole("heading", { name: /Users/ }).length).toBeGreaterThan(0);
-    expect(screen.getByText("admin@fas.africa")).toBeInTheDocument();
   });
 
   it("redirects the removed editor-access route to the unified users page", () => {

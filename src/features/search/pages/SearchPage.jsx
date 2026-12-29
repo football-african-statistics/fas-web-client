@@ -8,8 +8,6 @@ import { useCompetitionsSearch } from "../../competitions/hooks/useCompetitions"
 import { useValuedPlayers } from "../../marketValue/data/marketValue";
 import { useNews } from "../../news/data/useNews";
 import { newsText } from "../../news/components/newsText";
-import { agentsOf, agentPath } from "../../directories/data/mockAgents";
-import { AFRICA_COUNTRY_LIST } from "../../map/data/africaCountries";
 import { fullName } from "../../../lib/entityFormat";
 import { staticEntries, playerEntries, searchEntries, matchScore, fold } from "../data/searchIndex";
 
@@ -38,8 +36,7 @@ const SearchPage = () => {
 
   // El índice se rehace cuando llegan los jugadores (que también cargan las ligas y clubes de la API).
   const entries = useMemo(() => {
-    const agents = AFRICA_COUNTRY_LIST.flatMap((c) => agentsOf(c.iso).map((a) => ({ type: "agents", key: `agent|${c.iso}|${a.id}`, text: a.name, sub: a.agency ?? c.name, to: agentPath(c.iso, a.id) })));
-    return [...playerEntries(players.data ?? [], lang), ...staticEntries(lang, t), ...agents];
+    return [...playerEntries(players.data ?? [], lang), ...staticEntries(lang, t)];
   }, [players.data, lang, t]);
 
   const groups = useMemo(() => {

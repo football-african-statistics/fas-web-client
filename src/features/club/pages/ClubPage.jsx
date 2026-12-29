@@ -35,60 +35,8 @@ const buildSquad = (roster) => {
   return obj;
 };
 
-/* Contenido de demostración (Canon Yaoundé) mientras la API no tenga equipos. */
-const fixtures = [
-  { date: "May 12 · MD22", match: "Canon Yaoundé vs Coton Sport", score: "3–1", scoreV: "var(--green)" },
-  { date: "May 5 · MD21", match: "Eding Sport vs Canon Yaoundé", score: "1–1", scoreV: "var(--gold)" },
-  { date: "Apr 28 · MD20", match: "Canon Yaoundé vs Fovu Baham", score: "2–0", scoreV: "var(--green)" },
-  { date: "May 19 · MD23 — NEXT", match: "PWD Bamenda vs Canon Yaoundé", score: "vs", scoreV: "var(--text3)", next: true },
-];
-
-const squad = {
-  Goalkeepers: [{ n: 1, name: "René Mbida", pos: "GK" }, { n: 13, name: "Hilaire Mfede", pos: "GK" }],
-  Defenders: [
-    { n: 2, name: "Raoul Lélé", pos: "RB" }, { n: 3, name: "Jean-Claude Mfou", pos: "CB" },
-    { n: 4, name: "Ernest Atangana", pos: "CB" }, { n: 5, name: "Boris Efon", pos: "LB" },
-  ],
-  Midfielders: [
-    { n: 6, name: "Ernest Mabouka", pos: "CM" }, { n: 8, name: "Denis Onana Jr.", pos: "CM" }, { n: 14, name: "Guy Blaise Nkolo", pos: "DM" },
-  ],
-  "Strikers / Wingers": [
-    { n: 9, name: "Stéphane Bahoken ★", pos: "ST", star: true }, { n: 10, name: "Patrick Ekeng Jr.", pos: "SS" },
-    { n: 11, name: "Cédric Djim", pos: "LW" }, { n: 19, name: "Marc Ondoua", pos: "RW" },
-  ],
-};
-
-/*
- * Presidente, fundación, estadio, equipaciones, web y dirección: la API no tiene
- * estos campos en TeamType. Se muestran con valores de ejemplo (marcados con *)
- * hasta que el backend los exponga.
- */
-const DEMO_IDENTITY = {
-  president: "Mbappé Léppé",
-  founded: "1930",
-  stadium: "Stade Ahmadou Ahidjo",
-  capacity: "38,500",
-  website: "canonsportif.cm",
-  address: "BP 1621, Yaoundé, Cameroon",
-};
-
-/** Filas de identidad del club (bloque "Club"), sin el entrenador. */
-const identityRows = (t, { demo }) => ({
-  president: { k: t("pages.club.kPresident"), v: DEMO_IDENTITY.president, demo },
-  founded: { k: t("pages.club.kFounded"), v: DEMO_IDENTITY.founded, demo },
-  stadium: { k: t("pages.club.kStadium"), v: DEMO_IDENTITY.stadium, demo },
-  capacity: { k: t("pages.club.kCapacity"), v: DEMO_IDENTITY.capacity, demo },
-  address: { k: t("pages.club.kAddress"), v: DEMO_IDENTITY.address, demo },
-  website: { k: t("pages.club.kWebsite"), v: DEMO_IDENTITY.website, vClassName: "blue", demo },
-});
-
 /** Categoría del equipo (enum de la API: MASCULINE, FEMININE…) en el idioma activo. */
 const genderLabel = (t, gender) => (gender ? t(`pages.club.gender.${gender}`, gender) : "—");
-
-const kitRows = (t, { demo }) => [
-  { k: t("pages.club.kHomeKit"), v: t("pages.club.vHomeKit"), demo },
-  { k: t("pages.club.kAwayKit"), v: t("pages.club.vAwayKit"), demo },
-];
 
 /**
  * Tarjeta "Detalles del club" por bloques (Club, Competición, Equipación,
@@ -245,7 +193,6 @@ const ApiClubView = ({ team }) => {
   const foreigners = new Set(roster.map((p) => p.nationality).filter(Boolean)).size;
   const fixturesRows = teamFixtures(matches, team.id, ctx.teamName);
 
-  const id = identityRows(t, { demo: true });
   // Estadio real: el más repetido en sus partidos como local (la API no tiene
   // estadio en TeamType, pero cada partido trae `stadiumId`).
   const homeStadium = ctx.stadiumOf(mostFrequent(matches.filter((m) => m.homeTeamId === team.id).map((m) => m.stadiumId)));
@@ -254,12 +201,11 @@ const ApiClubView = ({ team }) => {
         { k: t("pages.club.kStadium"), v: homeStadium.city?.name ? `${homeStadium.name} · ${homeStadium.city.name}` : homeStadium.name },
         { k: t("pages.club.kCapacity"), v: homeStadium.capacity ? homeStadium.capacity.toLocaleString() : "—" },
       ]
-    : [id.stadium, id.capacity];
+    : [];
   const detailSections = [
     { title: t("pages.club.secClub", "Club"), rows: [
-      id.president,
       { k: t("pages.club.kHeadCoach"), v: coach ? fullName(coach) : "—", vClassName: coach ? "gold" : undefined, vStyle: coach ? { cursor: "pointer" } : undefined, onClick: coach ? () => navigate(`/coach?coach=${coach.id}`) : undefined },
-      id.founded, ...stadiumRows, id.address, id.website,
+      ...stadiumRows,
     ] },
     { title: t("pages.club.secCompetition", "Competition"), rows: [
       { k: t("pages.club.kCompetition", "Competition"), v: competition?.name ?? "—", vClassName: competition ? "blue" : undefined, vStyle: competition ? { cursor: "pointer" } : undefined, onClick: competition ? () => navigate(`/league/${competition.id}`) : undefined },
@@ -267,7 +213,6 @@ const ApiClubView = ({ team }) => {
       { k: t("pages.club.kCategory", "Category"), v: genderLabel(t, team.teamGender) },
       ...(team.isNationalTeam ? [{ k: "FIFA ranking", v: team.fifaRanking ? `#${team.fifaRanking}` : "—" }] : []),
     ] },
-    { title: t("pages.club.secKit", "Kit"), rows: kitRows(t, { demo: true }) },
     { title: t("pages.club.secSquad", "Squad"), rows: [
       { k: t("pages.club.kSquadSize", "Squad size"), v: String(roster.length) },
       { k: t("pages.club.kAvgAge", "Average age"), v: avgAge },
@@ -377,51 +322,6 @@ const ClubsDirectory = () => {
   );
 };
 
-/* ─────────────── Demo (sin equipos en la API) ─────────────── */
-
-const MockClubView = () => {
-  const navigate = useNavigate();
-  const { t } = useTranslation();
-  const mockIdentity = identityRows(t, { demo: false });
-  return (
-    <div>
-      <div className="club-hero">
-        <div className="clu-inner">
-          <div className="clu-crest">⚽</div>
-          <div>
-            <div className="clu-name">Canon Yaoundé</div>
-            <div className="clu-full">{t("pages.club.full")}</div>
-            <div className="clu-meta">
-              <div className="cm-item"><div className="cmi-lbl">{t("pages.club.mStadium")}</div><div className="cmi-val">Stade Ahmadou Ahidjo</div></div>
-              <div className="cm-item"><div className="cmi-lbl">{t("pages.club.mCapacity")}</div><div className="cmi-val">38,500</div></div>
-              <div className="cm-item"><div className="cmi-lbl">{t("pages.club.mTitles")}</div><div className="cmi-val gold">{t("pages.club.vTitles")}</div></div>
-              <div className="cm-item"><div className="cmi-lbl">{t("pages.club.mPosition")}</div><div className="cmi-val green">{t("pages.club.vPosition")}</div></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="wrap">
-        <div className="grid-2">
-          <div>
-            {/* Toda la ficha es de demostración: sin asteriscos. */}
-            <ClubDetailsCard sections={[
-              { title: t("pages.club.secClub", "Club"), rows: [
-                mockIdentity.president,
-                { k: t("pages.club.kHeadCoach"), v: "Jean-Paul Akono", vClassName: "gold", vStyle: { cursor: "pointer" }, onClick: () => navigate("/coach") },
-                mockIdentity.founded, mockIdentity.stadium, mockIdentity.capacity, mockIdentity.address, mockIdentity.website,
-              ] },
-              { title: t("pages.club.secKit", "Kit"), rows: kitRows(t, { demo: false }) },
-            ]} />
-            <FixturesCard rows={fixtures} />
-          </div>
-          <SquadCard groups={squad} badge={t("pages.club.squadBadge")} />
-        </div>
-      </div>
-    </div>
-  );
-};
-
 /**
  * Clubes. API-first:
  * - `/club?team=<id>`: ficha real del club (federación, competición y posición,
@@ -430,7 +330,7 @@ const MockClubView = () => {
  *   datos de ejemplo marcados como demo hasta que el backend los exponga.
  * - `/club`: directorio de clubes de la API (sin selecciones) + clubes de cada
  *   país por liga (ClubsByCountry, data/countryLeagues.js).
- * - `/club?team=` sin equipos en la API: ficha de demostración (Canon Yaoundé).
+ * - `/club?team=` que no existe en la API: mensaje de no encontrado (sin demo).
  */
 const ClubPage = () => {
   const [params] = useSearchParams();
@@ -440,8 +340,13 @@ const ClubPage = () => {
   const team = wanted ? teams.find((tm) => tm.id === wanted) : null;
 
   if (team) return <ApiClubView team={team} />;
-  // Ficha de demostración solo si se pide un club concreto y la API no tiene equipos.
-  if (wanted && teams.length === 0) return <MockClubView />;
+  if (wanted) {
+    return (
+      <div className="wrap">
+        <div className="dash-empty">{apiTeams.isLoading ? "Loading…" : "Club not found."}</div>
+      </div>
+    );
+  }
   return <ClubsDirectory />;
 };
 

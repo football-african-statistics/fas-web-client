@@ -1,4 +1,3 @@
-import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import DashboardTopbar from "../../dashboard/components/DashboardTopbar";
@@ -8,9 +7,6 @@ import { Card, CardBody } from "../../../components/atoms/Card";
 import Icon from "../../../components/atoms/Icon";
 import { firstAllowedChildPath, navForRole } from "../config/adminNav";
 import { useAuth } from "../../auth/hooks/useAuth";
-import {
-  selectCountries, selectLeagues, selectClubs, selectPlayers,
-} from "../../../app/slices/dataSlice";
 import { useCountries } from "../../countries/hooks/useCountries";
 import { useCompetitions } from "../../competitions/hooks/useCompetitions";
 import { useTeams } from "../../teams/hooks/useTeams";
@@ -26,23 +22,17 @@ const AdminDashboard = () => {
   const { t } = useTranslation();
   const { role } = useAuth();
   const visibleNav = navForRole(role);
-  // Los datos de Redux son seeds de demo (2/2/2/2); el resumen debe leer los
-  // totales reales de la API igual que la portada.
-  const demoCountries = useSelector(selectCountries);
-  const demoLeagues = useSelector(selectLeagues);
-  const demoClubs = useSelector(selectClubs);
-  const demoPlayers = useSelector(selectPlayers);
-
   const countries = useCountries({ page: 1, limit: 1 });
   const leagues = useCompetitions({ page: 1, limit: 1 });
   const clubs = useTeams({ page: 1, limit: 1, isNationalTeam: false });
   const players = usePlayers({ page: 1, limit: 1 });
 
+  // Solo datos reales del backend; si la API aún no responde se muestra "—".
   const totals = {
-    countries: countries.data?.meta?.total ?? demoCountries.length,
-    leagues: leagues.data?.meta?.total ?? demoLeagues.length,
-    clubs: clubs.data?.meta?.total ?? demoClubs.length,
-    players: players.data?.meta?.total ?? demoPlayers.length,
+    countries: countries.data?.meta?.total ?? "—",
+    leagues: leagues.data?.meta?.total ?? "—",
+    clubs: clubs.data?.meta?.total ?? "—",
+    players: players.data?.meta?.total ?? "—",
   };
   const fmt = (n) => Number(n ?? 0).toLocaleString("en-US");
 

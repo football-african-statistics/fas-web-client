@@ -50,11 +50,10 @@ describe("CountryClubPage club details and identity", () => {
     expect(details).toHaveTextContent(id.stadium);
     expect(details).toHaveTextContent("Red / White");
     expect(within(details).getByText(id.website.replace(/^https?:\/\/(www\.)?/, "")).closest("a")).toHaveAttribute("href", id.website);
-    expect(details).toHaveTextContent("Cairo, Egypt");
-    // Contacto generado: dominio reservado .example y teléfono con ceros, sin enlaces.
-    expect(details).toHaveTextContent("info@alahly.example");
-    expect(details).toHaveTextContent("+20 000 000 000");
-    expect(details.querySelector("a[href^='mailto:'], a[href^='tel:']")).toBeNull();
+    expect(details).toHaveTextContent("AddressPending");
+    // No se generan contactos de ejemplo.
+    expect(details).not.toHaveTextContent("info@alahly.example");
+    expect(details).not.toHaveTextContent("+20 000 000 000");
     expect(details.querySelector(".demo-mark")).toBeNull();
     expect(screen.queryByText("Coaching staff", { selector: ".card-title" })).not.toBeInTheDocument();
     expect(screen.queryByText("Stadium & identity")).not.toBeInTheDocument();
@@ -64,7 +63,7 @@ describe("CountryClubPage club details and identity", () => {
     await screen.findAllByText(egypt["Al Ahly"].coach);
     const staff = screen.getByText("Coaching staff").closest(".card");
     expect(staff).toHaveTextContent(egypt["Al Ahly"].coach);
-    for (const role of ["Assistant coach", "Fitness coach", "Goalkeeping coach", "Physiotherapist", "Kit manager", "Groundsman"]) expect(staff).toHaveTextContent(role);
+    for (const role of ["Assistant coach", "Fitness coach", "Goalkeeping coach"]) expect(staff).not.toHaveTextContent(role);
     expect(screen.queryByText("Club Details")).not.toBeInTheDocument();
     view.unmount();
 

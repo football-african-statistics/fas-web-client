@@ -13,8 +13,8 @@ describe("nationalPlayerProfile", () => {
     expect(x.married).toBe(false);
     expect(x.children).toBeNull();
     expect(x.previousClubs).toEqual([]);
-    expect(x.email).toBe("test.player-name@somefc.example");
-    expect(x.phone).toMatch(/^\+234 000 000 000$/);
+    expect(x.email).toBeNull();
+    expect(x.phone).toBeNull();
     expect(x.mock).toEqual(expect.arrayContaining(["height", "weight", "foot", "contractUntil"]));
     expect(nationalPlayerProfile({ p, iso: "NG", gender: "men" })).toEqual(x); // determinista
   });

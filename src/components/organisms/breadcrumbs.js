@@ -5,7 +5,6 @@ import { AFRICA_COUNTRIES, AFRICA_BY_SLUG } from "../../features/map/data/africa
 import { leaguesFor, findClub, clubSlug } from "../../features/country/data/countryLeagues";
 import { coachOf } from "../../features/coaching/data/coachProfile";
 import { findFifaReferee, displayName } from "../../features/directories/data/refereeProfile";
-import { findAgent } from "../../features/directories/data/mockAgents";
 import { SHORT_NAME, CLUB_CODES } from "../../features/competitions/data/international";
 import { nationalityName } from "../../lib/nationality";
 
@@ -108,7 +107,7 @@ export const crumbsFor = (pathname, search, { t, lang = "en", pageLabel = null }
   }
   if (seg[0] === "agents" && seg[1] && seg[2]) {
     const iso = seg[1].toUpperCase();
-    return trail(section("players"), item("/agents"), { label: country(iso).label }, current(findAgent(iso, seg[2])?.name ?? humanize(seg[2])));
+    return trail(section("players"), item("/agents"), { label: country(iso).label }, current(humanize(seg[2])));
   }
 
   // Competiciones internacionales

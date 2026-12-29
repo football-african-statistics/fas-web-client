@@ -1,6 +1,5 @@
 import PropTypes from "prop-types";
 import { Link, useParams } from "react-router-dom";
-import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import MediaGallery from "../../media/components/MediaGallery";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
@@ -11,7 +10,6 @@ import PersonHeader from "../../../components/molecules/PersonHeader";
 import { Silhouette } from "../../country/components/PlayerTile";
 import ContactButton from "../../messaging/components/ContactButton";
 import FavoriteStar from "../../favorites/components/FavoriteStar";
-import { selectReferees, selectCountries } from "../../../app/slices/dataSlice";
 import {
   useReferee,
   useRefereeMatchHistory,
@@ -27,24 +25,7 @@ import { refereeEmailFor } from "../utils/refereeEmail";
 const fmt1 = (n) => (n === null || n === undefined ? "—" : Number(n).toFixed(1));
 
 
-/* Certificaciones: la API no las tiene. Datos de ejemplo hasta que el backend las exponga. */
-const DEMO_CERTIFICATIONS = [
-  { k: "FIFA badge 2026", v: "Verified", variant: "green" },
-  { k: "CAF fitness test", v: "Passed", variant: "green" },
-  { k: "VAR certification", v: "In progress", variant: "gold" },
-];
-
-const CertificationsCard = () => {
-  const { t } = useTranslation();
-  return (
-    <Card style={{ marginTop: 14 }}>
-      <CardHead title={t("pages.referee.certifications", "Certifications")} />
-      <CardBody>
-        <InfoList rows={DEMO_CERTIFICATIONS.map((c) => ({ k: c.k, v: <Badge variant={c.variant}>{c.v}</Badge> }))} />
-      </CardBody>
-    </Card>
-  );
-};
+/* ─────────────── Ficha real (API) ─────────────── */
 
 /** Barra de una puntuación media (escala 1-10). */
 const ScoreBar = ({ label, value }) => (
@@ -58,8 +39,6 @@ const ScoreBar = ({ label, value }) => (
 );
 
 ScoreBar.propTypes = { label: PropTypes.string.isRequired, value: PropTypes.number };
-
-/* ─────────────── Ficha real (API) ─────────────── */
 
 const ApiRefereeView = ({ referee }) => {
   const { t } = useTranslation();
@@ -149,7 +128,6 @@ const ApiRefereeView = ({ referee }) => {
                 )}
               </CardBody>
             </Card>
-            <CertificationsCard />
           </div>
 
           <Card>
@@ -194,101 +172,18 @@ const ApiRefereeView = ({ referee }) => {
 
 ApiRefereeView.propTypes = { referee: PropTypes.object.isRequired };
 
-/* ─────────────── Demo (árbitros del store, sin API) ─────────────── */
-
-const DEMO_MATCHES = [
-  { date: "May 12", match: "Al Ahly vs Zamalek", role: "REFEREE", score: "2–1" },
-  { date: "Apr 28", match: "Wydad AC vs Espérance", role: "REFEREE", score: "1–1" },
-  { date: "Apr 14", match: "Mamelodi Sundowns vs TP Mazembe", role: "VAR", score: "3–0" },
-  { date: "Mar 30", match: "Egypt vs Ghana", role: "REFEREE", score: "0–0" },
-];
-
-const MockRefereeView = ({ referee }) => {
-  const { t } = useTranslation();
-  const countries = useSelector(selectCountries);
-  const country = countries.find((c) => c.id === referee.countryId)?.name;
-  return (
-    <div>
-      <PersonHeader
-        photo={<Silhouette shirt="#1b1b1b" />}
-        name={referee.name}
-        star={<FavoriteStar kind="referee" refId={referee.id} to={`/referees/${referee.id}`} label={referee.name} />}
-        lines={[[t("pages.referee.title", "Referee"), referee.org].filter(Boolean).join(" · "), referee.nationality || "—"]}
-        badges={<><Badge variant="gold">FIFA</Badge><Badge variant="blue">{referee.org}</Badge><Badge variant="green">{t("pages.referee.active", "Active")}</Badge></>}
-        stats={[
-          { label: t("pages.referee.sMatches", "Matches"), value: referee.games ?? DEMO_MATCHES.length, color: "var(--green)" },
-          { label: t("pages.referee.kNationality", "Nationality"), value: referee.nationality || "—" },
-        ]}
-        aside={<>
-          <div className="ch-lbl">{t("pages.referee.avgRating", "Avg. rating")}</div>
-          <div style={{ fontFamily: "var(--head)", fontSize: 56, fontWeight: 900, color: "var(--green)", lineHeight: 1 }}>8.6</div>
-        </>}
-      />
-      <div className="wrap">
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 12 }}>
-          <ContactButton toEmail={refereeEmailFor(referee.name)} toName={referee.name} subject={`Referee enquiry: ${referee.name}`} variant="o" />
-        </div>
-        <div className="grid-2">
-          <div>
-            <Card style={{ marginBottom: 14 }}>
-              <CardHead title={t("pages.referee.profile", "Profile")} />
-              <CardBody>
-                <InfoList rows={[
-                  { k: t("pages.referee.kNationality", "Nationality"), v: referee.nationality || "—" },
-                  { k: t("pages.referee.kBadge", "Badge"), v: referee.org || "—", vClassName: "gold" },
-                  { k: t("pages.referee.kFederation", "Federation"), v: country || "—" },
-                  { k: t("pages.referee.kStatus", "Status"), v: t("pages.referee.active", "Active"), vClassName: "green" },
-                ]} />
-              </CardBody>
-            </Card>
-            <div className="stat-grid sg3">
-              <StatBox value={String(referee.games ?? "—")} label={t("pages.referee.sMatches", "Matches")} variant="green" />
-              <StatBox value="118" label={t("pages.referee.sYellow", "Yellow cards")} variant="gold" />
-              <StatBox value="6" label={t("pages.referee.sRed", "Red cards")} variant="red" />
-            </div>
-            <CertificationsCard />
-          </div>
-          <Card>
-            <CardHead title={t("pages.referee.matchHistory", "Match history")} />
-            <div>
-              {DEMO_MATCHES.map((m, i) => (
-                <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", borderBottom: i < DEMO_MATCHES.length - 1 ? "1px solid var(--border)" : "none" }}>
-                  <div>
-                    <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{m.date}</div>
-                    <div style={{ fontSize: 12, fontWeight: 600, marginTop: 2 }}>{m.match}</div>
-                  </div>
-                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                    <Badge variant="gold">{m.role}</Badge>
-                    <span style={{ fontFamily: "var(--head)", fontSize: 16, fontWeight: 800 }}>{m.score}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-MockRefereeView.propTypes = { referee: PropTypes.object.isRequired };
-
 /**
- * Ficha pública de un árbitro (`/referees/:id`). API-first: perfil (`referee`),
- * partidos dirigidos (`refereeMatchHistory`) y evaluaciones
- * (`refereeEvaluations` + `refereeEvaluationSummary`). Las certificaciones no
- * existen en la API: se muestran como datos de ejemplo. Si el id es de un
- * árbitro de demostración (store), se muestra su ficha demo.
+ * Ficha pública de un árbitro (`/referees/:id`). Solo datos reales del backend:
+ * perfil (`referee`), partidos dirigidos (`refereeMatchHistory`) y evaluaciones
+ * (`refereeEvaluations` + `refereeEvaluationSummary`). No hay datos de ejemplo.
  */
 const RefereeDetailPage = () => {
   const { id } = useParams();
   const { t } = useTranslation();
   const referee = useReferee(id);
-  const mock = useSelector(selectReferees).find((r) => r.id === id);
-  usePageCrumb(referee.data ? fullName(referee.data) : mock?.name);
+  usePageCrumb(referee.data ? fullName(referee.data) : undefined);
 
   if (referee.data) return <ApiRefereeView referee={referee.data} />;
-  if (mock) return <MockRefereeView referee={mock} />;
   return (
     <div className="wrap">
       <div className="dash-empty">

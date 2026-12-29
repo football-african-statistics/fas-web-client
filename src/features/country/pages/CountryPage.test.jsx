@@ -36,11 +36,11 @@ const renderAt = (route) =>
   );
 
 describe("CountryPage", () => {
-  it("renders the Cameroon demo content on the plain /country route", () => {
+  it("does not render demo content on the plain /country route", () => {
     renderAt("/country");
-    expect(screen.getByText("Cameroon")).toBeInTheDocument();
-    expect(screen.getByText("Elite One Clubs")).toBeInTheDocument();
-    expect(screen.getByText("CMR")).toBeInTheDocument();
+    expect(screen.queryByText("Cameroon")).not.toBeInTheDocument();
+    expect(screen.queryByText("CMR")).not.toBeInTheDocument();
+    expect(document.querySelector('a[href="/country/cameroon/league/cm-d1"]')).toBeNull();
   });
 
   it("renders the country matching the :slug (name + ISO)", () => {
@@ -128,11 +128,10 @@ describe("CountryPage", () => {
     expect(within(section.closest(".card")).getByText("Coton Sport")).toBeInTheDocument();
   });
 
-  it("keeps Cameroon's real league on the plain /country demo route", () => {
+  it("does not fall back to Cameroon's demo league on /country", () => {
     renderAt("/country");
-    const card = screen.getAllByText("Elite One").find((n) => n.classList.contains("ct-name")).closest("a");
-    expect(card).toHaveAttribute("href", "/country/cameroon/league/cm-d1");
-    expect(screen.getByText("Elite One Clubs")).toBeInTheDocument();
+    expect(document.querySelector('a[href="/country/cameroon/league/cm-d1"]')).toBeNull();
+    expect(screen.queryByText("Cameroon")).not.toBeInTheDocument();
   });
 
   it("says when the league does not exist or has no team list", () => {

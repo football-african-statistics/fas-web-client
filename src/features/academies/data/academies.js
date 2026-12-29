@@ -12,10 +12,9 @@ import { buildPerf } from "../../../lib/profilePerf";
  * la liga nacional del país (data/countryLeagues.js).
  */
 import data from "./academies.json";
-import { completeAcademies } from "./mockAcademies";
 
-/** Academias reales (con los huecos rellenados) + generadas en los países con pocas (mockAcademies.js). */
-export const ACADEMIES = completeAcademies(data);
+/** Academias reales (dataset de referencia Wikipedia); sin academias generadas. */
+export const ACADEMIES = data;
 
 export const findAcademy = (id) => ACADEMIES.find((a) => a.id === id) ?? null;
 

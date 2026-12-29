@@ -1,6 +1,4 @@
 import { rngOf } from "../../country/data/clubMatches";
-import { clubContact } from "../../country/data/clubProfile";
-import { clubSlug } from "../../country/data/countryLeagues";
 import { ageFromDob } from "../../../lib/entityFormat";
 
 /*
@@ -46,8 +44,8 @@ export const nationalPlayerProfile = ({ p, iso, gender, real = null, now = new D
     married: real?.married ?? false,
     children: real?.children ?? null,
     previousClubs,
-    email: club ? `${clubSlug(firstName ?? "player")}${lastName ? "." + clubSlug(lastName) : ""}@${clubSlug(club).replace(/-/g, "")}.example` : null,
-    phone: clubContact(iso, club ?? iso).phone,
-    mock: [...(real?.height ? [] : ["height"]), ...(real?.weight ? [] : ["weight"]), "foot", "contractUntil", "email", "phone"],
+    email: null,
+    phone: null,
+    mock: [...(real?.height ? [] : ["height"]), ...(real?.weight ? [] : ["weight"]), "foot", "contractUntil"],
   };
 };

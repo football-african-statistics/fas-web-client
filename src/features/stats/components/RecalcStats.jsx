@@ -1,69 +1,81 @@
 import { useState } from "react";
-import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import DashSection from "../../dashboard/components/DashSection";
 import DashField from "../../dashboard/components/DashField";
 import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
-import { selectLeagues } from "../../../app/slices/dataSlice";
-import { recalcStats } from "../services/recalcService";
+import { useCompetitions, useRecalculateCompetitionStats } from "../../competitions/hooks/useCompetitions";
 
 /**
- * FAS-009 — Recálculo de estadísticas bajo demanda. El operador elige una liga y
- * temporada y dispara el proceso (worker async mock). Muestra progreso en vivo y
- * notifica al finalizar. Todo mock; ver recalcService.js.
+ * Recálculo de estadísticas bajo demanda (FP-55). Usa la mutación real
+ * `competitionStatsRecalculate` (job asíncrono en BullMQ): el worker recalcula
+ * todas las stages y notifica al operador.
  */
 const RecalcStats = () => {
   const { t } = useTranslation();
-  const leagues = useSelector(selectLeagues);
-  const [league, setLeague] = useState("");
-  const [season, setSeason] = useState("2025/26");
-  const [status, setStatus] = useState("idle"); // idle | running | done
-  const [prog, setProg] = useState({ percent: 0, step: "" });
-  const [result, setResult] = useState(null);
+  const competitions = useCompetitions({ page: 1, limit: 200 });
+  const recalc = useRecalculateCompetitionStats();
+  const [competitionId, setCompetitionId] = useState("");
+  const [result, setResult] = useState(null); // { ok, text }
+
+  const rows = competitions.data?.items ?? [];
 
   const run = async () => {
-    setStatus("running"); setResult(null); setProg({ percent: 0, step: "" });
-    const scope = `${leagues.find((l) => l.id === league)?.name || "All leagues"} · ${season}`;
-    const res = await recalcStats({ scope, onProgress: setProg });
-    setResult(res); setStatus("done");
+    if (!competitionId) {
+      setResult({ ok: false, text: t("stats.selectCompetition", "Select a competition first.") });
+      return;
+    }
+    setResult(null);
+    try {
+      const job = await recalc.mutateAsync(competitionId);
+      setResult({
+        ok: true,
+        text: t("stats.queued", "Recalculation queued (job {{job}}).", { job: job?.jobId ?? "—" }),
+      });
+    } catch (e) {
+      setResult({ ok: false, text: e.message });
+    }
   };
 
   return (
     <DashSection id="recalc" title={t("sections.recalc")} icon="calculator">
       <Card><CardBody>
         <div className="dash-form">
-          <DashField label="League">
-            <select className="dash-select" value={league} onChange={(e) => setLeague(e.target.value)} disabled={status === "running"}>
-              <option value="">All leagues</option>
-              {leagues.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          <DashField label={t("sections.competitions", "Competition")}>
+            <select
+              className="dash-select"
+              value={competitionId}
+              onChange={(e) => setCompetitionId(e.target.value)}
+              disabled={recalc.isPending}
+            >
+              <option value="">
+                {competitions.isLoading ? t("common.loading", "Loading…") : t("stats.selectCompetition", "Select a competition")}
+              </option>
+              {rows.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </DashField>
-          <DashField label="Season">
-            <input className="dash-input" value={season} onChange={(e) => setSeason(e.target.value)} disabled={status === "running"} placeholder="2025/26" />
-          </DashField>
         </div>
-        <button type="button" className="dash-btn dash-btn-g" onClick={run} disabled={status === "running"} style={{ marginTop: 4 }}>
-          {status === "running" ? "Recalculating…" : "Recalculate statistics"}
+        <button
+          type="button"
+          className="dash-btn dash-btn-g"
+          onClick={run}
+          disabled={recalc.isPending || !competitionId}
+          style={{ marginTop: 4 }}
+        >
+          {recalc.isPending ? t("stats.recalculating", "Queuing recalc…") : t("stats.recalculate", "Recalculate statistics")}
         </button>
-
-        {status === "running" && (
-          <div style={{ marginTop: 14 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "var(--fs-sm)", color: "var(--text2)", marginBottom: 6 }}>
-              <span>{prog.step}</span><span className="mn">{prog.percent}%</span>
-            </div>
-            <div style={{ height: 8, background: "var(--card2)", borderRadius: 4, overflow: "hidden", border: "1px solid var(--border)" }}>
-              <div style={{ width: `${prog.percent}%`, height: "100%", background: "var(--green)", transition: "width .2s" }} />
-            </div>
-          </div>
-        )}
-
-        {status === "done" && result && (
-          <div role="status" style={{ marginTop: 14, padding: "10px 12px", borderRadius: 6, background: "rgba(0,212,106,.1)", border: "1px solid var(--green-border)", color: "var(--text)", fontSize: 12 }}>
-            <Badge variant="green">✓ Done</Badge>
-            <span style={{ marginLeft: 8 }}>
-              Recalculation complete for <strong>{result.scope}</strong> — {result.models} read models updated.
-            </span>
+        {result && (
+          <div
+            role="status"
+            style={{
+              marginTop: 14, padding: "10px 12px", borderRadius: 6, fontSize: 12,
+              background: result.ok ? "rgba(0,212,106,.1)" : "rgba(230,57,70,.1)",
+              border: `1px solid ${result.ok ? "var(--green-border)" : "var(--red)"}`,
+              color: "var(--text)",
+            }}
+          >
+            {result.ok && <Badge variant="green">✓</Badge>}
+            <span style={{ marginLeft: result.ok ? 8 : 0 }}>{result.text}</span>
           </div>
         )}
       </CardBody></Card>

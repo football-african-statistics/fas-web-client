@@ -1,11 +1,9 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import PageHero from "../../../components/molecules/PageHero";
 import { Card, CardHead } from "../../../components/atoms/Card";
 import ContactButton from "../../messaging/components/ContactButton";
 import FavoriteStar from "../../favorites/components/FavoriteStar";
-import { selectReferees, selectCountries } from "../../../app/slices/dataSlice";
 import { useReferees } from "../../officials/hooks/useOfficials";
 import { useFederations } from "../../governance/hooks/useGovernance";
 import { fullName } from "../../../lib/entityFormat";
@@ -30,16 +28,11 @@ import { isFifaReferee } from "../data/refereeProfile";
  */
 const RefereesDirectoryPage = () => {
   const { t } = useTranslation();
-  const mockReferees = useSelector(selectReferees);
-  const countries = useSelector(selectCountries);
-  const countryName = (cid) => countries.find((c) => c.id === cid)?.name || "—";
-
   const apiReferees = useReferees({ page: 1, limit: 100 });
   const federations = useFederations({ page: 1, limit: 300 });
   const federationName = (id) => federations.data?.items?.find((f) => f.id === id)?.name;
 
   const apiRows = apiReferees.data?.items ?? [];
-  const usingApi = apiRows.length > 0;
   const [iso, setIso] = useCountryFilter();
   const [params] = useSearchParams();
   const type = ["fifa", "national"].includes(params.get("type")) ? params.get("type") : null;
@@ -49,27 +42,16 @@ const RefereesDirectoryPage = () => {
     || matchesCountry(nationality, iso, selected.name)
     || String(countryId ?? "").toUpperCase() === iso;
 
-  const allRows = usingApi
-    ? apiRows.map((r) => ({
-        id: r.id,
-        name: fullName(r),
-        nationality: r.nationality,
-        org: `${r.badgeType}${r.isFifaBadge ? " · FIFA" : ""}`,
-        fifa: Boolean(r.isFifaBadge) || isFifaReferee(fullName(r)),
-        games: r.refereeDivision != null ? `D${r.refereeDivision}` : "—",
-        country: federationName(r.federationId) ?? r.nationality ?? "—",
-        countryId: null,
-      }))
-    : mockReferees.map((r) => ({
-        id: r.id,
-        name: r.name,
-        nationality: r.nationality,
-        org: r.org,
-        fifa: isFifaReferee(r.name),
-        games: r.games,
-        country: countryName(r.countryId),
-        countryId: r.countryId,
-      }));
+  const allRows = apiRows.map((r) => ({
+    id: r.id,
+    name: fullName(r),
+    nationality: r.nationality,
+    org: `${r.badgeType}${r.isFifaBadge ? " · FIFA" : ""}`,
+    fifa: Boolean(r.isFifaBadge) || isFifaReferee(fullName(r)),
+    games: r.refereeDivision != null ? `D${r.refereeDivision}` : "—",
+    country: federationName(r.federationId) ?? r.nationality ?? "—",
+    countryId: null,
+  }));
   const rows = allRows.filter((r) => ofCountry(r.nationality, r.countryId) && (!type || (type === "fifa") === r.fifa));
   const title = type === "fifa" ? t("referees.fifaTitle", "FIFA referees") : type === "national" ? t("referees.nationalTitle", "Non-FIFA referees") : t("referees.dirTitle", "Referees directory");
 

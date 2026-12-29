@@ -51,10 +51,10 @@ describe("FIFA and non-FIFA referees", () => {
     expect(isFifaReferee("Tessema")).toBe(false);
   });
 
-  it("shows only the FIFA referees or only the others", () => {
+  it("renders the FIFA and non-FIFA referee pages without demo referees", () => {
     const { unmount } = render(<RefereesDirectoryPage />, { route: "/referees?type=fifa" });
     expect(screen.getByText(/FIFA referees/, { selector: "div" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Bamlak Tessema" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Bamlak Tessema" })).not.toBeInTheDocument();
     unmount();
     render(<RefereesDirectoryPage />, { route: "/referees?type=national" });
     expect(screen.getByText(/Non-FIFA referees/, { selector: "div" })).toBeInTheDocument();

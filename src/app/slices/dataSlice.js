@@ -13,86 +13,27 @@ import { createSlice, nanoid } from "@reduxjs/toolkit";
  * makeStore with preloadedState and therefore never touch localStorage.
  */
 
-export const STORAGE_KEY = "fas.data";
+export const STORAGE_KEY = "fas.data.v2";
 
 /** Seed so the cross-role demo works out of the box and links resolve. */
 export const SEED = {
-  countries: [
-    { id: "eg", name: "Egypt", code: "EG", confederation: "CAF" },
-    { id: "sn", name: "Senegal", code: "SN", confederation: "CAF" },
-  ],
-  leagues: [
-    { id: "epl", name: "Egyptian Premier League", countryId: "eg", division: 1 },
-    { id: "l1sn", name: "Ligue 1 Sénégal", countryId: "sn", division: 1 },
-  ],
-  clubs: [
-    { id: "ahly", name: "Al Ahly SC", leagueId: "epl", crest: "🦅", ownerEmail: "club@fas.africa", coachEmail: "coach@fas.africa" },
-    { id: "zam", name: "Zamalek SC", leagueId: "epl", crest: "⚪", ownerEmail: null, coachEmail: null },
-  ],
-  players: [
-    { id: "mane", name: "Sadio Mané", clubId: "ahly", position: "FW", number: 10, accountEmail: "player@fas.africa" },
-    { id: "sherif", name: "Mohamed Sherif", clubId: "ahly", position: "FW", number: 9, accountEmail: null },
-  ],
-  appointments: [
-    { id: "ap1", refereeEmail: "referee@fas.africa", match: "Al Ahly vs Zamalek", date: "2026-06-20", role: "Center" },
-  ],
-  clients: [
-    { id: "cl1", agentEmail: "agent@fas.africa", playerId: "mane" },
-  ],
-
-  // ── Contenido mock (sin backend aún) — ingesta, perfiles, media, planes… ──
-  /** Partidos ingresados manualmente o importados (FAS-013/014/015). */
-  matches: [
-    { id: "m1", league: "Egyptian Premier League", date: "2026-05-18", home: "Al Ahly SC", away: "Zamalek SC", homeGoals: 2, awayGoals: 1, scorers: "Sherif 23', 67'; Shikabala 55'", source: "manual", editor: "editor@fas.africa" },
-  ],
-  /** Historial de trabajos de importación (Excel/OCR) — FAS-016. */
+  countries: [],
+  leagues: [],
+  clubs: [],
+  players: [],
+  appointments: [],
+  clients: [],
+  matches: [],
   ingestJobs: [],
-  /** Entrenadores y árbitros (type: "coach" | "referee") — FAS-012. */
-  staff: [
-    { id: "st1", type: "coach", name: "Marcel Koller", nationality: "Switzerland", org: "Al Ahly SC", countryId: "eg", games: 88 },
-    { id: "st2", type: "referee", name: "Bamlak Tessema", nationality: "Ethiopia", org: "CAF Elite Panel", countryId: "eg", games: 210 },
-  ],
-  /** Assets multimedia con moderación (status: pending|approved|rejected) — FAS-017/018. */
-  mediaAssets: [
-    { id: "md1", kind: "video", title: "Al Ahly 2-1 Zamalek — Highlights", entity: "Al Ahly SC", url: "", status: "pending", uploadedBy: "editor@fas.africa", reason: "" },
-    { id: "md2", kind: "image", title: "Sadio Mané celebration", entity: "Sadio Mané", url: "", status: "approved", uploadedBy: "editor@fas.africa", reason: "" },
-  ],
-  /** Planes de membresía configurables — FAS-021. */
-  plans: [
-    { id: "pl1", name: "Clubs", price: 500, duration: "Annual", features: "Standings, teams, players, all contacts", active: true },
-    { id: "pl2", name: "Fans", price: 15, duration: "Annual", features: "Standings, teams", active: true },
-  ],
-  /** Convocatorias de selección nacional — FAS-045. */
-  callUps: [
-    { id: "cu1", country: "Senegal", competition: "AFCON 2025", coach: "Pape Thiaw", players: "S. Mané, K. Koulibaly, É. Mendy, I. Sarr", publishedAt: "2026-06-01" },
-  ],
-  /** Agentes FIFA licenciados — FAS-034. */
-  agents: [
-    { id: "ag1", name: "Fadoul Hassan", license: "FIFA-2024-00123", company: "Elite Africa Sports", contact: "fadoul@example.com", nationality: "Egypt", countryId: "eg", players: "M. Salah, M. Sherif" },
-  ],
-  // ── Datos por usuario (scoped por email) — mensajería, ofertas, favoritos ──
-  /** Hilos de conversación entre usuarios (mensajería / contacto). */
-  threads: [
-    {
-      id: "th1", participants: ["agent@fas.africa", "player@fas.africa"], subject: "Representation",
-      messages: [
-        { from: "agent@fas.africa", text: "Hi Sadio, I'd like to represent you.", at: "2026-07-10T10:00:00.000Z" },
-        { from: "player@fas.africa", text: "Thanks — let's talk this week.", at: "2026-07-10T12:00:00.000Z" },
-      ],
-    },
-  ],
-  /** Entidades seguidas por cada usuario (club/player/league). */
-  favorites: [
-    { id: "fv1", userEmail: "player@fas.africa", kind: "club", refId: "ahly", label: "Al Ahly SC" },
-  ],
-  /** Ofertas entre usuarios (contrato, préstamo, representación…). */
-  offers: [
-    { id: "of1", from: "club@fas.africa", to: "player@fas.africa", subject: "Contract offer", type: "contract", amount: "€120k/yr", note: "2-year deal", status: "pending", at: "2026-07-12T09:00:00.000Z" },
-  ],
-  /** Solicitudes de registro con documentos (FAS-047). */
-  applications: [
-    { id: "app1", email: "newref@example.com", role: "referee", docs: ["FIFA badge.pdf", "ID.jpg"], status: "pending", at: "2026-07-14" },
-  ],
+  staff: [],
+  mediaAssets: [],
+  plans: [],
+  callUps: [],
+  agents: [],
+  threads: [],
+  favorites: [],
+  offers: [],
+  applications: [],
 };
 
 const loadData = () => {

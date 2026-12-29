@@ -31,15 +31,10 @@ describe("RefereeDashboard", () => {
   });
   afterEach(() => localStorage.removeItem("fas.myReferee"));
 
-  it("renders the referee header and availability section", () => {
+  it("renders the referee header and appointments section", () => {
     render(<RefereeDashboard />, { preloadedState: authState("referee") });
     expect(screen.getByRole("heading", { name: "Referee Dashboard" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /Availability/ })).toBeInTheDocument();
-  });
-
-  it("exposes availability management for the referee", () => {
-    render(<RefereeDashboard />, { preloadedState: authState("referee") });
-    expect(screen.getByRole("button", { name: "Set availability" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Appointments/ })).toBeInTheDocument();
   });
 
   it("links the real referee profile and shows API appointments and evaluations", async () => {
