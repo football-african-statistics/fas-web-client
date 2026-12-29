@@ -102,7 +102,7 @@ const LoginPage = () => {
               <Link to="/forgot-password" className="green" style={{ fontWeight: 700 }}>{t("auth.forgotLink")}</Link>
               <div>
                 {t("auth.noAccount")}{" "}
-                <Link to="/register" className="green" style={{ fontWeight: 700 }}>{t("auth.register")}</Link>
+                <Link to="/membership" className="green" style={{ fontWeight: 700 }}>{t("auth.register")}</Link>
               </div>
             </div>
           )}
