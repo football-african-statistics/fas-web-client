@@ -11,6 +11,7 @@ import { resultsOf, fixturesOf } from "../../country/hooks/useLeagueMatches";
 import { loadAllCompetitionMatches } from "../data/allCompetitionMatches";
 import StatusMessage from "../../../components/molecules/StatusMessage";
 import { useUrlParams } from "../../../lib/useUrlParams";
+import { IconText } from "../../../components/atoms/Icon";
 
 const VIEW_PARAM = { view: "results" };
 const PER_LEAGUE = 8;
@@ -53,7 +54,7 @@ const MatchesPage = () => {
         <div role="tablist" style={{ display: "flex", gap: 6, marginBottom: 14 }}>
           {[["results", `🕑 ${t("leagueActivity.resultsTab", "Results")}`], ["fixtures", `📅 ${t("leagueActivity.upcoming", "Upcoming matches")}`]].map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} className={`dash-btn ${tab === id ? "dash-btn-g" : "dash-btn-o"}`} onClick={() => setTab(id)}>
-              {label}
+              <IconText text={label} size={14} />
             </button>
           ))}
         </div>

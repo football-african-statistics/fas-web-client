@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
 import { useTeams, useCreateTeam, useUpdateTeam, useDeleteTeam } from "../hooks/useTeams";
 import { useFederations } from "../../governance/hooks/useGovernance";
+import Icon from "../../../components/atoms/Icon";
 
 const GEO = ["platform:configure", "editorial:access"];
 const GLOBAL = ["platform:configure", "editorial:global"];
@@ -55,7 +56,7 @@ const TeamsAdmin = () => {
         { key: "name", label: "Team" },
         { key: "federation", label: "Federation", render: (r) => federationName(r.federationId) },
         { key: "teamGender", label: "Gender", align: "center" },
-        { key: "isNationalTeam", label: "National", align: "center", render: (r) => (r.isNationalTeam ? "✓" : "—") },
+        { key: "isNationalTeam", label: "National", align: "center", render: (r) => (r.isNationalTeam ? <Icon name="check" size={14} /> : "—") },
       ]}
       toFormValues={(row) => ({
         name: row.name,

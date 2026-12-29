@@ -20,6 +20,7 @@ import IntlParticipation from "../../competitions/components/IntlParticipation";
 import { nationalPlayerPath } from "../../abroad/data/abroad";
 import StatusMessage from "../../../components/molecules/StatusMessage";
 import { participationOf } from "../../competitions/data/international";
+import Icon from "../../../components/atoms/Icon";
 
 const POSITIONS = ["GK", "DF", "MF", "FW"];
 const TABS = ["overview", "squad", "competitions", "honours", "media"];
@@ -191,7 +192,7 @@ const NationalTeamPage = () => {
                 <tbody>
                   {team.competitions.map((c) => (
                     <tr key={c.name}>
-                      <td style={{ fontWeight: 700 }}>{/^Champions|^Winners/i.test(c.best ?? "") ? "🏆 " : ""}{c.name}</td>
+                      <td style={{ fontWeight: 700 }}>{/^Champions|^Winners/i.test(c.best ?? "") ? <Icon name="🏆" size={13} /> : null} {c.name}</td>
                       <td className="c mn">{c.appearances?.count ?? "—"}</td>
                       <td className="c mn">{c.appearances?.first ?? "—"}</td>
                       <td style={{ fontSize: 12 }}>{c.best ?? "—"}</td>

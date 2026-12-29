@@ -5,6 +5,7 @@ import DashField from "../../dashboard/components/DashField";
 import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useCompetitions, useRecalculateCompetitionStats } from "../../competitions/hooks/useCompetitions";
+import Icon from "../../../components/atoms/Icon";
 
 /**
  * Recálculo de estadísticas bajo demanda (FP-55). Usa la mutación real
@@ -74,7 +75,7 @@ const RecalcStats = () => {
               color: "var(--text)",
             }}
           >
-            {result.ok && <Badge variant="green">✓</Badge>}
+            {result.ok && <Badge variant="green"><Icon name="check" size={13} /></Badge>}
             <span style={{ marginLeft: result.ok ? 8 : 0 }}>{result.text}</span>
           </div>
         )}

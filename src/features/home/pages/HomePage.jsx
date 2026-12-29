@@ -51,7 +51,7 @@ const HomePage = () => {
             {activeFeatured.map((f) => (
               <Card key={f.id}>
                 <CardBody style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <div style={{ fontSize: 26 }}>⭐</div>
+                  <div style={{ fontSize: 26 }}><Icon name="⭐" size={26} /></div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 800, fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {teamName(f.teamId)}

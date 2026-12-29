@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { selectFavorites, favoritesOf, addFavorite, removeFavorite } from "../../../app/slices/dataSlice";
+import Icon from "../../../components/atoms/Icon";
 
 /**
  * Estrella para añadir o quitar una ficha (jugador, club, selección,
@@ -54,7 +55,7 @@ const FavoriteStar = ({
   };
   return (
     <button type="button" className={`fav-star${existing ? " on" : ""}`} aria-pressed={!!existing} aria-label={text} title={text} onClick={toggle} style={{ fontSize: size }}>
-      {existing ? "★" : "☆"}
+      <Icon name={existing ? "★" : "☆"} size={size} />
     </button>
   );
 };

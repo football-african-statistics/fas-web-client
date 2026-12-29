@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMyNotifications } from "../hooks/useMyNotifications";
+import Icon from "../../../components/atoms/Icon";
 
 const TYPES = [
   { key: "GOAL", label: "Goals" },
@@ -27,7 +28,7 @@ const NotificationBell = () => {
         aria-label={t("realtime.notifications", "Notifications")}
         style={{ position: "relative", background: "transparent", border: "none", cursor: "pointer", fontSize: 18, lineHeight: 1, padding: 4, color: "inherit" }}
       >
-        🔔
+        <Icon name="bell" size={18} />
         {unread > 0 && (
           <span style={{ position: "absolute", top: -2, right: -2, minWidth: 16, height: 16, padding: "0 4px", borderRadius: 8, background: "var(--red)", color: "#fff", fontSize: "var(--fs-xs)", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>
             {unread > 9 ? "9+" : unread}

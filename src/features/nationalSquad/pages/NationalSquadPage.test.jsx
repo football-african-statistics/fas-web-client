@@ -49,7 +49,7 @@ describe("NationalSquadPage", () => {
     render(<NationalSquadPage />);
     expect(await screen.findByText("Senegal")).toBeInTheDocument();
     expect(screen.getByText("Head coach: Pape Thiaw (Senegal)")).toBeInTheDocument();
-    expect(screen.getByText("Sadio Mané ★")).toBeInTheDocument();
+    expect(screen.getAllByText(/Sadio Mané/).length).toBeGreaterThan(0);
     expect(screen.getByText("Al Nassr")).toBeInTheDocument();
     expect(screen.getByText("€12.5M")).toBeInTheDocument();
     expect(screen.getByText("€15.5M")).toBeInTheDocument();

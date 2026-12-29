@@ -6,6 +6,7 @@ import { Card, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import VideoLink from "../../../components/atoms/VideoLink";
 import Pagination from "../../../components/molecules/Pagination";
+import { IconText } from "../../../components/atoms/Icon";
 
 const PAGE_SIZES = [10, 25, 50];
 const RESULT_ORDER = { W: 2, D: 1, L: 0 };
@@ -94,7 +95,7 @@ const MatchesTable = ({ title, items, columns, selects = [], moreSelects = [], r
                   return (
                     <th key={c.id} className={c.className} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
                       <button type="button" className="fm-sort" aria-label={c.aria} onClick={() => setSort({ key: c.id, dir: active && sort.dir === "desc" ? "asc" : "desc" })}>
-                        {c.label}<span aria-hidden="true" className={`fm-arrow${active ? " on" : ""}`}>{active ? (sort.dir === "asc" ? "▲" : "▼") : "⇅"}</span>
+                        {typeof c.label === "string" ? <IconText text={c.label} size={13} /> : c.label}<span aria-hidden="true" className={`fm-arrow${active ? " on" : ""}`}>{active ? (sort.dir === "asc" ? "▲" : "▼") : "⇅"}</span>
                       </button>
                     </th>
                   );

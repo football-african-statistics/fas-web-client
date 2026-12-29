@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import { getStrategy } from "../api/ownerSearchApi";
+import Icon from "../../../components/atoms/Icon";
 
 /**
  * Dropdown cuyas opciones se cargan del backend (async). Soporta un modo
@@ -221,7 +222,7 @@ const EntityFilterPicker = ({ ownerType, onChange }) => {
       </div>
 
       {selected && (
-        <div style={{ fontSize: 12, color: "var(--green)" }}>✓ Selected: {selected.label}</div>
+        <div style={{ fontSize: 12, color: "var(--green)" }}><Icon name="check" size={13} /> Selected: {selected.label}</div>
       )}
     </div>
   );

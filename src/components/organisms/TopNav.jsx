@@ -165,7 +165,7 @@ const TopNav = () => {
                 className="nav-search"
               />
             </form>
-            <button type="button" className="nav-search-btn" aria-label={t("topnav.openSearch", "Open search")} aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}><Icon name="🔍" size={18} /></button>
+            <button type="button" className="nav-search-btn" aria-label={t("topnav.openSearch", "Open search")} aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}><Icon name="search" size={18} /></button>
             {searchOpen && (
               <form onSubmit={submitSearch} role="search" className="nav-search-pop">
                 <input

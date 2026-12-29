@@ -5,6 +5,7 @@ import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import EntityLogo from "../../../components/atoms/EntityLogo";
 import { GroupCard, MatchRow } from "./IntlParts";
 import { outcomeFor, roundKey } from "../data/international";
+import Icon from "../../../components/atoms/Icon";
 
 const OUTCOME = { W: "var(--green)", D: "var(--text3)", L: "var(--red)" };
 
@@ -26,7 +27,7 @@ const IntlParticipation = ({ entries, teamKey }) => {
           <Card key={`${comp.code}-${edition.season}`}>
             <CardHead
               title={<Link to={to} style={{ color: "inherit", display: "inline-flex", alignItems: "center", gap: 8 }}><EntityLogo src={comp.logo} name={comp.short} size={22} />{comp.short} {edition.label}</Link>}
-              right={<span className={`badge ${reached === "champion" ? "bg" : "bdim"}`}>{reached === "champion" ? `🏆 ${t("intlComp.champion", "Champion")}` : t(`intlComp.rounds.${reached}`, reached ?? "")}</span>}
+              right={<span className={`badge ${reached === "champion" ? "bg" : "bdim"}`}>{reached === "champion" ? <><Icon name="🏆" size={13} /> {t("intlComp.champion", "Champion")}</> : t(`intlComp.rounds.${reached}`, reached ?? "")}</span>}
             />
             <CardBody>
               <div style={{ display: "flex", gap: 14, fontSize: 12, marginBottom: 10, flexWrap: "wrap" }}>

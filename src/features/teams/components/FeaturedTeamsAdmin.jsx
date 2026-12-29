@@ -9,6 +9,7 @@ import {
   useDeleteFeaturedTeam,
 } from "../hooks/useTeams";
 import { useConfederations } from "../../governance/hooks/useGovernance";
+import Icon from "../../../components/atoms/Icon";
 
 const GEO = ["platform:configure", "editorial:access"];
 const LIMIT = 15;
@@ -59,7 +60,7 @@ const FeaturedTeamsAdmin = () => {
       columns={[
         { key: "team", label: "Team", render: (r) => teamName(r.teamId) },
         { key: "featuredReason", label: "Reason", render: (r) => r.featuredReason ?? "—" },
-        { key: "isActive", label: "Active", align: "center", render: (r) => (r.isActive ? "✓" : "—") },
+        { key: "isActive", label: "Active", align: "center", render: (r) => (r.isActive ? <Icon name="check" size={14} /> : "—") },
       ]}
       toFormValues={(row) => ({
         teamId: row.teamId ?? "",

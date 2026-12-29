@@ -1,6 +1,7 @@
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody } from "../../../components/atoms/Card";
+import Icon from "../../../components/atoms/Icon";
 
 /**
  * Failed (mock) checkout result. Reads the failure reason + plan from router
@@ -21,7 +22,7 @@ const CheckoutFailedPage = () => {
     <div className="wrap" style={{ maxWidth: 560 }}>
       <Card style={{ marginTop: 24 }}>
         <CardBody style={{ textAlign: "center", padding: 32 }}>
-          <div style={{ fontSize: 48, lineHeight: 1 }}>❌</div>
+          <div style={{ fontSize: 48, lineHeight: 1 }}><Icon name="❌" size={48} /></div>
           <h1 style={{ fontFamily: "var(--head)", fontSize: 24, fontWeight: 900, margin: "16px 0 8px" }}>
             {t("checkout.failedTitle")}
           </h1>

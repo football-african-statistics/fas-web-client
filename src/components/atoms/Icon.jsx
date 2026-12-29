@@ -9,6 +9,7 @@ import {
   Baby,
   Banknote,
   BarChart3,
+  Bird,
   Bell,
   BookOpen,
   Briefcase,
@@ -33,6 +34,7 @@ import {
   CreditCard,
   Dna,
   Download,
+  DraftingCompass,
   Earth,
   Eye,
   FileText,
@@ -42,11 +44,15 @@ import {
   Gavel,
   Gem,
   Globe,
+  Goal,
   Globe2,
   GraduationCap,
+  Hand,
   Handshake,
   Home,
+  IdCard,
   Image,
+  Info,
   Inbox,
   Key,
   KeyRound,
@@ -67,8 +73,10 @@ import {
   PartyPopper,
   Pencil,
   Plane,
+  Play,
   RefreshCw,
   Repeat2,
+  Ruler,
   Scale,
   ScrollText,
   Search,
@@ -77,10 +85,12 @@ import {
   Snowflake,
   Square,
   Star,
+  Swords,
   Target,
   Ticket,
   Timer,
   TrendingUp,
+  Triangle,
   TriangleAlert,
   Trophy,
   Tv,
@@ -90,6 +100,7 @@ import {
   UserRound,
   Users,
   Venus,
+  Video,
   Volleyball,
   Volume2,
   Wrench,
@@ -108,6 +119,7 @@ const ICONS = {
   banknote: Banknote,
   "bar-chart-3": BarChart3,
   bell: Bell,
+  bird: Bird,
   "book-open": BookOpen,
   briefcase: Briefcase,
   brush: Brush,
@@ -130,6 +142,7 @@ const ICONS = {
   "credit-card": CreditCard,
   dna: Dna,
   download: Download,
+  "drafting-compass": DraftingCompass,
   earth: Earth,
   eye: Eye,
   "file-text": FileText,
@@ -139,13 +152,17 @@ const ICONS = {
   gavel: Gavel,
   gem: Gem,
   globe: Globe,
+  goal: Goal,
   "globe-2": Globe2,
   "graduation-cap": GraduationCap,
+  hand: Hand,
   handshake: Handshake,
   "help-circle": CircleHelp,
   home: Home,
+  "id-card": IdCard,
   image: Image,
   inbox: Inbox,
+  info: Info,
   key: Key,
   "key-round": KeyRound,
   landmark: Landmark,
@@ -165,8 +182,10 @@ const ICONS = {
   "party-popper": PartyPopper,
   pencil: Pencil,
   plane: Plane,
+  play: Play,
   "refresh-cw": RefreshCw,
   "repeat-2": Repeat2,
+  ruler: Ruler,
   scale: Scale,
   "scroll-text": ScrollText,
   search: Search,
@@ -175,10 +194,12 @@ const ICONS = {
   snowflake: Snowflake,
   square: Square,
   star: Star,
+  swords: Swords,
   target: Target,
   ticket: Ticket,
   timer: Timer,
   "trending-up": TrendingUp,
+  triangle: Triangle,
   "triangle-alert": TriangleAlert,
   trophy: Trophy,
   tv: Tv,
@@ -188,6 +209,7 @@ const ICONS = {
   "user-round": UserRound,
   users: Users,
   venus: Venus,
+  video: Video,
   volleyball: Volleyball,
   "volume-2": Volume2,
   wrench: Wrench,
@@ -317,13 +339,37 @@ const EMOJI_ICON = {
   "🦘": "globe-2",
   "🧊": "snowflake",
   "🧑": "user",
+  "⚽": "circle-dot",
+  "🏆": "trophy",
+  "🎥": "video",
+  "📏": "ruler",
+  "📐": "drafting-compass",
+  "🙌": "party-popper",
+  "🤺": "swords",
+  "🤾": "volleyball",
+  "🥅": "goal",
+  "🦶": "footprints",
+  "🪪": "id-card",
+  "✋": "hand",
+  "⚪": "circle",
+  "⚫": "circle",
+  "🔺": "triangle",
+  "🦅": "bird",
+  "ℹ": "info",
+  "↗": "arrow-up",
+  "⏳": "timer",
+  "▶": "play",
 };
+
+const EMOJI_KEYS = Object.fromEntries(
+  Object.entries(EMOJI_ICON).map(([emoji, icon]) => [emoji.replace(/\uFE0F/g, ""), icon]),
+);
 
 const Icon = ({ name, className = "", size = 20 }) => {
   // Semantic lucide names win; emojis are only a legacy fallback.
   const raw = typeof name === "string" ? name.replace(/\uFE0F/g, "") : name;
   const isFlag = typeof raw === "string" && /^\p{Regional_Indicator}{2}$/u.test(raw);
-  const key = ICONS[raw] ? raw : (isFlag ? "flag" : (EMOJI_ICON[raw] ?? raw));
+  const key = ICONS[raw] ? raw : (isFlag ? "flag" : (EMOJI_KEYS[raw] ?? raw));
   const Glyph = ICONS[key];
   return (
     <span className={className} aria-hidden="true">
@@ -340,7 +386,8 @@ Icon.propTypes = {
 
 export default Icon;
 
-const EMOJI_PATTERN = "(\\p{Regional_Indicator}{2}|[\\u2190-\\u27BF\\u2B00-\\u2BFF\\u{1F000}-\\u{1FAFF}]\\uFE0F?)";
+const EMOJI_BASE = "[\\u2139\\u2190-\\u27BF\\u2B00-\\u2BFF\\u{1F000}-\\u{1FAFF}]";
+const EMOJI_PATTERN = `(\\p{Regional_Indicator}{2}|${EMOJI_BASE}(?:\\uFE0F|\\u20E3)?(?:\\u200D${EMOJI_BASE}\\uFE0F?)*)`;
 const EMOJI_RE = new RegExp(EMOJI_PATTERN, "gu");
 const EMOJI_TEST_RE = new RegExp(`^${EMOJI_PATTERN}$`, "u");
 

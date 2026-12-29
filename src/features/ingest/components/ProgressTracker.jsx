@@ -1,3 +1,4 @@
+import Icon from "../../../components/atoms/Icon";
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
@@ -39,14 +40,14 @@ const StepIcon = ({ state }) => {
   if (state === "completed") {
     return (
       <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style={{ background: "var(--green)", color: "#fff" }}>
-        ✓
+        <Icon name="check" size={13} />
       </div>
     );
   }
   if (state === "active") {
     return (
       <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs" style={{ background: "var(--blue, #3b82f6)", color: "#fff" }}>
-        <span className="animate-pulse">●</span>
+        <span className="animate-pulse"><Icon name="circle" size={10} /></span>
       </div>
     );
   }
@@ -203,7 +204,7 @@ const ProgressTracker = ({ documentId, onStatusChange }) => {
         {/* Connection error (no data yet) */}
         {error && !progress && (
           <div className="mt-4 p-3 rounded-md" style={{ background: "rgba(230,57,70,.1)", border: "1px solid rgba(230,57,70,.3)" }}>
-            <span className="text-xs" style={{ color: "var(--red)" }}>⚠ {error.message}</span>
+            <span className="text-xs" style={{ color: "var(--red)" }}><Icon name="triangle-alert" size={13} /> {error.message}</span>
           </div>
         )}
       </CardBody>

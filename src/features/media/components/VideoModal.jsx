@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import VideoPlayer from "./VideoPlayer";
+import Icon from "../../../components/atoms/Icon";
 
 /**
  * Modal mediano para reproducir un video HLS protegido. Monta el VideoPlayer en
@@ -56,7 +57,7 @@ const VideoModal = ({ open, assetId, title, onClose }) => {
             className="dash-btn dash-btn-o text-sm"
             style={{ lineHeight: 1 }}
           >
-            ✕
+            <Icon name="x" size={15} />
           </button>
         </div>
         <div style={{ padding: 12 }}>

@@ -11,6 +11,7 @@ import ClubCrest from "../../country/components/ClubCrest";
 import { Flag } from "../../country/components/CountryBrowse";
 import NationalCrest from "../../nationalTeams/components/NationalCrest";
 import FavoriteStar from "../components/FavoriteStar";
+import { IconText } from "../../../components/atoms/Icon";
 
 /** Grupos de la página, en este orden; lo que no encaje va a "Otros". */
 const GROUPS = [
@@ -54,7 +55,7 @@ const FavoritesPage = () => {
         subtitle={isAuthenticated ? t("favorites.sub", "Players, clubs, national teams, coaches and referees you marked with ☆") : t("favorites.subGuest", "Saved in this browser. Players, clubs, national teams, coaches and referees you marked with ☆")}
       />
       <div className="wrap">
-        {groups.length === 0 && <div className="dash-empty">{t("favorites.empty", "You have no favourites yet: tap ☆ next to the name of a player, club, national team, coach or referee.")}</div>}
+        {groups.length === 0 && <div className="dash-empty"><IconText text={t("favorites.empty", "You have no favourites yet: tap ☆ next to the name of a player, club, national team, coach or referee.")} size={14} /></div>}
         <div className="fav-groups">
           {groups.map((g) => (
             <Card key={g.kind}>

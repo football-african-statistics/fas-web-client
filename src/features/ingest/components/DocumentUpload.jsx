@@ -5,6 +5,7 @@ import { Card, CardBody, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useUploadDocument } from "../hooks/useIngest";
 import { DOCUMENT_TYPE_BY_VALUE } from "../data/documentTypes";
+import Icon from "../../../components/atoms/Icon";
 
 const DOCUMENT_TYPES = [
   { value: "ACADEMY", label: "Academy" },
@@ -352,7 +353,7 @@ const DocumentUpload = ({ onDocumentCreated, preferredType = "" }) => {
             }}
           >
             <span style={{ color: "var(--red)", fontSize: 12 }}>
-              ⚠ {error.message}
+              <Icon name="triangle-alert" size={13} /> {error.message}
             </span>
           </div>
         )}

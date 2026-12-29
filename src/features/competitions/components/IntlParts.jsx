@@ -7,6 +7,7 @@ import NationalCrest from "../../nationalTeams/components/NationalCrest";
 import { formatDayMonthYear } from "../../../lib/dateTime";
 import { teamKey, teamName, teamLabel, teamPath, isPlayed } from "../data/international";
 import { refereePath, displayName } from "../../directories/data/refereeProfile";
+import Icon from "../../../components/atoms/Icon";
 
 /** Escudo del equipo: el de la selección, el de nuestro club o, sin escudo, el de su federación o la CAF. */
 export const TeamCrest = ({ team, gender = "men", size = 18 }) => (team.iso
@@ -68,7 +69,7 @@ export const MatchMeta = ({ match: m }) => {
       {m.venue}
       {ref && (
         <span title={t("referees.referee", "Referee")}>
-          {m.venue ? " · " : ""}🟨 {ref.iso ? <Link to={refereePath(ref.iso, ref.name)} style={{ color: "inherit", textDecoration: "underline" }}>{displayName(ref.name)}</Link> : ref.name}
+          {m.venue ? " · " : ""}<Icon name="🟨" size={12} /> {ref.iso ? <Link to={refereePath(ref.iso, ref.name)} style={{ color: "inherit", textDecoration: "underline" }}>{displayName(ref.name)}</Link> : ref.name}
         </span>
       )}
     </>

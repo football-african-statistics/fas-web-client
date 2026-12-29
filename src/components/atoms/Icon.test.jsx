@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render } from "../../test/test-utils";
-import Icon from "./Icon";
+import Icon, { IconText } from "./Icon";
 
 describe("Icon", () => {
   it("renders an svg for a semantic icon name", () => {
@@ -30,6 +30,20 @@ describe("Icon", () => {
   it("renders nothing inside the span for an unknown icon name", () => {
     const { container } = render(<Icon name="does-not-exist" />);
     expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("renders the previously missing client icons as vectors", () => {
+    for (const name of ["⚽", "🏆", "🎥", "🥅", "🦶", "🪪", "🗓"]) {
+      const { container, unmount } = render(<Icon name={name} />);
+      expect(container.querySelector("svg")).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("renders compound emojis and mixed text as vectors", () => {
+    const { container } = render(<IconText text="🧑‍💼 Club 🏆" size={14} />);
+    expect(container.querySelectorAll("svg")).toHaveLength(2);
+    expect(container).toHaveTextContent("Club");
   });
 
   it("applies the className to the wrapping span", () => {

@@ -16,6 +16,7 @@ import { useCurrentSeason, usePlayerSeasonStats } from "../../stats/hooks/useSta
 import { getLinkedPlayerId } from "../../../lib/myPlayerLink";
 import { getIdToken } from "../../../lib/authToken";
 import { fullName, ageFromDob } from "../../../lib/entityFormat";
+import { IconText } from "../../../components/atoms/Icon";
 
 /**
  * Player self-service panel. Linked profile comes from the API (myPlayer) or
@@ -136,7 +137,7 @@ const PlayerDashboard = () => {
               <DashInfoRow label="Minutes played">{(seasonStats?.totalMinutes ?? 0).toLocaleString("en-US")}</DashInfoRow>
               <DashInfoRow label="Goals · Assists">{seasonStats?.totalGoals ?? 0} · {seasonStats?.totalAssists ?? 0}</DashInfoRow>
               <DashInfoRow label="Shots on target">{seasonStats?.totalShotsOnTarget ?? 0}</DashInfoRow>
-              <DashInfoRow label="Cards">🟨 {seasonStats?.totalYellowCards ?? 0} · 🟥 {seasonStats?.totalRedCards ?? 0}</DashInfoRow>
+              <DashInfoRow label="Cards"><IconText text={`🟨 ${seasonStats?.totalYellowCards ?? 0} · 🟥 ${seasonStats?.totalRedCards ?? 0}`} size={13} /></DashInfoRow>
             </>
           ) : (
             <div className="dash-empty">{t("dash.player.noStats", "No player profile linked yet.")}</div>

@@ -1,3 +1,4 @@
+import Icon from "../../../components/atoms/Icon";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
@@ -58,7 +59,7 @@ const FeaturedCountriesAdmin = () => {
         { key: "country", label: "Country", render: (r) => r.country?.name ?? countryName(r.countryId) },
         { key: "displayOrder", label: "Order", align: "center", render: (r) => r.displayOrder ?? 0 },
         { key: "featuredReason", label: "Reason", render: (r) => r.featuredReason ?? "—" },
-        { key: "isActive", label: "Active", align: "center", render: (r) => (r.isActive ? "✓" : "—") },
+        { key: "isActive", label: "Active", align: "center", render: (r) => (r.isActive ? <Icon name="check" size={14} /> : "—") },
       ]}
       toFormValues={(row) => ({
         countryId: row.countryId ?? "",

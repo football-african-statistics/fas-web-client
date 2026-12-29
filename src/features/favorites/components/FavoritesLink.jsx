@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { selectFavorites, favoritesOf } from "../../../app/slices/dataSlice";
+import Icon from "../../../components/atoms/Icon";
 
 /** Acceso a /favorites en la barra superior, con el número de favoritos. */
 const FavoritesLink = () => {
@@ -12,7 +13,7 @@ const FavoritesLink = () => {
   const label = t("favorites.title", "Favourites");
   return (
     <Link to="/favorites" className="fav-link" aria-label={count ? `${label} (${count})` : label} title={label}>
-      ⭐{count > 0 && <span className="fav-count" aria-hidden="true">{count > 99 ? "99+" : count}</span>}
+      <Icon name="⭐" size={18} />{count > 0 && <span className="fav-count" aria-hidden="true">{count > 99 ? "99+" : count}</span>}
     </Link>
   );
 };

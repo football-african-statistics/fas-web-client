@@ -276,7 +276,7 @@ const InternationalCompetitionPage = ({ code: codeProp, apiCode = null }) => {
                   to={teamPath(team, g) ?? undefined}
                   src={crestSrc(team, g)}
                   name={teamLabel(team, i18n.language)}
-                  caption={reached === "champion" ? `🏆 ${t("intlComp.champion", "Champion")}` : roundLabel(reached)}
+                  caption={reached === "champion" ? <><Icon name="🏆" size={13} /> {t("intlComp.champion", "Champion")}</> : roundLabel(reached)}
                 />
               );
             })}

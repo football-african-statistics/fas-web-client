@@ -1,3 +1,4 @@
+import Icon from "../../../components/atoms/Icon";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
@@ -66,7 +67,7 @@ const StagesAdmin = () => {
         { key: "stageType", label: "Type", align: "center" },
         { key: "sortOrder", label: "Order", align: "center" },
         { key: "zones", label: "↑ / ↓", align: "center", render: (r) => `${r.promotionSpots ?? 0} / ${r.relegationSpots ?? 0}` },
-        { key: "isActive", label: "Active", align: "center", render: (r) => (r.isActive ? "✓" : "—") },
+        { key: "isActive", label: "Active", align: "center", render: (r) => (r.isActive ? <Icon name="check" size={14} /> : "—") },
       ]}
       toFormValues={(row) => ({
         name: row.name,

@@ -19,6 +19,7 @@ import { YouTubePlayer } from "../../media/components/YouTubeGallery";
 import { videoForMatch, VIDEO_CHANNELS } from "../../media/data/youtubeVideos";
 import StatusMessage from "../../../components/molecules/StatusMessage";
 import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
+import Icon, { IconText } from "../../../components/atoms/Icon";
 
 const STATS = ["possession", "shots", "onTarget", "headShots", "keyPasses", "crosses", "dribbles", "duelsWon", "lostPossessions", "corners", "fouls", "yellow", "red", "offsides", "saves", "passes", "passPct"];
 const STAT_LABELS = {
@@ -184,7 +185,7 @@ const CountryMatchPage = () => {
           <div style={{ textAlign: "center", fontSize: 12, color: "var(--text2)", marginTop: 14 }}>
             {formatDayMonthYear(m.date)}
             {" · "}{date.toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" })}
-            {venue && <> · 🏟 {[venue, m.city].filter(Boolean).join(", ")}</>}
+            {venue && <> · <Icon name="🏟" size={12} /> {[venue, m.city].filter(Boolean).join(", ")}</>}
             {m.attendance ? <> · {t("match.attendance", { count: m.attendance.toLocaleString(i18n.language), defaultValue: "{{count}} spectators" })}</> : null}
           </div>
         </div>
@@ -199,9 +200,9 @@ const CountryMatchPage = () => {
                 {timeline.length === 0 && <div className="dash-empty">{t("match.noEvents", "No goals or cards.")}</div>}
                 {timeline.map((e, i) => (
                   <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 44px 1fr", alignItems: "center", gap: 8, padding: "6px 0", borderBottom: "1px solid var(--border)", fontSize: 12 }}>
-                    <div style={{ textAlign: "right" }}>{e.side === "h" && <>{e.player ?? "—"}{e.pen ? ` (${t("leagueActivity.pen", "pen.")})` : ""}{e.og ? ` (${t("leagueActivity.og", "o.g.")})` : ""} {icon[e.kind]}{e.assist && <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{t("leaders.assistBy", { name: e.assist, defaultValue: "assist: {{name}}" })}</div>}</>}</div>
+                    <div style={{ textAlign: "right" }}>{e.side === "h" && <>{e.player ?? "—"}{e.pen ? ` (${t("leagueActivity.pen", "pen.")})` : ""}{e.og ? ` (${t("leagueActivity.og", "o.g.")})` : ""} <IconText text={icon[e.kind]} size={13} />{e.assist && <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{t("leaders.assistBy", { name: e.assist, defaultValue: "assist: {{name}}" })}</div>}</>}</div>
                     <div className="mn" style={{ textAlign: "center", color: "var(--text3)" }}>{e.min}</div>
-                    <div>{e.side === "a" && <>{icon[e.kind]} {e.player ?? "—"}{e.pen ? ` (${t("leagueActivity.pen", "pen.")})` : ""}{e.og ? ` (${t("leagueActivity.og", "o.g.")})` : ""}{e.assist && <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{t("leaders.assistBy", { name: e.assist, defaultValue: "assist: {{name}}" })}</div>}</>}</div>
+                    <div>{e.side === "a" && <><IconText text={icon[e.kind]} size={13} /> {e.player ?? "—"}{e.pen ? ` (${t("leagueActivity.pen", "pen.")})` : ""}{e.og ? ` (${t("leagueActivity.og", "o.g.")})` : ""}{e.assist && <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{t("leaders.assistBy", { name: e.assist, defaultValue: "assist: {{name}}" })}</div>}</>}</div>
                   </div>
                 ))}
               </CardBody>

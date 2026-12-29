@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
 import { useReferees, useCreateReferee, useUpdateReferee, useDeleteReferee } from "../hooks/useOfficials";
 import { useFederations } from "../../governance/hooks/useGovernance";
+import Icon from "../../../components/atoms/Icon";
 
 const GEO = ["platform:configure", "editorial:access"];
 const LIMIT = 15;
@@ -54,7 +55,7 @@ const RefereesAdmin = () => {
         { key: "nationality", label: "Nationality" },
         { key: "federation", label: "Federation", render: (r) => federationName(r.federationId) },
         { key: "badgeType", label: "Badge", align: "center" },
-        { key: "isFifaBadge", label: "FIFA", align: "center", render: (r) => (r.isFifaBadge ? "✓" : "—") },
+        { key: "isFifaBadge", label: "FIFA", align: "center", render: (r) => (r.isFifaBadge ? <Icon name="check" size={14} /> : "—") },
       ]}
       toFormValues={(row) => ({
         firstName: row.firstName,

@@ -5,6 +5,7 @@ import { Card, CardHead } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import { useCoachHistory, useCoach, useCoachHistories } from "../hooks/useCoaching";
 import { fullName } from "../../../lib/entityFormat";
+import Icon from "../../../components/atoms/Icon";
 
 const period = (h) => `${h.startYear}–${h.endYear ?? "present"}`;
 
@@ -40,7 +41,7 @@ const CoachHistoryDetailPage = () => {
         <>
           <Badge variant="blue">{h.role}</Badge>
           {h.endYear ? null : <Badge variant="green">{t("detail.current", "Current")}</Badge>}
-          {h.achievementBadge ? <Badge variant="gold">🏆 {h.achievementBadge}</Badge> : null}
+          {h.achievementBadge ? <Badge variant="gold"><Icon name="🏆" size={13} /> {h.achievementBadge}</Badge> : null}
         </>
       )}
       rows={h ? [

@@ -6,6 +6,7 @@ import Badge from "../../../components/atoms/Badge";
 import { usePaymentStatus } from "../hooks/useCheckout";
 import { useSelector } from "react-redux";
 import { selectUser } from "../../../app/slices/authSlice";
+import Icon from "../../../components/atoms/Icon";
 
 /**
  * Página de retorno tras el pago. Payit redirige aquí (perdiendo el router
@@ -37,7 +38,7 @@ const CheckoutSuccessPage = () => {
   const isFailed = paymentStatus === "FAILED";
   const isPending = !paymentStatus || paymentStatus === "PENDING";
 
-  const icon = isCompleted ? "✅" : isFailed ? "❌" : "⏳";
+  const icon = isCompleted ? "check" : isFailed ? "x" : "timer";
   const title = isCompleted
     ? t("checkout.successTitle", "Payment successful")
     : isFailed
@@ -48,7 +49,7 @@ const CheckoutSuccessPage = () => {
     <div className="wrap" style={{ maxWidth: 560 }}>
       <Card style={{ marginTop: 24 }}>
         <CardBody style={{ textAlign: "center", padding: 32 }}>
-          <div style={{ fontSize: 48, lineHeight: 1 }}>{icon}</div>
+          <div style={{ fontSize: 48, lineHeight: 1 }}><Icon name={icon} size={48} /></div>
           <h1 style={{ fontFamily: "var(--head)", fontSize: 24, fontWeight: 900, margin: "16px 0 8px" }}>{title}</h1>
 
           {isPending && (

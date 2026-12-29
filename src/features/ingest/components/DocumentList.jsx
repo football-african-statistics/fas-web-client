@@ -6,6 +6,7 @@ import Badge from "../../../components/atoms/Badge";
 import Pagination from "../../../components/molecules/Pagination";
 import { useDocument, useDocuments, useDeleteDocument, useReopenDocument } from "../hooks/useIngest";
 import { formatDayMonthYear } from "../../../lib/dateTime";
+import Icon from "../../../components/atoms/Icon";
 
 const STATUS_VARIANT = {
   UPLOADED: "dim",
@@ -166,7 +167,7 @@ const FilesModal = ({ open, doc, onClose, onReview, onDelete }) => {
               onClick={onClose}
               aria-label="Close"
             >
-              ✕
+              <Icon name="x" size={15} />
             </button>
           </div>
         </div>
@@ -197,7 +198,7 @@ const FilesModal = ({ open, doc, onClose, onReview, onDelete }) => {
                   />
                 ) : (
                   <div className="w-full h-20 flex items-center justify-center text-3xl">
-                    {isPdf ? "📄" : "📎"}
+                    <Icon name={isPdf ? "file-text" : "paperclip"} size={28} />
                   </div>
                 )}
                 <span className="block text-xs mt-1 truncate" style={{ color: "var(--text2)" }}>
@@ -517,7 +518,7 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                       ) : doc.status === "FAILED" ? (
                         <Badge variant="red">{t("ingest.failed", "Failed")}</Badge>
                       ) : doc.status === "APPROVED" ? (
-                        <span className="text-xs" style={{ color: "var(--green)" }}>✓ OK</span>
+                        <span className="text-xs" style={{ color: "var(--green)" }}><Icon name="check" size={13} /> OK</span>
                       ) : doc.status === "REVIEW" || doc.status === "EXTRACTED" ? (
                         <span className="text-xs" style={{ color: "var(--text3)" }}>Pending</span>
                       ) : (
@@ -561,7 +562,7 @@ const DocumentList = ({ onSelect, selectedId, onDeleted }) => {
                             onClick={(e) => { e.stopPropagation(); setFilesTarget(doc); }}
                             title={t("ingest.viewFiles", "View all files")}
                           >
-                            👁 {t("ingest.files", "Files")}
+                            <Icon name="eye" size={14} /> {t("ingest.files", "Files")}
                             {(doc.additionalFileUrls?.length || 0) > 0
                               ? ` (${doc.additionalFileUrls.length + 1})`
                               : ""}
