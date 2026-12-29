@@ -470,6 +470,11 @@ a.btn-sub,.fas a.btn-sub{color:#000}
 .plan-btn.o{background:transparent;color:var(--text);border:1px solid var(--border)}
 .plan-btn.o:hover{border-color:var(--text2)}
 
+/* Membership comparison: slightly larger typography than the global tables */
+.membership-compare-table thead th{font-size:12px}
+.membership-compare-table td{font-size:13px;padding:11px 10px}
+.membership-compare-table td:first-child{font-size:13px}
+
 /* ── FAQ ── */
 .faq-item{border:1px solid var(--border);border-radius:8px;margin-bottom:10px;overflow:hidden;cursor:pointer}
 .faq-q{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px;transition:.15s}

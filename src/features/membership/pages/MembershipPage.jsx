@@ -9,15 +9,15 @@ import PlanCard from "../components/PlanCard";
 import { usePlans } from "../../checkout/hooks/useCheckout";
 
 const TierLabel = ({ children, color, icon }) => (
-  <div style={{ fontFamily: "var(--head)", fontSize: 14, fontWeight: 800, color: "var(--text3)", letterSpacing: ".5px", textTransform: "uppercase", marginBottom: 12, borderLeft: `3px solid ${color}`, paddingLeft: 10 }}>
-    {icon && <span style={{ display: "inline-flex", verticalAlign: "middle", marginRight: 7 }}><Icon name={icon} size={16} /></span>}
+  <div style={{ fontFamily: "var(--head)", fontSize: 16, fontWeight: 800, color: "var(--text3)", letterSpacing: ".6px", textTransform: "uppercase", marginBottom: 12, borderLeft: `3px solid ${color}`, paddingLeft: 10 }}>
+    {icon && <span style={{ display: "inline-flex", verticalAlign: "middle", marginRight: 7 }}><Icon name={icon} size={18} /></span>}
     {children}
   </div>
 );
 
 const RequirementsBox = ({ title, items, accent = "var(--gold)", style }) => (
-  <div style={{ background: "var(--card2)", border: "1px solid var(--border)", borderRadius: 8, padding: 12, fontSize: "var(--fs-sm)", color: "var(--text2)", marginTop: 10, ...style }}>
-    <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}><Icon name="clipboard-list" size={14} /><span>{title}</span></div>
+  <div style={{ background: "var(--card2)", border: "1px solid var(--border)", borderRadius: 8, padding: 12, fontSize: 13, lineHeight: 1.5, color: "var(--text2)", marginTop: 10, ...style }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}><Icon name="clipboard-list" size={15} /><span>{title}</span></div>
     {items.map((it, i) => (
       <div key={i} style={{ display: "flex", gap: 6, marginBottom: 3 }}><span style={{ color: accent }}>→</span> {it}</div>
     ))}
@@ -126,7 +126,7 @@ const MembershipPage = () => {
               { mark: "✓", label: m("fPlayersContact") }, { mark: "✓", label: m("fCoachesContact") },
               { mark: "✓", label: m("fRefereesContact") }, { mark: "✓", label: m("fAcademiesContact") },
             ]}
-            note={<div style={{ marginTop: 10, padding: "8px 12px", background: "rgba(245,200,66,.07)", borderRadius: 6, border: "1px solid rgba(245,200,66,.2)", fontSize: "var(--fs-xs)", color: "var(--gold)" }}><span style={{ display: "inline-flex", verticalAlign: "middle", marginRight: 6 }}><Icon name="star" size={12} /></span>{m("bettingNote")}</div>}
+            note={<div style={{ marginTop: 10, padding: "8px 12px", background: "rgba(245,200,66,.07)", borderRadius: 6, border: "1px solid rgba(245,200,66,.2)", fontSize: 13, color: "var(--gold)" }}><span style={{ display: "inline-flex", verticalAlign: "middle", marginRight: 6 }}><Icon name="star" size={12} /></span>{m("bettingNote")}</div>}
             button={{ label: m("btnBetting"), variant: "o", style: { borderColor: "var(--gold)", color: "var(--gold)" } }}
             cardStyle={{ borderColor: "rgba(245,200,66,.4)", background: "linear-gradient(135deg,var(--card),var(--gold-dim))" }} headBorder="rgba(245,200,66,.2)"
           />
@@ -190,7 +190,7 @@ const MembershipPage = () => {
 
         <TierLabel color="var(--green)" icon="bar-chart-3">{m("tierComparison")}</TierLabel>
         <Card style={{ marginBottom: 8, overflowX: "auto" }}>
-          <table style={{ minWidth: 700 }}>
+          <table className="membership-compare-table" style={{ minWidth: 700 }}>
             <thead>
               <tr>
                 <th>{m("cPlan")}</th><th className="c">{m("cPrice")}</th><th className="c">{m("cPlayersContact")}</th><th className="c">{m("cIntlComps")}</th>
@@ -209,7 +209,7 @@ const MembershipPage = () => {
               ))}
             </tbody>
           </table>
-          <div style={{ padding: "10px 14px", fontSize: "var(--fs-xs)", color: "var(--text3)", borderTop: "1px solid var(--border)" }}>
+          <div style={{ padding: "10px 14px", fontSize: 13, color: "var(--text3)", borderTop: "1px solid var(--border)" }}>
             <strong><IconText text="✓✓" size={13} /></strong> = {m("legendVV")} | <strong><IconText text="✓+C" size={13} /></strong> = {m("legendVC")} | <strong><IconText text="✓" size={13} /></strong> = {m("legendV")} | <strong><IconText text="✗" size={13} /></strong> = {m("legendX")}
           </div>
         </Card>
