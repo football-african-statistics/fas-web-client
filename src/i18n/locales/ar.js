@@ -953,7 +953,6 @@ export default {
     matches: "المباريات",
     matchEvents: "أحداث المباراة",
     matchLineups: "تشكيلات المباراة",
-    accountLinks: "ربط الحسابات",
     matchStats: "إحصائيات الفريق",
     playerMatchStats: "إحصائيات اللاعبين",
     refereeCrew: "تعيينات الحكام",

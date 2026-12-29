@@ -120,6 +120,30 @@ describe("RoleAssignment", () => {
     });
   });
 
+  it("links the selected role profile automatically when editing an existing club admin", async () => {
+    mockGraphqlByOperation(graphqlRequest, {
+      ...ROLES,
+      ...COUNTRIES,
+      ...COMPETITIONS,
+      ...ENTITIES,
+      Teams: { teams: { items: [{ id: "team-1", name: "APR FC", userId: "u1" }], meta: { total: 1, page: 1, limit: 500, totalPages: 1 } } },
+      UserEditorAccess: { userEditorAccess: { userId: "u1", email: "club@fas.africa", roles: ["CLUB_ADMIN"], scopes: [] } },
+      AdminUserUpdate: { adminUserUpdate: true },
+      TeamLinkUser: { teamLinkUser: { id: "team-1", userId: "u1" } },
+    });
+    render(<RoleAssignment user={{ id: "u1", email: "club@fas.africa" }} />, { preloadedState: authState("platform_admin") });
+
+    expect(await screen.findByDisplayValue("club@fas.africa")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Club / national team")).toHaveValue("team-1");
+    expect(screen.queryByRole("button", { name: /Link profile/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Unlink$/i })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("User updated.")).toBeInTheDocument();
+    const call = graphqlRequest.mock.calls.find((c) => c[0].includes("TeamLinkUser"));
+    expect(call[1]).toEqual({ teamId: "team-1", userId: "u1" });
+  });
+
   it("loads the same form for an existing user and saves changes", async () => {
     mockGraphqlByOperation(graphqlRequest, {
       ...ROLES,

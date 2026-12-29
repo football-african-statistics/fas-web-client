@@ -73,7 +73,7 @@ import OffersPage from "../features/offers/pages/OffersPage";
 import FavoritesPage from "../features/favorites/pages/FavoritesPage";
 import NotificationsPage from "../features/realtime/pages/NotificationsPage";
 
-import { ROLES, INTERNAL_ROLES, PERMISSIONS, roleHasPermission } from "../features/auth/config/roles";
+import { ROLES, PERMISSIONS, roleHasPermission } from "../features/auth/config/roles";
 import { useAuth } from "../features/auth/hooks/useAuth";
 import ProtectedRoute from "../features/auth/components/ProtectedRoute";
 import RequireRole from "../features/auth/components/RequireRole";
@@ -254,6 +254,10 @@ const AppRoutes = () => (
       <Route
         path="users/audit-logs"
         element={<Navigate to="/internal/control/audit/logs" replace />}
+      />
+      <Route
+        path="users/account-links"
+        element={<Navigate to="/internal/control/users/users" replace />}
       />
 
       {/* Cada grupo con hijos redirige a su primer CRUD accesible por rol. */}

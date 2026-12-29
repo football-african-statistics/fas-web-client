@@ -956,8 +956,6 @@ export default {
     matches: "Partidos",
     matchEvents: "Eventos de partido",
     matchLineups: "Alineaciones",
-    accountLinks: "Vínculos de cuentas",
-    accountLinksHint: "Vincula una cuenta con una ficha de club, jugador, entrenador o árbitro. Es independiente de los roles/ámbitos editoriales.",
     matchStats: "Estadísticas de equipo",
     playerMatchStats: "Estadísticas de jugador",
     refereeCrew: "Designaciones arbitrales",

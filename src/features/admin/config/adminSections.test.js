@@ -8,4 +8,8 @@ describe("adminSections", () => {
     expect(ADMIN_SECTIONS.leagues).toBe(CompetitionsAdmin);
     expect(ADMIN_SECTIONS.clubs).toBe(TeamsAdmin);
   });
+
+  it("no expone una sección independiente de vínculos de cuenta", () => {
+    expect(ADMIN_SECTIONS.accountLinks).toBeUndefined();
+  });
 });

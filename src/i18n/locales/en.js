@@ -956,8 +956,6 @@ export default {
     matches: "Matches",
     matchEvents: "Match Events",
     matchLineups: "Match Lineups",
-    accountLinks: "Account Links",
-    accountLinksHint: "Links a user account to a club, player, coach or referee profile. This is separate from editorial roles/scopes.",
     matchStats: "Team Match Stats",
     playerMatchStats: "Player Match Stats",
     refereeCrew: "Match Officials",

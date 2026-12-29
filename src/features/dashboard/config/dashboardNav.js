@@ -43,7 +43,6 @@ export const DASHBOARD_NAV = {
     { id: "plans", labelKey: "sections.plans", icon: "ticket", permission: P.PLATFORM_CONFIGURE },
     { id: "subscriptions", labelKey: "sections.subscriptions", icon: "credit-card", permission: P.PLATFORM_CONFIGURE },
     { id: "users", labelKey: "sections.users", icon: "users", permission: P.USERS_MANAGE },
-    { id: "accountLinks", labelKey: "sections.accountLinks", icon: "link", permission: P.USERS_MANAGE },
     { id: "roles", labelKey: "sections.rolesAccess", icon: "key-round", permission: P.ROLES_ASSIGN },
     { id: "content", labelKey: "sections.content", icon: "brush", permission: P.CONTENT_MODERATE },
     { id: "config", labelKey: "sections.config", icon: "settings", permission: P.PLATFORM_CONFIGURE },

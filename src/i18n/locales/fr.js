@@ -949,7 +949,6 @@ export default {
     matches: "Matchs",
     matchEvents: "Événements de match",
     matchLineups: "Compositions",
-    accountLinks: "Liens de comptes",
     matchStats: "Statistiques d'équipe",
     playerMatchStats: "Statistiques des joueurs",
     refereeCrew: "Désignations arbitrales",
