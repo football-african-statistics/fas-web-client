@@ -24,6 +24,20 @@ const RequirementsBox = ({ title, items, accent = "var(--gold)", style }) => (
   </div>
 );
 
+const COMPARISON_ICONS = {
+  titleClubs: "building-2",
+  rowBetting: "bar-chart-3",
+  titleMedia: "tv",
+  titleAgents: "handshake",
+  titleScouts: "search",
+  titleAcademies: "graduation-cap",
+  titleReferees: "square",
+  titleCoaches: "briefcase",
+  rowPkg1: "circle-dot",
+  rowPkg2: "circle-dot",
+  titleFans: "users",
+};
+
 const MembershipPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -200,7 +214,7 @@ const MembershipPage = () => {
             <tbody>
               {comparison.map((row) => (
                 <tr key={row[0]}>
-                  <td style={{ fontWeight: 700 }}>{m(row[0])}</td>
+                  <td style={{ fontWeight: 700 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}><Icon name={COMPARISON_ICONS[row[0]]} size={15} /><span>{m(row[0])}</span></span></td>
                   <td className="c"><span className={`mn ${row[2]}`}>{row[1]}</span></td>
                   {row.slice(3).map((cell, i) => (
                     <td key={i} className={`c ${cell.includes("✓") ? "green" : "dim"}`}><IconText text={cell} size={14} /></td>
