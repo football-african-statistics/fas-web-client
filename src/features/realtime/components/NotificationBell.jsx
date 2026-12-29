@@ -1,23 +1,38 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useMyNotifications } from "../hooks/useMyNotifications";
+import { useAuth } from "../../auth/hooks/useAuth";
 import Icon from "../../../components/atoms/Icon";
 
 const TYPES = [
-  { key: "GOAL", label: "Goals" },
-  { key: "RESULT", label: "Results" },
+  { key: "GOAL", labelKey: "realtime.goal", fallback: "Goal" },
+  { key: "RESULT", labelKey: "realtime.result", fallback: "Result" },
 ];
 
 /** Campana de notificaciones in-app (FP-71). */
 const NotificationBell = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [open, setOpen] = useState(false);
-  const { items, unreadCount, isConnected, markRead } = useMyNotifications({ limit: 20 });
+  const { items, unreadCount, isLoading, isConnected, markRead } = useMyNotifications({ limit: 20 });
   const unread = unreadCount;
   const toggleOpen = () => setOpen((value) => !value);
 
+  if (!isAuthenticated) return null;
+
   const openNotification = (notification) => {
     if (!notification.readAt) markRead(notification.id);
+    let data = notification.data;
+    if (typeof data === "string") {
+      try { data = JSON.parse(data); } catch { data = null; }
+    }
+    const matchId = data && typeof data === "object" ? data.matchId : null;
+    if (matchId) {
+      setOpen(false);
+      navigate(`/match/${matchId}`);
+    }
   };
 
   return (
@@ -26,6 +41,7 @@ const NotificationBell = () => {
         type="button"
         onClick={toggleOpen}
         aria-label={t("realtime.notifications", "Notifications")}
+        aria-expanded={open}
         style={{ position: "relative", background: "transparent", border: "none", cursor: "pointer", fontSize: 18, lineHeight: 1, padding: 4, color: "inherit" }}
       >
         <Icon name="bell" size={18} />
@@ -47,7 +63,11 @@ const NotificationBell = () => {
           </div>
 
           <div style={{ maxHeight: 320, overflowY: "auto" }}>
-            {items.length === 0 ? (
+            {isLoading ? (
+              <div style={{ padding: "18px 14px", fontSize: 12, color: "var(--text3)", textAlign: "center" }}>
+                {t("common.loading", "Loading…")}
+              </div>
+            ) : items.length === 0 ? (
               <div style={{ padding: "18px 14px", fontSize: 12, color: "var(--text3)", textAlign: "center" }}>
                 {t("realtime.empty", "No notifications yet.")}
               </div>
@@ -62,7 +82,10 @@ const NotificationBell = () => {
                   <div style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 3 }}>
                     <strong style={{ fontSize: 12 }}>{notification.title}</strong>
                     <span className="mn" style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>
-                      {TYPES.find((type) => type.key === notification.type)?.label ?? notification.type}
+                      {(() => {
+                        const type = TYPES.find((item) => item.key === notification.type);
+                        return type ? t(type.labelKey, type.fallback) : notification.type;
+                      })()}
                     </span>
                   </div>
                   <div style={{ fontSize: 12 }}>{notification.body}</div>
@@ -73,6 +96,14 @@ const NotificationBell = () => {
               ))
             )}
           </div>
+
+          <Link
+            to="/dashboard/notifications"
+            onClick={() => setOpen(false)}
+            style={{ display: "block", padding: "9px 14px", fontSize: 12, fontWeight: 700, color: "var(--green)", textAlign: "center", textDecoration: "none" }}
+          >
+            {t("realtime.viewAll", "View all notifications")}
+          </Link>
         </div>
       )}
     </div>

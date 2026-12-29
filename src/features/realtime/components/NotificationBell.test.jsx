@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { Routes, Route } from "react-router-dom";
 import { render, screen, userEvent } from "../../../test/test-utils";
 import NotificationBell from "./NotificationBell";
 import { authState } from "../../auth/config/authState";
@@ -40,6 +41,10 @@ describe("NotificationBell", () => {
     await userEvent.click(bell);
     expect(screen.getByText("Goal for Al Ahly · 55'")).toBeInTheDocument();
     expect(screen.getByText("LIVE")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View all notifications" })).toHaveAttribute(
+      "href",
+      "/dashboard/notifications",
+    );
   });
 
   it("marks a notification as read when opened", async () => {
@@ -47,5 +52,32 @@ describe("NotificationBell", () => {
     await userEvent.click(screen.getByRole("button", { name: "Notifications" }));
     await userEvent.click(await screen.findByText("Goal for Al Ahly · 55'"));
     expect(readMock).toHaveBeenCalledWith("n-1");
+  });
+
+  it("opens the linked match when the notification belongs to one", async () => {
+    useMyNotifications.mockReturnValue({
+      items: [{ ...notification, data: { matchId: "match-1" } }],
+      unreadCount: 1,
+      isLoading: false,
+      error: null,
+      isConnected: true,
+      markRead: readMock,
+    });
+    render(
+      <Routes>
+        <Route path="/" element={<NotificationBell />} />
+        <Route path="/match/:id" element={<p>Match page</p>} />
+      </Routes>,
+      { preloadedState: authState("player") },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    await userEvent.click(await screen.findByText("Goal for Al Ahly · 55'"));
+    expect(readMock).toHaveBeenCalledWith("n-1");
+    expect(screen.getByText("Match page")).toBeInTheDocument();
+  });
+
+  it("stays hidden for signed-out visitors", () => {
+    render(<NotificationBell />, { preloadedState: authState(null) });
+    expect(screen.queryByRole("button", { name: "Notifications" })).not.toBeInTheDocument();
   });
 });

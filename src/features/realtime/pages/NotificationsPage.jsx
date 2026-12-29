@@ -6,7 +6,12 @@ import DashboardTopbar from "../../dashboard/components/DashboardTopbar";
 import DashSection from "../../dashboard/components/DashSection";
 import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
+import Icon from "../../../components/atoms/Icon";
 import { useAuth } from "../../auth/hooks/useAuth";
+import { useCompetitions } from "../../competitions/hooks/useCompetitions";
+import { useAllTeams } from "../../teams/hooks/useTeams";
+import { usePlayers } from "../../players/hooks/usePlayers";
+import { fullName } from "../../../lib/entityFormat";
 import { useMyNotifications } from "../hooks/useMyNotifications";
 import {
   isTargetId,
@@ -15,13 +20,8 @@ import {
 
 const TYPE_VARIANT = { GOAL: "green", RESULT: "blue" };
 const TYPE_LABELS = [
-  { key: "goalsEnabled", label: "Goals" },
-  { key: "resultsEnabled", label: "Results" },
-];
-const TARGETS = [
-  { key: "leagueIds", label: "League" },
-  { key: "clubIds", label: "Club" },
-  { key: "playerIds", label: "Player" },
+  { key: "goalsEnabled", labelKey: "realtime.goals", fallback: "Goals" },
+  { key: "resultsEnabled", labelKey: "realtime.results", fallback: "Results" },
 ];
 
 /** FP-71: centro de notificaciones in-app y preferencias persistidas. */
@@ -46,21 +46,73 @@ const NotificationsPage = () => {
     syncFavorites,
   } = useNotificationPreferences({ favorites });
 
+  // Real entity catalogues so users pick names (never UUIDs) for their
+  // notification targets.
+  const competitions = useCompetitions({ page: 1, limit: 300 });
+  const teams = useAllTeams();
+  const players = usePlayers({ page: 1, limit: 500 });
+
   const [draft, setDraft] = useState({ leagueIds: "", clubIds: "", playerIds: "" });
   const [targetError, setTargetError] = useState(null);
 
   useEffect(() => {
-    // Pull newly saved favorites into the persisted notification targets.
-    // Manual targets are never removed and legacy route-only favorites are
+    // Pull newly saved favourites into the persisted notification targets.
+    // Manual targets are never removed and legacy route-only favourites are
     // ignored by this operation.
     syncFavorites(favorites).catch(() => undefined);
   }, [favorites, syncFavorites]);
 
+  const targetConfigs = useMemo(() => [
+    {
+      key: "leagueIds",
+      typeLabel: t("realtime.league", "League"),
+      selectLabel: t("realtime.selectLeague", "Select a league"),
+      loading: competitions.isLoading,
+      options: (competitions.data?.items ?? []).map((competition) => ({
+        id: competition.id,
+        name: competition.name,
+      })),
+    },
+    {
+      key: "clubIds",
+      typeLabel: t("realtime.club", "Club"),
+      selectLabel: t("realtime.selectClub", "Select a club"),
+      loading: teams.isLoading,
+      options: (teams.data?.items ?? []).map((team) => ({
+        id: team.id,
+        name: team.name,
+      })),
+    },
+    {
+      key: "playerIds",
+      typeLabel: t("realtime.player", "Player"),
+      selectLabel: t("realtime.selectPlayer", "Select a player"),
+      loading: players.isLoading,
+      options: (players.data?.items ?? []).map((player) => ({
+        id: player.id,
+        name: fullName(player) || player.id,
+      })),
+    },
+  ], [competitions.data, competitions.isLoading, players.data, players.isLoading, t, teams.data, teams.isLoading]);
+
+  const targetNames = useMemo(() => {
+    const names = {};
+    for (const config of targetConfigs) {
+      names[config.key] = new Map(config.options.map((option) => [option.id, option.name]));
+    }
+    return names;
+  }, [targetConfigs]);
+
   const targets = useMemo(
-    () => TARGETS.flatMap(({ key, label }) =>
-      (preferences[key] ?? []).map((id) => ({ key, label, id })),
+    () => targetConfigs.flatMap((config) =>
+      (preferences[config.key] ?? []).map((id) => ({
+        key: config.key,
+        typeLabel: config.typeLabel,
+        id,
+        name: targetNames[config.key]?.get(id) ?? id,
+      })),
     ),
-    [preferences],
+    [preferences, targetConfigs, targetNames],
   );
 
   const toggle = async (key) => {
@@ -73,7 +125,7 @@ const NotificationsPage = () => {
   };
 
   const addTarget = async (key) => {
-    const id = draft[key].trim();
+    const id = (draft[key] ?? "").trim();
     if (!isTargetId(id)) {
       setTargetError(t("realtime.invalidTarget", "Enter a valid UUID."));
       return;
@@ -102,15 +154,15 @@ const NotificationsPage = () => {
     <>
       <DashboardTopbar title={t("realtime.notifications", "Notifications")} subtitle={user?.email} />
 
-      <DashSection id="preferences" title={t("realtime.preferences", "Notification preferences")} icon="⚙️">
+      <DashSection id="preferences" title={t("realtime.preferences", "Notification preferences")} icon="settings">
         <Card>
           <CardBody>
             {prefsLoading ? (
               <div className="dash-empty">{t("common.loading", "Loading…")}</div>
             ) : (
               <>
-                <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 14 }}>
-                  {TYPE_LABELS.map(({ key, label }) => (
+                <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginBottom: 10 }}>
+                  {TYPE_LABELS.map(({ key, labelKey, fallback }) => (
                     <label key={key} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, cursor: "pointer" }}>
                       <input
                         type="checkbox"
@@ -118,28 +170,40 @@ const NotificationsPage = () => {
                         disabled={isSaving}
                         onChange={() => toggle(key)}
                       />
-                      {label}
+                      {t(labelKey, fallback)}
                     </label>
                   ))}
                 </div>
+                <p style={{ fontSize: 12, color: "var(--text3)", marginBottom: 14 }}>
+                  {t("realtime.targetsHint", "Notifications follow your saved league, club and player targets.")}
+                </p>
 
-                <div style={{ display: "grid", gap: 8 }}>
-                  {TARGETS.map(({ key, label }) => (
-                    <div key={key} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                      <label htmlFor={`target-${key}`} style={{ minWidth: 70, fontSize: 12 }}>{label} ID</label>
-                      <input
-                        id={`target-${key}`}
-                        className="dash-input"
-                        value={draft[key]}
-                        placeholder="00000000-0000-0000-0000-000000000000"
+                <div style={{ display: "grid", gap: 10 }}>
+                  {targetConfigs.map((config) => (
+                    <div key={config.key} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                      <label htmlFor={`target-${config.key}`} style={{ minWidth: 70, fontSize: 12 }}>
+                        {config.typeLabel}
+                      </label>
+                      <select
+                        id={`target-${config.key}`}
+                        className="dash-select"
+                        value={draft[config.key]}
+                        disabled={isSaving || config.loading}
                         style={{ flex: 1, minWidth: 240 }}
-                        onChange={(event) => setDraft((prev) => ({ ...prev, [key]: event.target.value }))}
-                      />
+                        onChange={(event) => setDraft((prev) => ({ ...prev, [config.key]: event.target.value }))}
+                      >
+                        <option value="">
+                          {config.loading ? t("common.loading", "Loading…") : config.selectLabel}
+                        </option>
+                        {config.options.map((option) => (
+                          <option key={option.id} value={option.id}>{option.name}</option>
+                        ))}
+                      </select>
                       <button
                         type="button"
                         className="dash-btn dash-btn-o"
-                        disabled={isSaving}
-                        onClick={() => addTarget(key)}
+                        disabled={isSaving || config.loading || !draft[config.key]}
+                        onClick={() => addTarget(config.key)}
                       >
                         {t("actions.add", "Add")}
                       </button>
@@ -156,16 +220,20 @@ const NotificationsPage = () => {
 
                 {targets.length > 0 && (
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 12 }}>
-                    {targets.map(({ key, label, id }) => (
+                    {targets.map(({ key, typeLabel, id, name }) => (
                       <Badge key={`${key}:${id}`} variant="blue">
-                        {label}: {id}
+                        {typeLabel}: {name}
                         <button
                           type="button"
-                          aria-label={`Remove ${label} ${id}`}
+                          aria-label={t("realtime.removeTarget", {
+                            type: typeLabel,
+                            name,
+                            defaultValue: "Remove {{type}} {{name}}",
+                          })}
                           onClick={() => removeTarget(key, id)}
-                          style={{ marginLeft: 6, border: "none", background: "transparent", color: "inherit", cursor: "pointer" }}
+                          style={{ marginLeft: 6, border: "none", background: "transparent", color: "inherit", cursor: "pointer", display: "inline-flex", alignItems: "center" }}
                         >
-                          ×
+                          <Icon name="x" size={12} />
                         </button>
                       </Badge>
                     ))}
@@ -177,7 +245,7 @@ const NotificationsPage = () => {
         </Card>
       </DashSection>
 
-      <DashSection id="history" title={t("realtime.history", "Notification history")} icon="🔔">
+      <DashSection id="history" title={t("realtime.history", "Notification history")} icon="bell">
         <Card>
           {isLoading ? (
             <div className="dash-empty" style={{ padding: 20 }}>{t("common.loading", "Loading…")}</div>
