@@ -9,7 +9,7 @@ const features = [
 ];
 
 const baseProps = {
-  title: "🏟 Clubs",
+  title: "Clubs",
   subtitle: "Professional football clubs",
   price: "€500",
   features,
@@ -19,7 +19,7 @@ const baseProps = {
 describe("PlanCard", () => {
   it("renders the plan title, subtitle and price", () => {
     render(<PlanCard {...baseProps} />);
-    expect(screen.getByText("🏟 Clubs")).toBeInTheDocument();
+    expect(screen.getByText("Clubs")).toBeInTheDocument();
     expect(screen.getByText("Professional football clubs")).toBeInTheDocument();
     expect(screen.getByText("€500")).toBeInTheDocument();
   });

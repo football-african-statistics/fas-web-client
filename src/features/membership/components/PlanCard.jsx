@@ -1,7 +1,7 @@
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody } from "../../../components/atoms/Card";
-import { IconText } from "../../../components/atoms/Icon";
+import Icon, { IconText } from "../../../components/atoms/Icon";
 
 const Mark = ({ mark }) => {
   const color = mark === "✗" ? "var(--text3)" : mark === "★" ? "var(--gold)" : "var(--green)";
@@ -10,13 +10,13 @@ const Mark = ({ mark }) => {
 Mark.propTypes = { mark: PropTypes.string.isRequired };
 
 /** Membership plan card matching the mockup tier cards. */
-const PlanCard = ({ title, titleClass = "", subtitle, price, priceColor = "var(--green)", features, cols = 2, button, note, cardStyle, headBorder, onSubscribe, planCode }) => {
+const PlanCard = ({ title, icon, titleClass = "", subtitle, price, priceColor = "var(--green)", features, cols = 2, button, note, cardStyle, headBorder, onSubscribe, planCode }) => {
   const { t } = useTranslation();
   return (
   <Card style={cardStyle}>
     <div className="card-head" style={headBorder ? { borderColor: headBorder } : undefined}>
       <div>
-        <div className={`card-title ${titleClass}`}>{title}</div>
+        <div className={`card-title ${titleClass}`}>{icon && <span style={{ display: "inline-flex", verticalAlign: "middle", marginRight: 7 }}><Icon name={icon} size={20} /></span>}{title}</div>
         <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", marginTop: 2 }}>{subtitle}</div>
       </div>
       <div style={{ textAlign: "right" }}>
@@ -48,6 +48,7 @@ const PlanCard = ({ title, titleClass = "", subtitle, price, priceColor = "var(-
 
 PlanCard.propTypes = {
   title: PropTypes.node.isRequired,
+  icon: PropTypes.string,
   titleClass: PropTypes.string,
   subtitle: PropTypes.string,
   price: PropTypes.string.isRequired,
