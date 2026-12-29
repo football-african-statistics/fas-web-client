@@ -217,14 +217,14 @@ const MembershipPage = () => {
                   <td style={{ fontWeight: 700 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}><Icon name={COMPARISON_ICONS[row[0]]} size={15} /><span>{m(row[0])}</span></span></td>
                   <td className="c"><span className={`mn ${row[2]}`}>{row[1]}</span></td>
                   {row.slice(3).map((cell, i) => (
-                    <td key={i} className={`c ${cell.includes("✓") ? "green" : "dim"}`}><IconText text={cell} size={14} /></td>
+                    <td key={i} className={`c ${cell.includes("✓") ? "green" : "dim"}`}><span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2 }}><IconText text={cell} size={15} /></span></td>
                   ))}
                 </tr>
               ))}
             </tbody>
           </table>
           <div style={{ padding: "10px 14px", fontSize: 13, color: "var(--text3)", borderTop: "1px solid var(--border)" }}>
-            <strong><IconText text="✓✓" size={13} /></strong> = {m("legendVV")} | <strong><IconText text="✓+C" size={13} /></strong> = {m("legendVC")} | <strong><IconText text="✓" size={13} /></strong> = {m("legendV")} | <strong><IconText text="✗" size={13} /></strong> = {m("legendX")}
+            <strong style={{ display: "inline-flex", alignItems: "center", gap: 2, verticalAlign: "middle" }}><IconText text="✓✓" size={14} /></strong> = {m("legendVV")} | <strong style={{ display: "inline-flex", alignItems: "center", gap: 2, verticalAlign: "middle" }}><IconText text="✓+C" size={14} /></strong> = {m("legendVC")} | <strong style={{ display: "inline-flex", alignItems: "center", gap: 2, verticalAlign: "middle" }}><IconText text="✓" size={14} /></strong> = {m("legendV")} | <strong style={{ display: "inline-flex", alignItems: "center", gap: 2, verticalAlign: "middle" }}><IconText text="✗" size={14} /></strong> = {m("legendX")}
           </div>
         </Card>
       </div>

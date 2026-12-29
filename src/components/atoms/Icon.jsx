@@ -372,7 +372,11 @@ const Icon = ({ name, className = "", size = 20 }) => {
   const key = ICONS[raw] ? raw : (isFlag ? "flag" : (EMOJI_KEYS[raw] ?? raw));
   const Glyph = ICONS[key];
   return (
-    <span className={className} aria-hidden="true">
+    <span
+      className={className}
+      aria-hidden="true"
+      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, verticalAlign: "middle" }}
+    >
       {Glyph ? <Glyph size={size} strokeWidth={2} /> : null}
     </span>
   );
