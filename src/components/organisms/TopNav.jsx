@@ -10,6 +10,7 @@ import ThemeSwitcher from "../atoms/ThemeSwitcher";
 import NotificationBell from "../../features/realtime/components/NotificationBell";
 import FavoritesLink from "../../features/favorites/components/FavoritesLink";
 import { NAV_SECTIONS, sectionOf } from "./navSections";
+import Icon from "../atoms/Icon";
 
 /** Chevron used in nav links with dropdowns. */
 const Chevron = () => (
@@ -32,7 +33,7 @@ MenuIcon.propTypes = { open: PropTypes.bool };
 
 const DropItem = ({ to, icon, title, sub, child = false }) => (
   <Link to={to} className={`dd-item${child ? " dd-child" : ""}`}>
-    <span className="dd-icon">{icon}</span>
+    <span className="dd-icon">{typeof icon === "string" ? <Icon name={icon} size={18} /> : icon}</span>
     {sub ? (
       <div>
         <div style={{ fontWeight: 700 }}>{title}</div>
@@ -164,7 +165,7 @@ const TopNav = () => {
                 className="nav-search"
               />
             </form>
-            <button type="button" className="nav-search-btn" aria-label={t("topnav.openSearch", "Open search")} aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>🔍</button>
+            <button type="button" className="nav-search-btn" aria-label={t("topnav.openSearch", "Open search")} aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}><Icon name="🔍" size={18} /></button>
             {searchOpen && (
               <form onSubmit={submitSearch} role="search" className="nav-search-pop">
                 <input

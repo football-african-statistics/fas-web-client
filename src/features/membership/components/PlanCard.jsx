@@ -1,10 +1,11 @@
 import PropTypes from "prop-types";
 import { useTranslation } from "react-i18next";
 import { Card, CardBody } from "../../../components/atoms/Card";
+import { IconText } from "../../../components/atoms/Icon";
 
 const Mark = ({ mark }) => {
   const color = mark === "✗" ? "var(--text3)" : mark === "★" ? "var(--gold)" : "var(--green)";
-  return <span style={{ color, fontWeight: 700 }}>{mark}</span>;
+  return <span style={{ color, fontWeight: 700 }}><IconText text={mark} size={14} /></span>;
 };
 Mark.propTypes = { mark: PropTypes.string.isRequired };
 

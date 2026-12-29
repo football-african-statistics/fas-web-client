@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import PageHero from "../../../components/molecules/PageHero";
 import Badge from "../../../components/atoms/Badge";
 import { Card } from "../../../components/atoms/Card";
+import { IconText } from "../../../components/atoms/Icon";
 import PlanCard from "../components/PlanCard";
 import { usePlans } from "../../checkout/hooks/useCheckout";
 
@@ -201,7 +202,7 @@ const MembershipPage = () => {
                   <td style={{ fontWeight: 700 }}>{m(row[0])}</td>
                   <td className="c"><span className={`mn ${row[2]}`}>{row[1]}</span></td>
                   {row.slice(3).map((cell, i) => (
-                    <td key={i} className={`c ${cell.includes("✓") ? "green" : "dim"}`}>{cell}</td>
+                    <td key={i} className={`c ${cell.includes("✓") ? "green" : "dim"}`}><IconText text={cell} size={14} /></td>
                   ))}
                 </tr>
               ))}

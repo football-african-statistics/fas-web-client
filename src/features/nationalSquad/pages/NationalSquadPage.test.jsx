@@ -47,7 +47,7 @@ describe("NationalSquadPage", () => {
       } }),
     });
     render(<NationalSquadPage />);
-    expect(await screen.findByText("🦁 Senegal")).toBeInTheDocument();
+    expect(await screen.findByText("Senegal")).toBeInTheDocument();
     expect(screen.getByText("Head coach: Pape Thiaw (Senegal)")).toBeInTheDocument();
     expect(screen.getByText("Sadio Mané ★")).toBeInTheDocument();
     expect(screen.getByText("Al Nassr")).toBeInTheDocument();

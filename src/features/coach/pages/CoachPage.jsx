@@ -4,6 +4,7 @@ import MediaGallery from "../../media/components/MediaGallery";
 import FavoriteStar from "../../favorites/components/FavoriteStar";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
+import Icon from "../../../components/atoms/Icon";
 import StatBox from "../../../components/atoms/StatBox";
 import InfoList from "../../../components/molecules/InfoList";
 import { useCoaches, useAttributeScores, useTacticalAttributes, useCoachHistories } from "../../coaching/hooks/useCoaching";
@@ -67,7 +68,7 @@ const CoachPage = () => {
       years: `${h.startYear ?? "?"} – ${h.endYear ?? "Now"}`,
       team: h.teamName,
       role: [h.role, h.countryCode].filter(Boolean).join(" · "),
-      right: h.achievementBadge ? <span style={{ textAlign: "right", color: "var(--gold)", fontSize: "var(--fs-sm)" }}>🏆 {h.achievementBadge}</span> : null,
+      right: h.achievementBadge ? <span style={{ textAlign: "right", color: "var(--gold)", fontSize: "var(--fs-sm)" }}><Icon name="🏆" size={13} /> {h.achievementBadge}</span> : null,
       last: i === arr.length - 1,
     }));
 
@@ -92,7 +93,7 @@ const CoachPage = () => {
     <div>
       <div className="coach-hero">
         <div className="co-inner">
-          <div className="co-avatar">🧑‍💼</div>
+          <div className="co-avatar"><Icon name="🧑‍💼" size={30} /></div>
           <div>
             <div className="co-title">{[t("pages.coach.coachLabel", "Head coach"), teamName].filter(Boolean).join(" · ")}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

@@ -6,6 +6,7 @@ import MapErrorBoundary from "../../map/components/MapErrorBoundary";
 import Sidebar from "../../sidebar/components/Sidebar";
 import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
+import Icon from "../../../components/atoms/Icon";
 import { useFeaturedTeams, useTeams } from "../../teams/hooks/useTeams";
 
 /**
@@ -59,7 +60,7 @@ const HomePage = () => {
                       <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{f.featuredReason}</div>
                     )}
                   </div>
-                  <Badge variant="gold">★</Badge>
+                  <Badge variant="gold"><Icon name="★" size={13} /></Badge>
                 </CardBody>
               </Card>
             ))}

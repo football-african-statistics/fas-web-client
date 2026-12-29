@@ -45,6 +45,6 @@ describe("AbroadPage", () => {
 
   it("keeps the Antarctica easter egg", () => {
     renderAt("/abroad/antarctica");
-    expect(screen.getByText("🧊")).toBeInTheDocument();
+    expect(document.querySelector(".wrap svg")).toBeInTheDocument();
   }, 20000);
 });

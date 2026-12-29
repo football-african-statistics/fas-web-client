@@ -51,7 +51,7 @@ describe("LeagueStandings on the league view", () => {
     const first = eg.tables[0].rows[0];
     renderAt(`/country/egypt/league/${STANDINGS.EG.league}?tab=standings`);
     const card = (await screen.findByText(first.team, { selector: "table *" })).closest(".card");
-    expect(within(card).getByText("📊 Standings")).toBeInTheDocument();
+    expect(within(card).getByText("Standings")).toBeInTheDocument();
     ["P", "W", "D", "L", "GF", "GA", "GD", "Pts"].forEach((h) => expect(within(card).getAllByRole("columnheader", { name: h }).length).toBeGreaterThan(0));
     const row = within(card).getAllByText(first.team, { selector: "table *" })[0].closest("tr");
     expect(row).toHaveTextContent(String(first.pts));

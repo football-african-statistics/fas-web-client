@@ -38,7 +38,7 @@ describe("TopNav", () => {
     render(<TopNav />);
     expect(screen.getByRole("link", { name: /International players/ })).toHaveAttribute("href", "/international-players");
     expect(screen.getByRole("link", { name: /National team coaches/ })).toHaveAttribute("href", "/national-coaches");
-    expect(screen.getByRole("link", { name: /^\S+ FIFA referees$/ })).toHaveClass("dd-child");
+    expect(screen.getByRole("link", { name: /^FIFA referees$/ })).toHaveClass("dd-child");
     expect(screen.getByRole("link", { name: /Non-FIFA referees/ })).toHaveAttribute("href", "/referees?type=national");
   });
 

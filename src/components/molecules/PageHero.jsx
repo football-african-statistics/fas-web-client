@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import { IconText } from "../atoms/Icon";
 
 /**
  * Standard page hero header (design-system .page-hero / .page-inner).
@@ -11,11 +12,11 @@ const PageHero = ({ eyebrow, title, subtitle, badges, style, children }) => (
     <div className="page-inner">
       {eyebrow && (
         <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", letterSpacing: ".8px", textTransform: "uppercase", marginBottom: 6 }}>
-          {eyebrow}
+          {typeof eyebrow === "string" ? <IconText text={eyebrow} size={12} /> : eyebrow}
         </div>
       )}
-      <div style={{ fontFamily: "var(--head)", fontSize: 36, fontWeight: 900 }}>{title}</div>
-      {subtitle && <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 4 }}>{subtitle}</div>}
+      <div style={{ fontFamily: "var(--head)", fontSize: 36, fontWeight: 900 }}>{typeof title === "string" ? <IconText text={title} size={30} /> : title}</div>
+      {subtitle && <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 4 }}>{typeof subtitle === "string" ? <IconText text={subtitle} size={13} /> : subtitle}</div>}
       {badges && <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>{badges}</div>}
       {children}
     </div>

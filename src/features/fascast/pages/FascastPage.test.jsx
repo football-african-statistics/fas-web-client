@@ -55,7 +55,7 @@ describe("FascastPage", () => {
 
   it("falls back to the generated episodes when the API has none", async () => {
     render(<FascastPage />);
-    expect(screen.getByText("🎙️ FASCAST")).toBeInTheDocument();
+    expect(screen.getByText("FASCAST")).toBeInTheDocument();
     expect(
       screen.getAllByText(new RegExp(`Episode ${latest().number} `)).length,
     ).toBeGreaterThan(0);

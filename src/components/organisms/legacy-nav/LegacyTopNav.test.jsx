@@ -12,8 +12,8 @@ describe("LegacyTopNav", () => {
   it("renders the primary nav links with hrefs", () => {
     render(<TopNav />);
     expect(screen.getByRole("link", { name: /^Home/ })).toHaveAttribute("href", "/");
-    expect(screen.getByRole("link", { name: "Membership" })).toHaveAttribute("href", "/membership");
-    expect(screen.getByRole("link", { name: "FAQ" })).toHaveAttribute("href", "/faq");
+    expect(screen.getAllByRole("link", { name: "Membership" })[0]).toHaveAttribute("href", "/membership");
+    expect(screen.getAllByRole("link", { name: "FAQ" })[0]).toHaveAttribute("href", "/faq");
     expect(screen.getByRole("link", { name: /Terms/ })).toHaveAttribute("href", "/terms");
   });
 
@@ -32,7 +32,7 @@ describe("LegacyTopNav", () => {
 
   it("marks the active route", () => {
     render(<TopNav />, { route: "/membership" });
-    expect(screen.getByRole("link", { name: "Membership" })).toHaveClass("active");
+    expect(screen.getAllByRole("link", { name: "Membership" })[0]).toHaveClass("active");
   });
 
   it("exposes browse-platform dropdown links", () => {

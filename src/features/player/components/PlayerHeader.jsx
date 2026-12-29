@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { nationalityName } from "../../../lib/nationality";
 import Badge from "../../../components/atoms/Badge";
+import { IconText } from "../../../components/atoms/Icon";
 import ClubCrest from "../../country/components/ClubCrest";
 import { Silhouette } from "../../country/components/PlayerTile";
 import { FormationPitch } from "../../country/components/ClubHeader";
@@ -77,7 +78,7 @@ const PlayerHeader = ({ iso, club, clubPath, p, st, matches, photo, credit, shir
             <div className="ch-trend">
               {trend.length ? trend.map(({ o, m }) => (
                 <Link key={m.id} to={`${clubPath}/match/${m.id}`} title={`${outcome[o]} · ${m.home.team} ${m.home.score}–${m.away.score} ${m.away.team}`} style={{ background: TREND[o].bg }} aria-label={outcome[o]}>
-                  {TREND[o].icon}
+                  <IconText text={TREND[o].icon} size={13} />
                 </Link>
               )) : "—"}
             </div>
