@@ -196,6 +196,10 @@ body {
   border-radius: 0;
   z-index: 1000; /* el renderizador CSS2D da a cada bandera un z-index por profundidad (hasta ~54) */
 }
+/* En táctil la ficha de vista previa sustituye al tooltip del globo. */
+.africa-globe.has-preview .float-tooltip-kap {
+  display: none !important;
+}
 
 /* Etiquetas de país del globo (CSS2D): texto nítido, tamaño constante y nombres
    largos repartidos en varias líneas para no invadir a los vecinos. */

@@ -211,6 +211,25 @@ describe("AfricaMap", () => {
     }
   });
 
+  it("shows only the fixed preview dialog on touch and hides the globe tooltip", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn(coarseMatchMedia);
+    try {
+      render(<AfricaMap />);
+      await screen.findByTestId("globe-stub");
+      const ng = geoJsonFixture.features[0];
+      // En táctil el tooltip del globo se desactiva: la ficha es solo la de abajo.
+      expect(globeProps.current.polygonLabel(ng)).toBe("");
+      act(() => globeProps.current.onPolygonClick(ng, { pointerType: "touch" }));
+      const dialog = screen.getByRole("dialog", { name: "Nigeria" });
+      expect(dialog).toBeInTheDocument();
+      expect(dialog.style.zIndex).toBe("1001");
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   it("requires a second tap on an island marker in touch mode", async () => {
     const original = window.matchMedia;
     window.matchMedia = vi.fn(coarseMatchMedia);
