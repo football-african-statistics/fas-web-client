@@ -1112,6 +1112,7 @@ export default {
     league: "LIGUE",
     afcon: "CAN",
     clickToExplore: "Cliquez pour explorer →",
+    viewCountry: "Voir le pays",
     fallbackNote: "La carte 3D n'est pas disponible dans ce navigateur. Choisissez un pays dans la liste ou cherchez-le ci-dessus.",
     fallbackNone: "Aucun pays ne correspond à la recherche.",
   },

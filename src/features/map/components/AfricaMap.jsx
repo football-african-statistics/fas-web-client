@@ -10,6 +10,7 @@ import { useAfricaCountries } from "../hooks/useAfricaCountries";
 import { isAfricanFeature, isoFromProperties, resolveCountry, isOnVisibleSide, fitAltitude, polygonAltitudeFor, islandShapePath } from "../utils/mapHelpers";
 import { nationalityName } from "../../../lib/nationality";
 import CountrySearch from "../../sidebar/components/CountrySearch";
+import Icon from "../../../components/atoms/Icon";
 import AfricaMapFallback from "./AfricaMapFallback";
 import MapErrorBoundary from "./MapErrorBoundary";
 import { hasWebGL } from "../utils/webgl";
@@ -100,7 +101,7 @@ const createIslandMarker = (country, { label, selected, shape, cardHtml, cardSid
   // El propio marcador gestiona su hover: no depende de React.
   btn.addEventListener("mouseenter", () => { highlightMarker(root, true); onHover(country.iso); });
   btn.addEventListener("mouseleave", () => { highlightMarker(root, false); onHover(null); });
-  btn.addEventListener("click", (e) => { e.stopPropagation(); onClick(country); });
+  btn.addEventListener("click", (e) => { e.stopPropagation(); onClick(country, e); });
   return root;
 };
 
@@ -166,6 +167,15 @@ export const AfricaMapWithoutGlobe = () => (
   </div>
 );
 
+/** Móvil/táctil: el primer toque muestra la ficha del país y un segundo toque o el botón navega. */
+const isCoarsePointer = () => {
+  if (typeof window === "undefined") return false;
+  const coarse = window.matchMedia?.("(pointer: coarse)")?.matches;
+  if (coarse) return true;
+  const fine = window.matchMedia?.("(any-pointer: fine)")?.matches;
+  return !fine && (navigator.maxTouchPoints ?? 0) > 0;
+};
+
 const AfricaMap = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -192,6 +202,10 @@ const AfricaMap = () => {
   const markerElsRef = useRef(new Set());
   // ¿Está el ratón sobre un marcador de isla? (su ficha sustituye a la del globo)
   const markerHoverRef = useRef(false);
+  // En táctil no hay hover: el primer toque previsualiza el país y el segundo navega.
+  const touchModeRef = useRef(isCoarsePointer());
+  const previewRef = useRef(null);
+  const [previewCountry, setPreviewCountry] = useState(null);
 
   const globeBoxRef = useRef(null);
   const globeRef = useRef(null);
@@ -304,9 +318,35 @@ const AfricaMap = () => {
     if (country.slug) navigate(`/country/${country.slug}`);
   }, [dispatch, navigate]);
 
-  const handlePolygonClick = (polygon) => {
+  const clearPreview = useCallback(() => {
+    previewRef.current = null;
+    setPreviewCountry(null);
+  }, []);
+
+  // En escritorio el clic navega directamente. En táctil, el primer toque muestra
+  // la ficha del país para que se vea cuál es; un segundo toque (o el botón) navega.
+  const selectCountry = useCallback((country, event) => {
+    if (!country) return;
+    const touch = touchModeRef.current || event?.pointerType === "touch";
+    if (!touch) {
+      clearPreview();
+      openCountry(country);
+      return;
+    }
+    if (previewRef.current?.iso === country.iso) {
+      openCountry(country);
+      return;
+    }
+    previewRef.current = country;
+    setPreviewCountry(country);
+    setHoveredIso(null);
+    markerElsRef.current.forEach((el) => highlightMarker(el, false));
+    dispatch(setSelectedCountry(country));
+  }, [clearPreview, dispatch, openCountry]);
+
+  const handlePolygonClick = (polygon, event) => {
     const country = resolveCountry(polygon.properties, byIso);
-    if (country) openCountry(country);
+    if (country) selectCountry(country, event);
   };
 
   // Países con polígono en el GeoJSON: su bandera se pinta sobre el polígono en hover.
@@ -384,13 +424,13 @@ const AfricaMap = () => {
       cardHtml: countryCardHtml(d.country),
       // La ficha va hacia el interior del continente (no se sale de la caja).
       cardSide: d.lng > 20 ? "left" : "right",
-      onClick: openCountry,
+      onClick: selectCountry,
       onHover: (iso) => { markerHoverRef.current = Boolean(iso); setHoveredIso(iso); },
     });
     markerElsRef.current.add(el);
     setFlagVisibility(el, isOnVisibleSide(globeRef.current?.pointOfView?.(), d));
     return el;
-  }, [openCountry, nameOf, countryCardHtml]);
+  }, [selectCountry, nameOf, countryCardHtml]);
 
   // En cada fotograma en que cambia la cámara (arrastre, zoom o vuelo animado),
   // muestra solo los marcadores de la cara visible del globo.
@@ -526,6 +566,47 @@ const AfricaMap = () => {
           htmlTransitionDuration={0}
           htmlElementVisibilityModifier={keepLibraryVisibility}
         />
+        {previewCountry && (
+          <div
+            role="dialog"
+            aria-label={nameOf(previewCountry.iso, previewCountry.name)}
+            style={{
+              position: "absolute", left: 10, right: 10, bottom: 10, zIndex: 20,
+              maxWidth: 380, margin: "0 auto", background: "var(--card)",
+              border: "1px solid var(--border2, var(--border))", borderRadius: 12,
+              padding: "12px 14px", boxShadow: "0 12px 30px rgba(0,0,0,.55)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <img src={flagUrl(previewCountry.iso)} alt="" style={{ width: 42, height: 28, objectFit: "cover", borderRadius: 3, border: "1px solid var(--border)", flexShrink: 0 }} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 800, fontSize: 15, lineHeight: 1.2 }}>{nameOf(previewCountry.iso, previewCountry.name)}</div>
+                <div style={{ fontSize: 11, color: "var(--text3)", textTransform: "uppercase", fontWeight: 700 }}>{previewCountry.iso}</div>
+              </div>
+              <button
+                type="button"
+                aria-label={t("common.close", "Close")}
+                onClick={clearPreview}
+                style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, borderRadius: 6, border: "1px solid var(--border)", background: "var(--card2)", color: "var(--text2)", cursor: "pointer" }}
+              >
+                <Icon name="x" size={14} />
+              </button>
+            </div>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 8, fontSize: 12, color: "var(--text2)" }}>
+              <span>{t("map.clubs", "CLUBS")}: <strong style={{ color: "var(--text)" }}>{previewCountry.clubs ?? 0}</strong></span>
+              <span>{t("map.players", "PLAYERS")}: <strong style={{ color: "var(--text)" }}>{previewCountry.players ?? 0}</strong></span>
+              <span>{t("map.divisions", "DIVISIONS")}: <strong style={{ color: "var(--green)" }}>{previewCountry.divisions ?? 0}</strong></span>
+            </div>
+            <button
+              type="button"
+              className="dash-btn dash-btn-g"
+              style={{ width: "100%", marginTop: 10, fontSize: 13 }}
+              onClick={() => openCountry(previewCountry)}
+            >
+              {t("map.viewCountry", "View country")}
+            </button>
+          </div>
+        )}
       </div>
       </MapErrorBoundary>
     </div>

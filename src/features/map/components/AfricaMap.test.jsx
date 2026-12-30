@@ -138,6 +138,61 @@ describe("AfricaMap", () => {
     expect(globeProps.current.polygonAltitude(ls)).toBeGreaterThan(globeProps.current.polygonAltitude(za));
   });
 
+  const coarseMatchMedia = (query) => ({
+    matches: query === "(pointer: coarse)",
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  });
+
+  it("previews the country on the first touch tap and navigates from the card", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn(coarseMatchMedia);
+    try {
+      render(
+        <Routes>
+          <Route path="/" element={<AfricaMap />} />
+          <Route path="/country/:slug" element={<div>Country page</div>} />
+        </Routes>,
+      );
+      await screen.findByTestId("globe-stub");
+      act(() => globeProps.current.onPolygonClick(geoJsonFixture.features[0], { pointerType: "touch" }));
+      expect(screen.queryByText("Country page")).not.toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Nigeria" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "View country" }));
+      expect(await screen.findByText("Country page")).toBeInTheDocument();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it("requires a second tap on an island marker in touch mode", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn(coarseMatchMedia);
+    try {
+      render(
+        <Routes>
+          <Route path="/" element={<AfricaMap />} />
+          <Route path="/country/:slug" element={<div>Country page</div>} />
+        </Routes>,
+      );
+      await screen.findByTestId("globe-stub");
+      const cv = globeProps.current.htmlElementsData.find((f) => f.country.iso === "CV");
+      const button = globeProps.current.htmlElement(cv).querySelector("button");
+      act(() => button.click());
+      expect(screen.queryByText("Country page")).not.toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: /Cape|Cabo/ })).toBeInTheDocument();
+      act(() => button.click());
+      expect(await screen.findByText("Country page")).toBeInTheDocument();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   it("opens the country page when a marker is clicked", async () => {
     render(
       <Routes>

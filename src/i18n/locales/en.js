@@ -1186,6 +1186,7 @@ export default {
     league: "LEAGUE",
     afcon: "AFCON",
     clickToExplore: "Click to explore →",
+    viewCountry: "View country",
     fallbackNote: "The 3D map isn't available in this browser. Choose a country from the list or search for it above.",
     fallbackNone: "No country matches your search.",
   },
