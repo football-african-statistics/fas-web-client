@@ -31,6 +31,10 @@ const geoJsonFixture = {
       properties: { NAME: "Nigeria", CONTINENT: "Africa", ISO_A2: "NG" },
       geometry: { type: "Polygon", coordinates: [] },
     },
+    {
+      properties: { NAME: "Togo", CONTINENT: "Africa", ISO_A2: "TG" },
+      geometry: { type: "Polygon", coordinates: [[[0, 6], [1.9, 6], [1.9, 11], [0, 11], [0, 6]]] },
+    },
   ],
 };
 
@@ -79,10 +83,10 @@ describe("AfricaMap", () => {
   it("shows no flag markers for countries drawn on the map, only for those without a polygon", async () => {
     render(<AfricaMap />);
     await screen.findByTestId("globe-stub");
-    const markers = globeProps.current.htmlElementsData;
-    // El fixture solo dibuja Nigeria: el resto (con el GeoJSON real, las 5 islas) lleva marcador.
+    const markers = globeProps.current.htmlElementsData.filter((f) => f.kind === "flag");
+    // El fixture solo dibuja Nigeria y Togo: el resto (con el GeoJSON real, las 5 islas) lleva marcador.
     expect(markers.find((f) => f.country.iso === "NG")).toBeUndefined();
-    expect(markers).toHaveLength(53);
+    expect(markers).toHaveLength(52);
     const cv = markers.find((f) => f.country.iso === "CV");
     expect(cv).toMatchObject({ lat: 16.0, lng: -24.0, selected: false });
 
@@ -96,7 +100,7 @@ describe("AfricaMap", () => {
   it("shows the island shape with its flag and its card on hover", async () => {
     render(<AfricaMap />);
     await screen.findByTestId("globe-stub");
-    const cv = globeProps.current.htmlElementsData.find((f) => f.country.iso === "CV");
+    const cv = globeProps.current.htmlElementsData.find((f) => f.country?.iso === "CV");
     const btn = globeProps.current.htmlElement(cv).querySelector("button");
     fireEvent.mouseEnter(btn);
     await waitFor(() => expect(btn.parentElement.querySelector("[data-hover=shape]").style.display).toBe("block"));
@@ -122,7 +126,7 @@ describe("AfricaMap", () => {
     render(<AfricaMap />);
     await screen.findByTestId("globe-stub");
     const seychelles = { properties: { NAME: "Seychelles", CONTINENT: "Africa", ISO_A2: "SC" } };
-    const sc = globeProps.current.htmlElementsData.find((f) => f.country.iso === "SC");
+    const sc = globeProps.current.htmlElementsData.find((f) => f.country?.iso === "SC");
     const base = globeProps.current.polygonAltitude(seychelles);
     act(() => fireEvent.mouseEnter(globeProps.current.htmlElement(sc).querySelector("button")));
     expect(globeProps.current.polygonAltitude(seychelles)).toBeGreaterThan(base);
@@ -138,6 +142,98 @@ describe("AfricaMap", () => {
     expect(globeProps.current.polygonAltitude(ls)).toBeGreaterThan(globeProps.current.polygonAltitude(za));
   });
 
+  const coarseMatchMedia = (query) => ({
+    matches: query === "(pointer: coarse)",
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  });
+
+  const labelData = (iso) => globeProps.current.htmlElementsData
+    .find((d) => d.kind === "label" && d.iso === iso);
+
+  it("paints a non-interactive HTML label for every African country", async () => {
+    render(<AfricaMap />);
+    await screen.findByTestId("globe-stub");
+    const labels = globeProps.current.htmlElementsData.filter((d) => d.kind === "label");
+    expect(labels).toHaveLength(54);
+    const ng = labelData("NG");
+    // En la vista inicial los países grandes ya muestran su nombre; los pequeños, el ISO.
+    expect(ng).toMatchObject({ label: "Nigeria", lat: 9.1, lng: 8.0, detailed: true });
+    const el = globeProps.current.htmlElement(ng);
+    expect(el.textContent).toBe("Nigeria");
+    expect(el.classList.contains("country-label--detailed")).toBe(true);
+    expect(el.style.pointerEvents).toBe("none");
+    expect(labelData("TG").label).toBe("TG");
+    expect(labelData("CV").label).toBe("CV");
+    expect(globeProps.current.htmlElement(labelData("CV")).classList.contains("country-label--island")).toBe(true);
+  });
+
+  it("reveals all wrapped names when zooming in and returns to ISO codes when zooming far out", async () => {
+    render(<AfricaMap />);
+    await screen.findByTestId("globe-stub");
+    expect(labelData("NG").label).toBe("Nigeria");
+    // Zoom profundo: también los países pequeños e islas muestran su nombre localizado.
+    act(() => globeProps.current.onZoom({ altitude: 0.6 }));
+    expect(labelData("TG").label).toBe("Togo");
+    expect(labelData("CV").label).toBe("Cape Verde");
+    expect(labelData("CI").label).toMatch(/Côte d.Ivoire/);
+    expect(labelData("CI").detailed).toBe(true);
+    // Al alejarse mucho vuelven los códigos ISO.
+    act(() => globeProps.current.onZoom({ altitude: 2.8 }));
+    expect(labelData("NG").label).toBe("NG");
+    expect(labelData("NG").detailed).toBe(false);
+    expect(labelData("CI").label).toBe("CI");
+  });
+
+  it("previews the country on the first touch tap and navigates from the card", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn(coarseMatchMedia);
+    try {
+      render(
+        <Routes>
+          <Route path="/" element={<AfricaMap />} />
+          <Route path="/country/:slug" element={<div>Country page</div>} />
+        </Routes>,
+      );
+      await screen.findByTestId("globe-stub");
+      act(() => globeProps.current.onPolygonClick(geoJsonFixture.features[0], { pointerType: "touch" }));
+      expect(screen.queryByText("Country page")).not.toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Nigeria" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "View country" }));
+      expect(await screen.findByText("Country page")).toBeInTheDocument();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it("requires a second tap on an island marker in touch mode", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn(coarseMatchMedia);
+    try {
+      render(
+        <Routes>
+          <Route path="/" element={<AfricaMap />} />
+          <Route path="/country/:slug" element={<div>Country page</div>} />
+        </Routes>,
+      );
+      await screen.findByTestId("globe-stub");
+      const cv = globeProps.current.htmlElementsData.find((f) => f.country?.iso === "CV");
+      const button = globeProps.current.htmlElement(cv).querySelector("button");
+      act(() => button.click());
+      expect(screen.queryByText("Country page")).not.toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: /Cape|Cabo/ })).toBeInTheDocument();
+      act(() => button.click());
+      expect(await screen.findByText("Country page")).toBeInTheDocument();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
   it("opens the country page when a marker is clicked", async () => {
     render(
       <Routes>
@@ -146,7 +242,7 @@ describe("AfricaMap", () => {
       </Routes>,
     );
     await screen.findByTestId("globe-stub");
-    const cv = globeProps.current.htmlElementsData.find((f) => f.country.iso === "CV");
+    const cv = globeProps.current.htmlElementsData.find((f) => f.country?.iso === "CV");
     globeProps.current.htmlElement(cv).querySelector("button").click();
     expect(await screen.findByText("Country page")).toBeInTheDocument();
   });
@@ -211,7 +307,7 @@ describe("AfricaMap without a working 3D globe", () => {
     const links = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/country/"));
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/country/ivory-coast"]);
     fireEvent.change(screen.getByPlaceholderText("Search country..."), { target: { value: "zzz" } });
-    expect(screen.getByText("No country matches your search.")).toBeInTheDocument();
+    expect(screen.getAllByText("No country matches your search.").length).toBeGreaterThan(0);
     fireEvent.change(screen.getByPlaceholderText("Search country..."), { target: { value: "lesoth" } });
     fireEvent.click(screen.getByRole("link", { name: /Lesotho/ }));
     expect(await screen.findByText("Country page")).toBeInTheDocument();
