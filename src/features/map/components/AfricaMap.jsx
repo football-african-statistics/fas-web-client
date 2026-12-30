@@ -133,6 +133,14 @@ const initialAltitude = (box) => fitAltitude(box, { base: INITIAL_POV.altitude, 
 
 /* Altura (en radios del globo) de los polígonos africanos y de los marcadores. */
 const ALT = { base: 0.02, selected: 0.06, hovered: 0.14 };
+/** Tonos alternos para que países vecinos se distingan sin depender de las etiquetas. */
+const AFRICA_TONES = ["rgba(17, 33, 58, 0.96)", "rgba(21, 41, 72, 0.96)", "rgba(26, 50, 86, 0.96)"];
+const africaTone = (key) => {
+  let hash = 0;
+  for (const ch of String(key ?? "")) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return AFRICA_TONES[hash % AFRICA_TONES.length];
+};
+
 const FLAG_LIFT = 0.01;
 const flagAltitude = (d) => (d.selected ? ALT.selected : ALT.base) + FLAG_LIFT;
 
@@ -553,7 +561,7 @@ const AfricaMap = () => {
             // En hover la tapa lleva la bandera (polygonCapMaterial), no este color.
             const isSelected = selectedKey && polygonSlug(d) === selectedKey;
             if (isSelected) return "rgba(0, 212, 106, 0.35)";
-            return "rgba(20, 38, 68, 0.9)";
+            return africaTone(polygonIso(d) || d.properties?.NAME || "");
           }}
           polygonSideColor={(d) => {
             if (!isAfricanFeature(d.properties)) return "rgba(255, 255, 255, 0.01)";
@@ -580,8 +588,13 @@ const AfricaMap = () => {
           labelLat="lat"
           labelLng="lng"
           labelText="text"
-          labelSize={dimensions.width < 640 ? 1.7 : 1.2}
-          labelColor={(d) => (d.iso === hoveredIso ? "#FFE066" : d.selected ? "#FFD21E" : "#F8FAFC")}
+          labelSize={(d) => {
+            const mobile = dimensions.width < 640;
+            if (d.iso === hoveredIso) return mobile ? 1.8 : 1.4;
+            if (d.selected) return mobile ? 1.55 : 1.2;
+            return mobile ? 1.25 : 0.95;
+          }}
+          labelColor={(d) => (d.iso === hoveredIso ? "#FFFFFF" : d.selected ? "#FFD21E" : "rgba(226, 232, 240, 0.88)")}
           labelAltitude={(d) => altitudeOfIso(d.iso) + 0.016}
           labelResolution={3}
           labelIncludeDot={false}
