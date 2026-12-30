@@ -17,7 +17,7 @@ const AcademyDashboard = () => {
     <>
       <DashboardTopbar title={t("dash.titles.academy")} subtitle={`${user?.name} · ${user?.org}`} />
 
-      <DashSection id="overview" title={t("sections.overview")} icon="📊">
+      <DashSection id="overview" title={t("sections.overview")} icon="bar-chart-3">
         <DashStats items={[
           { value: "180", label: t("sections.prospects") },
           { value: "6", label: t("sections.ageGroups"), variant: "blue" },
@@ -26,7 +26,7 @@ const AcademyDashboard = () => {
         ]} />
       </DashSection>
 
-      <DashSection id="profile" title={t("sections.academyProfile")} icon="🎓"
+      <DashSection id="profile" title={t("sections.academyProfile")} icon="graduation-cap"
         actions={<DashAction permission="profile:edit">{t("actions.editAcademy")}</DashAction>}>
         <Card><CardBody>
           <div style={{ fontFamily: "var(--head)", fontSize: 24, fontWeight: 900 }}>{user?.name}</div>
@@ -36,7 +36,7 @@ const AcademyDashboard = () => {
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="roster" title={t("sections.prospects")} icon="👥"
+      <DashSection id="roster" title={t("sections.prospects")} icon="users"
         actions={<DashAction permission="roster:manage">{t("actions.addProspect")}</DashAction>}>
         <Card><CardBody>
           <DashInfoRow label="Scholarship">64</DashInfoRow>
@@ -45,17 +45,17 @@ const AcademyDashboard = () => {
         </CardBody></Card>
       </DashSection>
 
-      <DashSection id="squad" title={t("sections.ageGroups")} icon="🧒"
+      <DashSection id="squad" title={t("sections.ageGroups")} icon="baby"
         actions={<DashAction permission="squad:manage" variant="o">{t("actions.manageGroups")}</DashAction>}>
         <Card><CardBody style={{ color: "var(--text2)", fontSize: 12 }}>U8 · U10 · U12 · U14 · U17 · U19</CardBody></Card>
       </DashSection>
 
-      <DashSection id="analytics" title={t("sections.development")} icon="📈"
+      <DashSection id="analytics" title={t("sections.development")} icon="trending-up"
         actions={<DashAction permission="analytics:view" variant="o">{t("actions.viewProgress")}</DashAction>}>
         <Card><CardBody style={{ color: "var(--text2)", fontSize: 12 }}>Avg growth +12% · 12 players signed by pro clubs this year.</CardBody></Card>
       </DashSection>
 
-      <DashSection id="billing" title={t("sections.billing")} icon="💳"
+      <DashSection id="billing" title={t("sections.billing")} icon="credit-card"
         actions={<DashAction permission="billing:manage" variant="o">{t("actions.managePlan")}</DashAction>}>
         <Card><CardBody>
           <DashInfoRow label="Plan">Academies · €50/yr</DashInfoRow>

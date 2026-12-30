@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import Icon from "../../atoms/Icon";
 import { useTranslation } from "react-i18next";
 import ImageLogo from "../../../assets/logo-fas-two.png";
 import { useAuth } from "../../../features/auth/hooks/useAuth";
@@ -28,7 +29,7 @@ const MenuIcon = ({ open }) => (
 
 const DropItem = ({ to, icon, title, sub }) => (
   <Link to={to} className="dd-item">
-    <span className="dd-icon">{icon}</span>
+    <span className="dd-icon">{typeof icon === "string" ? <Icon name={icon} size={18} /> : icon}</span>
     {sub ? (
       <div>
         <div style={{ fontWeight: 700 }}>{title}</div>

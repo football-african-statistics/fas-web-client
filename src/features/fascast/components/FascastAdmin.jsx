@@ -1,3 +1,4 @@
+import Icon from "../../../components/atoms/Icon";
 import DateFieldInput from "../../../components/molecules/DateFieldInput";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -222,7 +223,7 @@ const FascastAdmin = () => {
     <DashSection
       id="fascastAdmin"
       title={t("sections.fascastAdmin", "FASCAST")}
-      icon="🎙️"
+      icon="mic-2"
       actions={
         <div style={{ display: "flex", gap: 8 }}>
           <button
@@ -518,7 +519,7 @@ const FascastAdmin = () => {
                 <div>
                   <label className="dash-field">
                     <span>
-                      🔊 {t("fascast.admin.audio", "Audio (MP3/M4A)")}
+                      <Icon name="🔊" size={14} /> {t("fascast.admin.audio", "Audio (MP3/M4A)")}
                     </span>
                     <input
                       type="file"
@@ -532,7 +533,7 @@ const FascastAdmin = () => {
                     )}
                     {(files.audioKey || editing?.audioUrl) && (
                       <small className="mn">
-                        ✓{" "}
+                        <Icon name="check" size={13} />{" "}
                         {files.audioKey ??
                           t(
                             "fascast.admin.alreadyUploaded",
@@ -544,7 +545,7 @@ const FascastAdmin = () => {
                 </div>
                 <div>
                   <label className="dash-field">
-                    <span>🎬 {t("fascast.admin.video", "Video (MP4)")}</span>
+                    <span><Icon name="🎬" size={14} /> {t("fascast.admin.video", "Video (MP4)")}</span>
                     <input
                       type="file"
                       accept="video/*"
@@ -557,7 +558,7 @@ const FascastAdmin = () => {
                     )}
                     {(files.videoKey || editing?.videoUrl) && (
                       <small className="mn">
-                        ✓{" "}
+                        <Icon name="check" size={13} />{" "}
                         {files.videoKey ??
                           t(
                             "fascast.admin.alreadyUploaded",
@@ -632,8 +633,8 @@ const FascastAdmin = () => {
                       <Badge variant="dim">{label(ep.category)}</Badge>
                     </td>
                     <td>
-                      {ep.audioUrl ? "🔊" : "—"}
-                      {ep.videoUrl ? " 🎬" : ""}
+                      {ep.audioUrl ? <Icon name="🔊" size={14} /> : "—"}
+                      {ep.videoUrl ? <Icon name="🎬" size={14} /> : ""}
                     </td>
                     <td>
                       <Badge variant={STATUS_BADGE[ep.status] ?? "dim"}>

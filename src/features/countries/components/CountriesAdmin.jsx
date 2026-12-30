@@ -1,3 +1,4 @@
+import Icon from "../../../components/atoms/Icon";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
@@ -34,7 +35,7 @@ const CountriesAdmin = () => {
     <CrudPanel
       id="geo-countries"
       title={t("sections.countries")}
-      icon="🌍"
+      icon="globe"
       permission={GEO}
       createPermission={GLOBAL}
       deletePermission={GLOBAL}
@@ -56,7 +57,7 @@ const CountriesAdmin = () => {
       columns={[
         { key: "name", label: "Country", render: (r) => <span>{r.flagUrl ? <img src={r.flagUrl} alt="" style={{ width: 18, height: 12, objectFit: "cover", marginRight: 6, verticalAlign: "middle" }} /> : null}{r.name}</span> },
         { key: "isoCode", label: "ISO", align: "center" },
-        { key: "cafMember", label: "CAF", align: "center", render: (r) => (r.cafMember ? "✓" : "—") },
+        { key: "cafMember", label: "CAF", align: "center", render: (r) => (r.cafMember ? <Icon name="check" size={14} /> : "—") },
         { key: "continent", label: "Continent", render: (r) => r.continent?.name ?? "—" },
       ]}
       toFormValues={(row) => ({

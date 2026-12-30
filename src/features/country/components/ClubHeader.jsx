@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import ClubCrest from "./ClubCrest";
 import StatusMessage from "../../../components/molecules/StatusMessage";
 import { clubSummary, mainFormationOf, pitchDots, PITCH } from "../data/clubMatches";
+import { IconText } from "../../../components/atoms/Icon";
 
 const TREND = {
   W: { bg: "var(--green)", icon: "✓" },
@@ -96,7 +97,7 @@ const ClubHeader = ({ iso, club, matches, matchPath, leaguePath, shirt, category
             <div className="ch-trend">
               {s.trend.length ? s.trend.map(({ o, m }) => (
                 <Link key={m.id} to={matchPath(m)} title={`${outcome[o]} · ${m.home.team} ${m.home.score}–${m.away.score} ${m.away.team}`} style={{ background: TREND[o].bg }} aria-label={outcome[o]}>
-                  {TREND[o].icon}
+                  <IconText text={TREND[o].icon} size={13} />
                 </Link>
               )) : "—"}
             </div>

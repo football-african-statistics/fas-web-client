@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import Icon from "../../atoms/Icon";
 import { useTranslation } from "react-i18next";
 
 const Chevron = () => (
@@ -22,14 +23,14 @@ const LegacySubNav = () => {
             {t("nav.abroad")} <Chevron />
           </Link>
           <div className="dropdown" style={{ top: 40 }}>
-            <Link to="/abroad" className="dd-item"><span className="dd-icon">🌍</span>{t("nav.allContinents")}</Link>
+            <Link to="/abroad" className="dd-item"><span className="dd-icon"><Icon name="🌍" size={16} /></span>{t("nav.allContinents")}</Link>
             <div className="dd-sep" />
-            <Link to="/abroad/europe" className="dd-item"><span className="dd-icon">🇪🇺</span>{t("nav.europe")}</Link>
-            <Link to="/abroad/asia" className="dd-item"><span className="dd-icon">🌏</span>{t("nav.asia")}</Link>
-            <Link to="/abroad/north-america" className="dd-item"><span className="dd-icon">🌎</span>{t("nav.northAmerica")}</Link>
-            <Link to="/abroad/south-america" className="dd-item"><span className="dd-icon">🌎</span>{t("nav.southAmerica")}</Link>
-            <Link to="/abroad/australia" className="dd-item"><span className="dd-icon">🦘</span>{t("nav.australia")}</Link>
-            <Link to="/abroad/antarctica" className="dd-item"><span className="dd-icon">🧊</span>{t("nav.antarctica")}</Link>
+            <Link to="/abroad/europe" className="dd-item"><span className="dd-icon"><Icon name="🇪🇺" size={16} /></span>{t("nav.europe")}</Link>
+            <Link to="/abroad/asia" className="dd-item"><span className="dd-icon"><Icon name="🌏" size={16} /></span>{t("nav.asia")}</Link>
+            <Link to="/abroad/north-america" className="dd-item"><span className="dd-icon"><Icon name="🌎" size={16} /></span>{t("nav.northAmerica")}</Link>
+            <Link to="/abroad/south-america" className="dd-item"><span className="dd-icon"><Icon name="🌎" size={16} /></span>{t("nav.southAmerica")}</Link>
+            <Link to="/abroad/australia" className="dd-item"><span className="dd-icon"><Icon name="🦘" size={16} /></span>{t("nav.australia")}</Link>
+            <Link to="/abroad/antarctica" className="dd-item"><span className="dd-icon"><Icon name="🧊" size={16} /></span>{t("nav.antarctica")}</Link>
           </div>
         </div>
 
@@ -40,10 +41,10 @@ const LegacySubNav = () => {
             {t("nav.transfers")} <Chevron />
           </Link>
           <div className="dropdown" style={{ top: 40 }}>
-            <Link to="/transfers" className="dd-item"><span className="dd-icon">🔄</span>{t("nav.allTransfers")}</Link>
+            <Link to="/transfers" className="dd-item"><span className="dd-icon"><Icon name="🔄" size={16} /></span>{t("nav.allTransfers")}</Link>
             <div className="dd-sep" />
-            <Link to="/transfers" className="dd-item"><span className="dd-icon">🗓</span>{t("nav.transferWindows")}</Link>
-            <Link to="/transfers" className="dd-item"><span className="dd-icon">⚡</span>{t("nav.liveTransfer")}</Link>
+            <Link to="/transfers" className="dd-item"><span className="dd-icon"><Icon name="🗓" size={16} /></span>{t("nav.transferWindows")}</Link>
+            <Link to="/transfers" className="dd-item"><span className="dd-icon"><Icon name="⚡" size={16} /></span>{t("nav.liveTransfer")}</Link>
           </div>
         </div>
 

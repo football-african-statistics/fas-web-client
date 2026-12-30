@@ -3,10 +3,10 @@ import { render, screen } from "../../../test/test-utils";
 import ClubPage from "./ClubPage";
 
 describe("ClubPage", () => {
-  it("renders the demo club profile when a club is requested and the API has no teams", () => {
+  it("shows a not-found message when a requested club is not in the API (no demo club)", async () => {
     render(<ClubPage />, { route: "/club?team=demo" });
-    expect(screen.getByText("Canon Yaoundé")).toBeInTheDocument();
-    expect(screen.getByText("Club Details")).toBeInTheDocument();
+    expect(await screen.findByText(/Club not found/i)).toBeInTheDocument();
+    expect(screen.queryByText("Canon Yaoundé")).not.toBeInTheDocument();
   });
 
   it("shows the clubs directory with the clubs of each country", () => {

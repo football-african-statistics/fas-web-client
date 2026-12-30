@@ -21,7 +21,6 @@ import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
 import { nationalBadgeUrl } from "../../nationalTeams/data/teams";
 import FIFA_REFEREES from "../../directories/data/fifaReferees.json";
 import { refereePath } from "../../directories/data/refereeProfile";
-import { agentsOf, agentPath } from "../../directories/data/mockAgents";
 import squadsSummary from "../data/squadsSummary.json";
 import { ACADEMIES, genderOf } from "../../academies/data/academies";
 import { PendingCountry } from "../components/CountryBrowse";
@@ -52,15 +51,6 @@ DivisionCards.propTypes = {
   iso: PropTypes.string,
 };
 
-const coaches = [
-  { n: 1, name: "Marc Brys", role: "Manager", roleV: "gold", lic: "UEFA Pro", licV: "green", club: "Cameroon NT 🇨🇲", flag: "🇧🇪", since: 2024, hl: true },
-  { n: 2, name: "Jean-Paul Akono", role: "Manager", roleV: "blue", lic: "CAF A", licV: "dim", club: "Canon Yaoundé", flag: "🇨🇲", since: 2023 },
-  { n: 3, name: "Hamidou Souley", role: "Manager", roleV: "blue", lic: "CAF A", licV: "dim", club: "Coton Sport Garoua", flag: "🇨🇲", since: 2022 },
-  { n: 4, name: "Patrick Kluivert", role: "Fitness", roleV: "blue", lic: "UEFA A", licV: "green", club: "Cameroon NT 🇨🇲", flag: "🇳🇱", since: 2024 },
-  { n: 5, name: "Albert Ndi", role: "GK Coach", roleV: "red", lic: "CAF B", licV: "dim", club: "AFY Academy", flag: "🇨🇲", since: 2021 },
-  { n: 6, name: "Serge Nyeck", role: "Analyst", roleV: "dim", lic: "Pro Cert.", licV: "dim", club: "Canon Yaoundé", flag: "🇨🇲", since: 2023 },
-];
-
 const SectionTop = ({ title, subtitle, right }) => (
   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
     <div>
@@ -85,14 +75,13 @@ const CountryPage = () => {
 
   // Ligas y equipos reales del país (data/countryLeagues.js) mientras la API no
   // tenga sus competiciones. Sin país seleccionado, la demo es Camerún.
-  const leaguesIso = iso ?? (slug ? null : "CM");
+  const leaguesIso = iso ?? null;
   // Ligas, clubes y plantillas de la API del país (se combinan con las estáticas).
   useApiCountry(leaguesIso);
   const leagueData = leaguesFor(leaguesIso);
   const menLeagues = (leagueData?.leagues ?? []).filter((l) => !isWomenLeague(l));
   const womenLeagues = (leagueData?.leagues ?? []).filter(isWomenLeague);
   const topLeague = menLeagues.find((l) => l.tier === 1) ?? null;
-  const isCameroonDemo = leaguesIso === "CM";
   const leaguesSlug = slug ?? "cameroon";
   const nt = teamOf(leaguesIso, "men");
   const countrySquads = useCountrySquads(leagueData ? leaguesIso : null).data;
@@ -140,7 +129,7 @@ const CountryPage = () => {
         since: yearOf(c.contractUntil) ?? "—",
         hl: i === 0,
       }))
-    : leagueCoaches.length > 0 ? leagueCoaches : isCameroonDemo ? coaches : [];
+    : leagueCoaches;
 
   // Datos reales del país: lista FIFA de árbitros, academias y recuentos.
   const fifaRefs = FIFA_REFEREES[leaguesIso]?.officials ?? [];
@@ -152,7 +141,7 @@ const CountryPage = () => {
   // (Wikipedia, nationalTeams.json). Ranking FIFA: primero Wikipedia (fechado y
   // real); el `fifaRanking` de la API solo si Wikipedia no lo tiene, porque en
   // dev son valores de seed (nov. 2026: NG 28 vs 26 real). Sin dato, no hay insignia.
-  const ntName = (country?.name ?? (isCameroonDemo ? "Cameroon" : "")).toLowerCase();
+  const ntName = (country?.name ?? "").toLowerCase();
   const apiNationalTeam = ntName
     ? (apiTeams.data?.items ?? []).find((tm) => tm.isNationalTeam && !isWomenGender(tm.teamGender) && tm.name?.toLowerCase() === ntName)
     : null;
@@ -191,15 +180,15 @@ const CountryPage = () => {
               style={{ width: 80, height: 56, borderRadius: 8, objectFit: "cover", border: "1px solid var(--border)" }}
             />
           ) : (
-            <div className="ch-flag flag-cm" style={{ width: 80, height: 56, borderRadius: 8 }} />
+            <div className="ch-flag" style={{ width: 80, height: 56, borderRadius: 8, background: "var(--card2)" }} />
           )}
           <div>
             <div style={{ fontSize: "var(--fs-xs)", color: "var(--text3)", letterSpacing: ".8px", textTransform: "uppercase", marginBottom: 4 }}>
               {zoneAcronym ? `${zoneAcronym} · CAF` : "CAF"}
             </div>
-            <div className="ch-name">{country ? country.name : t("pages.country.title")}</div>
+            <div className="ch-name">{country ? country.name : t("pages.country.select", "Select a country")}</div>
             <div className="ch-sub">
-              {isCameroonDemo || !topLeague
+              {!topLeague
                 ? t("pages.country.sub")
                 : t("pages.country.subLeague", { league: topLeague.name, defaultValue: "Top flight: {{league}}" })}
             </div>
@@ -209,15 +198,15 @@ const CountryPage = () => {
               </div>
             )}
           </div>
-          <div className="ch-iso" aria-hidden="true">{country ? country.iso : "CMR"}</div>
+          <div className="ch-iso" aria-hidden="true">{country ? country.iso : ""}</div>
         </div>
       </div>
 
       <div className="stat-strip">
         <div className="ss-inner">
           <div className="ss-item">
-            <div className="ss-val">{topLeague ? topLeague.teams.length : (country ? country.clubs : 16)}</div>
-            <div className="ss-lbl">{isCameroonDemo || !topLeague ? t("pages.country.sEliteClubs") : t("pages.country.sTopClubs", "Top-flight clubs")}</div>
+            <div className="ss-val">{topLeague ? topLeague.teams.length : "—"}</div>
+            <div className="ss-lbl">{!topLeague ? t("pages.country.sEliteClubs") : t("pages.country.sTopClubs", "Top-flight clubs")}</div>
           </div>
           <div className="ss-item"><div className="ss-val">{stripPlayers ?? "—"}</div><div className="ss-lbl">{t("pages.country.sPlayers")}</div></div>
           <div className="ss-item"><div className="ss-val gold">{stripDivisions ?? "—"}</div><div className="ss-lbl">{t("pages.country.sDivisions")}</div></div>
@@ -233,68 +222,14 @@ const CountryPage = () => {
         {leagueData ? (
           <LeagueDivisionCards leagues={menLeagues} countrySlug={leaguesSlug} />
         ) : (
-        <div className="div-cards" style={{ marginTop: 0 }}>
-          <div className="div-card" onClick={() => navigate("/league")}>
-            <div className="div-num">1</div>
-            <div className="div-name">MTN Elite One</div>
-            <div className="div-clubs">{t("pages.country.clubsTF")}</div>
-            <div style={{ marginTop: 10 }}><Badge variant="green">{t("pages.country.active")}</Badge></div>
-          </div>
-          <div className="div-card">
-            <div className="div-num" style={{ color: "var(--blue)" }}>2</div>
-            <div className="div-name">Elite Two</div>
-            <div className="div-clubs">{t("pages.country.clubs2")}</div>
-            <div style={{ marginTop: 10 }}><Badge variant="blue">{t("pages.country.active")}</Badge></div>
-          </div>
-          <div className="div-card">
-            <div className="div-num" style={{ color: "var(--text2)" }}>3</div>
-            <div className="div-name">{t("pages.country.regionalDiv3")}</div>
-            <div className="div-clubs">{t("pages.country.clubsMG")}</div>
-            <div style={{ marginTop: 10 }}><Badge variant="dim">{t("pages.country.partial")}</Badge></div>
-          </div>
-          <div className="div-card" style={{ border: "1px dashed var(--border)", opacity: 0.6 }}>
-            <div className="div-num" style={{ color: "var(--text3)", fontSize: 24 }}>+</div>
-            <div className="div-name" style={{ color: "var(--text3)" }}>{t("pages.country.moreDivisions")}</div>
-            <div className="div-clubs">{t("pages.country.regionalAmateur")}</div>
-            <div style={{ marginTop: 10 }}><Badge variant="dim">{t("pages.country.comingSoon")}</Badge></div>
-          </div>
-        </div>
+          <DivisionCards competitions={[]} emptyLabel={t("pages.country.mensPending", "Men's league data pending")} t={t} />
         )}
 
         {/* Women's leagues */}
         <div style={{ marginTop: 24 }}>
           <SectionTop title={t("pages.country.womensTitle")} subtitle={t("pages.country.womensSub", { federation: federationOf(leaguesIso) ?? byIso[leaguesIso]?.name ?? "" })} />
         </div>
-        {!isCameroonDemo ? (
-          womenLeagues.length ? <LeagueDivisionCards leagues={womenLeagues} countrySlug={leaguesSlug} /> : <DivisionCards competitions={[]} emptyLabel={t("pages.country.womensPending", "Women's league data pending")} t={t} />
-        ) : (
-        <div className="div-cards" style={{ marginTop: 0 }}>
-          <div className="div-card" style={{ borderColor: "rgba(245,200,66,.3)" }}>
-            <div className="div-num" style={{ color: "var(--gold)" }}>1</div>
-            <div className="div-name">{t("pages.country.womensElite")}</div>
-            <div className="div-clubs">{t("pages.country.clubsW1")}</div>
-            <div style={{ marginTop: 10 }}><Badge variant="gold">{t("pages.country.active")}</Badge></div>
-          </div>
-          <div className="div-card">
-            <div className="div-num" style={{ color: "var(--text2)" }}>2</div>
-            <div className="div-name">{t("pages.country.womensDiv2")}</div>
-            <div className="div-clubs">{t("pages.country.regionalGroups")}</div>
-            <div style={{ marginTop: 10 }}><Badge variant="dim">{t("pages.country.partial")}</Badge></div>
-          </div>
-          <div className="div-card" style={{ border: "1px dashed var(--border)", opacity: 0.5 }}>
-            <div className="div-num" style={{ color: "var(--text3)", fontSize: 24 }}>+</div>
-            <div className="div-name" style={{ color: "var(--text3)" }}>{t("pages.country.youthWomens")}</div>
-            <div className="div-clubs">{t("pages.country.youthNT")}</div>
-            <div style={{ marginTop: 10 }}><Badge variant="dim">{t("pages.country.soon")}</Badge></div>
-          </div>
-          <div className="div-card" style={{ cursor: "default", opacity: 0.35, border: "1px dashed var(--border)" }}>
-            <div className="div-num" style={{ color: "var(--text3)", fontSize: 20 }}>⊘</div>
-            <div className="div-name" style={{ color: "var(--text3)" }}>{t("pages.country.div3w")}</div>
-            <div className="div-clubs">{t("pages.country.notTracked")}</div>
-            <div style={{ marginTop: 10 }}><Badge variant="dim">{t("pages.country.pending")}</Badge></div>
-          </div>
-        </div>
-        )}
+        {womenLeagues.length ? <LeagueDivisionCards leagues={womenLeagues} countrySlug={leaguesSlug} /> : <DivisionCards competitions={[]} emptyLabel={t("pages.country.womensPending", "Women's league data pending")} t={t} />}
 
         {/* Academias reales del país */}
         <div style={{ marginTop: 32, paddingTop: 24, borderTop: "1px solid var(--border)" }}>
@@ -396,7 +331,7 @@ const CountryPage = () => {
         <div style={{ marginTop: 32, paddingTop: 24, borderTop: "1px solid var(--border)" }}>
           <SectionTop
             title={t("pages.country.coachesTitle")}
-            subtitle={isCameroonDemo && leagueCoaches.length === 0 ? t("pages.country.coachesSub") : t("pages.country.coachesSubReal", "Head coaches of the country's clubs")}
+            subtitle={t("pages.country.coachesSubReal", "Head coaches of the country's clubs")}
             right={<Badge variant="blue">{coachesRows.length}</Badge>}
           />
           {coachesRows.length === 0 ? <PendingCountry iso={leaguesIso} what={t("browse.coachesWhat", "club coaches")} /> : (
@@ -424,27 +359,10 @@ const CountryPage = () => {
           )}
         </div>
 
-        {/* Agentes: sin fuente pública reutilizable → pendiente */}
+        {/* Agentes */}
         <div style={{ marginTop: 32, paddingTop: 24, borderTop: "1px solid var(--border)", marginBottom: 8 }}>
           <SectionTop title={t("pages.country.agentsTitle")} />
-          <Card>
-            <table>
-              <thead><tr><th>{t("browse.name", "Name")}</th><th>{t("agent.agency", "Agency")}</th><th>{t("agent.licence", "FIFA licence")}</th><th className="c">{t("agent.clientsShort", "Players")}</th></tr></thead>
-              <tbody>
-                {agentsOf(leaguesIso).map((a) => (
-                  <tr key={a.id}>
-                    <td style={{ fontWeight: 700 }}><Link to={agentPath(leaguesIso, a.id)} style={{ color: "var(--text)" }}>{a.name}</Link></td>
-                    <td>{a.agency}</td>
-                    <td><span className="mn" style={{ fontSize: "var(--fs-sm)" }}>{a.licence}</span></td>
-                    <td className="c"><span className="mn">{a.clients}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-          <div style={{ marginTop: 8, display: "flex", gap: 16 }}>
-            <Link to={`/agents?country=${leaguesIso}`} style={{ fontSize: 12, color: "var(--blue)" }}>{t("pages.country.agentsDirectory", "Agents directory")} →</Link>
-          </div>
+          <div className="dash-empty">{t("agent.empty", "No agents registered yet.")}</div>
         </div>
 
         <div style={{ marginTop: 8 }}>

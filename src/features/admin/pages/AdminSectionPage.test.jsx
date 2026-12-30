@@ -20,12 +20,16 @@ describe("AdminSectionPage", () => {
     renderAt("/internal/control/users/users");
     // La sección de usuarios se muestra como "Users" dentro de User Management.
     expect(screen.getAllByRole("heading", { name: /Users/ }).length).toBeGreaterThan(0);
-    expect(screen.getByText("admin@fas.africa")).toBeInTheDocument();
   });
 
-  it("renders the editor-access section for an admin", () => {
+  it("redirects the removed editor-access route to the unified users page", () => {
     renderAt("/internal/control/users/editor-access");
-    expect(screen.getAllByRole("heading", { name: /Editor Access/ }).length).toBeGreaterThan(0);
+    expect(screen.getByText("Control home")).toBeInTheDocument();
+  });
+
+  it("opens the unified create-user modal from the users section", () => {
+    renderAt("/internal/control/users/users");
+    expect(screen.getByRole("button", { name: /Create user/i })).toBeInTheDocument();
   });
 
   it("renders a single section heading (one CRUD per route)", () => {

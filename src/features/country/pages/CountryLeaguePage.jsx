@@ -1,4 +1,5 @@
 import { useParams, useSearchParams } from "react-router-dom";
+import { IconText } from "../../../components/atoms/Icon";
 import { useApiCountry } from "../../apiData/hooks/useApiCountry";
 import { useTranslation } from "react-i18next";
 import { leagueLogoUrl } from "../data/leagueLogos";
@@ -88,7 +89,7 @@ const CountryLeaguePage = () => {
                   className={`dash-btn ${tab === id ? "dash-btn-g" : "dash-btn-o"}`}
                   onClick={() => setParams(id === tabs[0][0] ? {} : { tab: id }, { replace: true })}
                 >
-                  {label}
+                  <IconText text={label} size={14} />
                 </button>
               ))}
             </div>

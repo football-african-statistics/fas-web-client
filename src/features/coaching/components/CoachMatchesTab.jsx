@@ -6,6 +6,7 @@ import MatchesTable from "../../country/components/MatchesTable";
 import ClubCrest from "../../country/components/ClubCrest";
 import { completeMatch } from "../../country/data/clubMatches";
 import { toPlayer } from "../../country/hooks/useCountrySquads";
+import { IconText } from "../../../components/atoms/Icon";
 
 const RES = { W: "fw", D: "fd", L: "fl" };
 const DETAIL_STATS = ["possession", "shots", "onTarget", "corners", "fouls", "passPct"];
@@ -34,7 +35,7 @@ const CoachMatchDetail = ({ x, clubPath }) => {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
           {events.map((e, i) => (
             <span key={i} className="badge" style={{ fontSize: "var(--fs-sm)", opacity: e.side === us ? 1 : 0.75 }}>
-              {e.icon} <span className="mn">{e.min}</span> {e.player ?? "—"} · {e.side === us ? x.club : x.opponent}
+              <IconText text={e.icon} size={13} /> <span className="mn">{e.min}</span> {e.player ?? "—"} · {e.side === us ? x.club : x.opponent}
             </span>
           ))}
         </div>

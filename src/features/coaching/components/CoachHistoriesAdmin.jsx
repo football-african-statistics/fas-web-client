@@ -39,7 +39,7 @@ const CoachHistoriesAdmin = () => {
     <CrudPanel
       id="coachHistory"
       title={t("sections.coachHistory")}
-      icon="📜"
+      icon="scroll-text"
       permission={GEO}
       createPermission={GLOBAL}
       createLabel={t("actions.addCoachHistory", "Add history entry")}

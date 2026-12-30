@@ -27,9 +27,7 @@ import { teamOf } from "../data/teams";
 import { nationalPlayerProfile } from "../data/nationalPlayerProfile";
 import PlayerProfileCard from "../../player/components/PlayerProfileCard";
 import { useLeaguePlayers, playerSlug } from "../../player/data/playerProfile";
-import { useCountrySquads, toPlayer } from "../../country/hooks/useCountrySquads";
 import StatusMessage from "../../../components/molecules/StatusMessage";
-import { agentOfPlayer, agentPath } from "../../directories/data/mockAgents";
 
 const SHIRT = { men: "#2b6cd4", women: "#c2185b" };
 
@@ -54,7 +52,6 @@ const NationalPlayerPage = () => {
   usePageCrumb(p?.name);
   const africanIso = p?.african?.iso ?? null;
   const leagueReal = useLeaguePlayers(africanIso).data;
-  const africanSquads = useCountrySquads(africanIso).data;
   const teamPath = `/national-teams/${iso}${gender === "women" ? "?gender=women" : ""}`;
 
   if (national.isError) return <div className="wrap"><StatusMessage kind="error" onRetry={() => national.refetch()} /></div>;
@@ -73,8 +70,6 @@ const NationalPlayerPage = () => {
     : <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{p.host && <FlagImg src={hostFlagUrl(p.host.iso)} />}{p.club ?? "—"}</span>;
   const real = p.african ? leagueReal?.[clubSlug(p.african.name)]?.[playerSlug(p.name)] ?? null : null;
   const profile = nationalPlayerProfile({ p, iso, gender, real });
-  const leaguePlayers = Object.entries(africanSquads ?? {}).flatMap(([c, v]) => (v.squad ?? []).map((row) => ({ ...toPlayer(row), club: c })));
-  const agent = p.african && leaguePlayers.length ? agentOfPlayer(p.african.iso, leaguePlayers, p.name, p.african.name) : null;
   const goalsPerCap = p.caps ? (p.goals / p.caps).toFixed(2) : "—";
   const TABS = [
     { id: "overview", label: t("abroadHub.tabs.overview", "Overview"), icon: "🏠" },
@@ -148,7 +143,7 @@ const NationalPlayerPage = () => {
             </Card>
             </div>
             <div>
-              <PlayerProfileCard p={profile} agent={agent ? { name: agent.name, to: agentPath(p.african.iso, agent.id) } : null} />
+              <PlayerProfileCard p={profile} agent={null} />
             </div>
           </div>
         )}

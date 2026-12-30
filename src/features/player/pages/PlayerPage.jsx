@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
+import Icon from "../../../components/atoms/Icon";
 import StatBox from "../../../components/atoms/StatBox";
 import InfoList from "../../../components/molecules/InfoList";
 import { usePlayer } from "../../players/hooks/usePlayers";
@@ -122,7 +123,15 @@ const PlayerPage = () => {
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <div className="pl-name">{fullName(player)}</div>
-              <FavoriteStar kind="player" refId={`/player/${player.id}`} to={`/player/${player.id}`} label={fullName(player)} sub={team?.name} />
+              <FavoriteStar
+                kind="player"
+                refId={`/player/${player.id}`}
+                to={`/player/${player.id}`}
+                label={fullName(player)}
+                sub={team?.name}
+                playerId={player.id}
+                teamId={team?.id}
+              />
             </div>
             <div className="pl-pos-badge">{player.position || "—"}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
@@ -141,7 +150,7 @@ const PlayerPage = () => {
                   )}
                 </>
               )}
-              {player.isCaptain && <Badge variant="gold">{t("pages.player.captain", "Captain")} 🎖</Badge>}
+              {player.isCaptain && <Badge variant="gold">{t("pages.player.captain", "Captain")} <Icon name="🎖" size={13} /></Badge>}
               {player.marketValue ? <Badge variant="green">{formatValue(player.marketValue)}</Badge> : null}
             </div>
           </div>
@@ -182,7 +191,7 @@ const PlayerPage = () => {
               {achievements.length ? (
                 <InfoList rows={achievements.map((a) => ({
                   k: a.year ?? "—",
-                  v: `🏆 ${a.title}${a.teamId && teamOf(a.teamId) ? ` (${teamOf(a.teamId).name})` : ""}`,
+                  v: <><Icon name="🏆" size={13} /> {a.title}{a.teamId && teamOf(a.teamId) ? ` (${teamOf(a.teamId).name})` : ""}</>,
                 }))} />
               ) : (
                 <div className="dash-empty">{t("pages.player.noHonours", "No honours recorded yet.")}</div>

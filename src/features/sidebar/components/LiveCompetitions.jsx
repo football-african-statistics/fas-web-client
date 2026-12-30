@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useCompetitions } from "../../competitions/hooks/useCompetitions";
 import { competitionPath } from "../../competitions/utils/competitionHelpers";
+import Icon from "../../../components/atoms/Icon";
 
 /* Contenido de demostración mientras la API no tenga competiciones activas. */
 const competitions = [
@@ -43,7 +44,7 @@ const LiveCompetitions = () => {
           tabIndex={0}
           onClick={() => comp.to && navigate(comp.to)}
         >
-          <span className="comp-icon">{comp.icon}</span>
+          <span className="comp-icon"><Icon name={comp.icon} size={20} /></span>
           <div>
             <div className="comp-name">{comp.name}</div>
             <div className="comp-sub">{comp.sub}</div>

@@ -44,14 +44,14 @@ describe("AccountPage", () => {
     await userEvent.type(phone, "+2348000000");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(lastCall("MyProfileUpdate")[1].input).toMatchObject({ accessToken: "acc", phone: "+2348000000" }));
-    expect(await screen.findByText("✓ Profile saved.")).toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent("Profile saved.");
 
     const [current, next] = screen.getAllByPlaceholderText("••••••••");
     await userEvent.type(current, "old-pass");
     await userEvent.type(next, "new-pass-123");
     await userEvent.click(screen.getByRole("button", { name: "Update password" }));
     await waitFor(() => expect(lastCall("PasswordChange")[1].input).toEqual({ accessToken: "acc", previousPassword: "old-pass", newPassword: "new-pass-123" }));
-    expect(await screen.findByText("✓ Password updated.")).toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent("Password updated.");
     expect(current).toHaveValue("");
   });
 

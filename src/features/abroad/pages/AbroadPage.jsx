@@ -2,6 +2,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import EntityLogo from "../../../components/atoms/EntityLogo";
+import Icon from "../../../components/atoms/Icon";
 import PersonHeader from "../../../components/molecules/PersonHeader";
 import TabBar from "../../../components/molecules/TabBar";
 import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
@@ -42,7 +43,7 @@ const AbroadPage = () => {
   if (regionParam === "antarctica") {
     return (
       <div className="wrap" style={{ textAlign: "center", paddingTop: 60 }}>
-        <div style={{ fontSize: 64, marginBottom: 16 }}>🧊</div>
+        <div style={{ fontSize: 64, marginBottom: 16 }}><Icon name="🧊" size={64} /></div>
         <div style={{ fontFamily: "var(--head)", fontSize: 28, fontWeight: 900, marginBottom: 8 }}>{t("p5.ab.antarcticaTitle")}</div>
         <div style={{ fontSize: 13, color: "var(--text2)", maxWidth: 400, margin: "0 auto" }}>{t("p5.ab.antarcticaBody")}</div>
       </div>
@@ -118,7 +119,7 @@ const AbroadPage = () => {
 
       <div className="wrap">
         <div style={{ marginBottom: 12, display: "flex", gap: 6, flexWrap: "wrap" }}>
-          <Link to={`/abroad${qs}`} className={`dash-btn ${!region ? "dash-btn-g" : "dash-btn-o"}`} style={{ textDecoration: "none", fontSize: "var(--fs-sm)" }}>🌍 {t("abroadHub.all", "All destinations")}</Link>
+          <Link to={`/abroad${qs}`} className={`dash-btn ${!region ? "dash-btn-g" : "dash-btn-o"}`} style={{ textDecoration: "none", fontSize: "var(--fs-sm)" }}><Icon name="🌍" size={15} /> {t("abroadHub.all", "All destinations")}</Link>
           {REGIONS.map((r) => (
             <Link key={r} to={`/abroad/${r}${qs}`} className={`dash-btn ${region === r ? "dash-btn-g" : "dash-btn-o"}`} style={{ textDecoration: "none", fontSize: "var(--fs-sm)" }}>
               {regionLabel(r)} <span className="mn" style={{ color: "inherit" }}>({called.filter((p) => p.host?.region === r).length})</span>

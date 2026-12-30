@@ -73,8 +73,8 @@ const StaffAdmin = () => {
   const { t } = useTranslation();
   return (
     <>
-      <StaffCrud type="coach" id="coaches" title={t("sections.coaches")} icon="🧑‍💼" orgLabel="Club / National team" />
-      <StaffCrud type="referee" id="referees" title={t("sections.referees")} icon="🟨" orgLabel="Category / Panel" />
+      <StaffCrud type="coach" id="coaches" title={t("sections.coaches")} icon="briefcase" orgLabel="Club / National team" />
+      <StaffCrud type="referee" id="referees" title={t("sections.referees")} icon="square" orgLabel="Category / Panel" />
     </>
   );
 };

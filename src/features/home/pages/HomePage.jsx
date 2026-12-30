@@ -6,6 +6,7 @@ import MapErrorBoundary from "../../map/components/MapErrorBoundary";
 import Sidebar from "../../sidebar/components/Sidebar";
 import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
+import Icon from "../../../components/atoms/Icon";
 import { useFeaturedTeams, useTeams } from "../../teams/hooks/useTeams";
 
 /**
@@ -50,7 +51,7 @@ const HomePage = () => {
             {activeFeatured.map((f) => (
               <Card key={f.id}>
                 <CardBody style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <div style={{ fontSize: 26 }}>⭐</div>
+                  <div style={{ fontSize: 26 }}><Icon name="⭐" size={26} /></div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 800, fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {teamName(f.teamId)}
@@ -59,7 +60,7 @@ const HomePage = () => {
                       <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{f.featuredReason}</div>
                     )}
                   </div>
-                  <Badge variant="gold">★</Badge>
+                  <Badge variant="gold"><Icon name="★" size={13} /></Badge>
                 </CardBody>
               </Card>
             ))}

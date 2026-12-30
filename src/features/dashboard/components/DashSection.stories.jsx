@@ -17,7 +17,7 @@ export const Default = {
   args: {
     id: "billing",
     title: "Subscription",
-    icon: "💳",
+    icon: "credit-card",
     children: (
       <Card><CardBody>
         <DashInfoRow label="Plan">Player Package 1 · €25/yr</DashInfoRow>
@@ -31,7 +31,7 @@ export const WithActions = {
   args: {
     id: "profile",
     title: "My Profile",
-    icon: "👤",
+    icon: "user",
     actions: <button className="dash-btn dash-btn-g">Edit profile</button>,
     children: <Card><CardBody>Profile details…</CardBody></Card>,
   },

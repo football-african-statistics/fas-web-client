@@ -12,6 +12,7 @@ import {
 } from "../hooks/useCompetitions";
 import { useFederations } from "../../governance/hooks/useGovernance";
 import { useCountries } from "../../countries/hooks/useCountries";
+import Icon from "../../../components/atoms/Icon";
 
 const GEO = ["platform:configure", "editorial:access"];
 const GLOBAL = ["platform:configure", "editorial:global"];
@@ -49,8 +50,8 @@ const RecalcStatsButton = ({ competitionId }) => {
       {recalc.isPending
         ? t("competitions.recalcing", "Recalculating…")
         : queued
-          ? t("competitions.recalcQueued", "✓ Queued")
-          : t("competitions.recalc", "↻ Recalc stats")}
+          ? <><Icon name="check" size={13} /> {t("competitions.recalcQueued", "Queued")}</>
+          : <><Icon name="refresh-cw" size={13} /> {t("competitions.recalc", "Recalc stats")}</>}
     </button>
   );
 };
@@ -91,7 +92,7 @@ const CompetitionsAdmin = () => {
     <CrudPanel
       id="competitions"
       title={t("sections.competitions")}
-      icon="🏆"
+      icon="trophy"
       permission={GEO}
       createPermission={GLOBAL}
       createLabel={t("actions.addCompetition", "Add competition")}
@@ -125,7 +126,7 @@ const CompetitionsAdmin = () => {
         { key: "competitionType", label: "Type", align: "center" },
         { key: "divisionLevel", label: "Div.", align: "center" },
         { key: "countryCode", label: "Country", align: "center", render: (r) => r.countryCode ?? "Intl." },
-        { key: "isActive", label: "Active", align: "center", render: (r) => (r.isActive ? "✓" : "—") },
+        { key: "isActive", label: "Active", align: "center", render: (r) => (r.isActive ? <Icon name="check" size={14} /> : "—") },
         { key: "stats", label: "Stats", align: "center", render: (r) => <RecalcStatsButton competitionId={r.id} /> },
       ]}
       toFormValues={(row) => ({

@@ -59,7 +59,7 @@ describe("PlayerPage with real API details", () => {
     // Club y selección (deducida de los caps) enlazan a sus fichas.
     expect(screen.getAllByRole("link", { name: "Coton Sport" })[0]).toHaveAttribute("href", "/club?team=club");
     expect(screen.getByRole("link", { name: "Cameroon" })).toHaveAttribute("href", "/national-squad/cmr");
-    expect(screen.getByText("Captain 🎖")).toBeInTheDocument();
+    expect(screen.getByText("Captain")).toBeInTheDocument();
     expect(screen.getAllByText("€8M").length).toBeGreaterThan(0);
 
     // Estadísticas de la temporada actual.

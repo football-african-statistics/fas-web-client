@@ -5,6 +5,7 @@ import { Card, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import DashAction from "../../dashboard/components/DashAction";
 import { fetchMediaAssets, approveAsset, rejectAsset } from "../api/mediaApi";
+import Icon from "../../../components/atoms/Icon";
 
 /**
  * FP-64 — Cola de moderación de multimedia, contra el backend real
@@ -75,7 +76,7 @@ const ModerationQueue = () => {
     <DashSection
       id="moderation"
       title={t("sections.moderation")}
-      icon="🧹"
+      icon="brush"
       actions={<Badge variant={pending.length ? "gold" : "green"}>{pending.length} pending</Badge>}
     >
       {error && (
@@ -87,7 +88,7 @@ const ModerationQueue = () => {
       {loading ? (
         <Card><CardBody><div className="dash-empty">{t("common.loading", "Loading…")}</div></CardBody></Card>
       ) : pending.length === 0 ? (
-        <Card><CardBody><div className="dash-empty">Nothing to moderate — queue is clear. 🎉</div></CardBody></Card>
+        <Card><CardBody><div className="dash-empty">Nothing to moderate — queue is clear. <Icon name="🎉" size={14} /></div></CardBody></Card>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: 12 }}>
           {pending.map((a) => (
@@ -95,7 +96,7 @@ const ModerationQueue = () => {
               <div style={{ height: 120, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--card2)", borderBottom: "1px solid var(--border)", overflow: "hidden" }}>
                 {a.kind === "IMAGE" && a.url
                   ? <img src={a.url} alt={a.caption || a.originalFilename} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  : <span style={{ fontSize: 40 }}>{a.kind === "VIDEO" ? "🎥" : a.kind === "IMAGE" ? "🖼" : "📄"}</span>}
+                  : <span style={{ fontSize: 40 }}><Icon name={a.kind === "VIDEO" ? "video" : a.kind === "IMAGE" ? "image" : "file-text"} size={40} /></span>}
               </div>
               <CardBody>
                 <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 2 }}>{a.caption || a.originalFilename}</div>

@@ -18,6 +18,7 @@ import { useMatchRefereeCrew } from "../../officials/hooks/useOfficials";
 import { usePlayerLookup } from "../../competitions/hooks/useEntityLookup";
 import { toMatchCard, scorerEvents, statRows } from "../utils/matchHelpers";
 import { fullName } from "../../../lib/entityFormat";
+import { IconText } from "../../../components/atoms/Icon";
 
 const ROLE_LABELS = {
   MAIN: "Referee",
@@ -102,7 +103,7 @@ const ApiMatchDetail = ({ id }) => {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="grid-2">
           <LinesCard
             title={t("matches.scorers", "Goalscorers")}
-            lines={scorers.map((g) => <Link key={g.id} to={`/match-event/${g.id}`} style={{ color: "inherit" }}>⚽ {g.text}</Link>)}
+            lines={scorers.map((g) => <Link key={g.id} to={`/match-event/${g.id}`} style={{ color: "inherit" }}><IconText text={`⚽ ${g.text}`} size={13} /></Link>)}
             empty={isResult ? "No goals." : "Match not played yet."}
           />
           <Card>
@@ -166,7 +167,7 @@ const MatchDetailPage = () => {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="grid-2">
           <LinesCard
             title={t("matches.scorers", "Goalscorers")}
-            lines={isResult && match.scorers?.length ? match.scorers.map((s) => `⚽ ${s}`) : []}
+            lines={isResult && match.scorers?.length ? match.scorers.map((s) => <IconText key={s} text={`⚽ ${s}`} size={13} />) : []}
             empty={isResult ? "No goals." : "Match not played yet."}
           />
           <Card>

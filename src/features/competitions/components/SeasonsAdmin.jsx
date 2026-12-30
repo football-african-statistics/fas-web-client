@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import CrudPanel from "../../locations/components/CrudPanel";
 import { useSeasons, useCreateSeason, useUpdateSeason, useDeleteSeason } from "../hooks/useCompetitions";
 import { toDateInput } from "../../../lib/dateTime";
+import Icon from "../../../components/atoms/Icon";
 
 const GEO = ["platform:configure", "editorial:access"];
 const GLOBAL = ["platform:configure", "editorial:global"];
@@ -26,7 +27,7 @@ const SeasonsAdmin = () => {
     <CrudPanel
       id="seasons"
       title={t("sections.seasons")}
-      icon="📅"
+      icon="calendar"
       permission={GEO}
       createPermission={GLOBAL}
       editPermission={GLOBAL}
@@ -51,7 +52,7 @@ const SeasonsAdmin = () => {
         { key: "name", label: "Season" },
         { key: "code", label: "Code" },
         { key: "dates", label: "Dates", render: (r) => `${toDateInput(r.startDate)} → ${toDateInput(r.endDate)}` },
-        { key: "isActive", label: "Active", align: "center", render: (r) => (r.isActive ? "✓" : "—") },
+        { key: "isActive", label: "Active", align: "center", render: (r) => (r.isActive ? <Icon name="check" size={14} /> : "—") },
       ]}
       toFormValues={(row) => ({
         name: row.name,

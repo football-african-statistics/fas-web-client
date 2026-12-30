@@ -3,6 +3,7 @@ import InfoList from "../../../components/molecules/InfoList";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
+import Icon, { IconText } from "../../../components/atoms/Icon";
 import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
 import { AFRICA_COUNTRY_LIST, AFRICA_COUNTRIES } from "../../map/data/africaCountries";
 import { useCountryFilter } from "../../country/hooks/useCountryFilter";
@@ -135,7 +136,7 @@ const WomenFootballPage = () => {
           <div className="ch-pitch">
             <div className="ch-lbl">{t("nationalTeams.hero.continentalTitles", "Continental titles")}</div>
             <div className="ch-formation" style={{ fontSize: 34 }}>{myTitles.length}</div>
-            <div style={{ fontSize: 18, letterSpacing: 1, textAlign: "center", maxWidth: 190, minHeight: 24 }}>{myTitles.length ? "🏆".repeat(Math.min(myTitles.length, 12)) : "—"}</div>
+            <div style={{ fontSize: 18, letterSpacing: 1, textAlign: "center", maxWidth: 190, minHeight: 24 }}>{myTitles.length ? <IconText text={"🏆".repeat(Math.min(myTitles.length, 12))} size={16} /> : "—"}</div>
             <div className="ch-split" style={{ marginTop: 4, textAlign: "center" }}>{myTitles.length ? myTitles.join(", ") : t("nationalTeams.hero.noTitles", "No titles yet")}</div>
           </div>
         </div>
@@ -144,7 +145,7 @@ const WomenFootballPage = () => {
       <div className="club-hero ch-hero">
         <div className="ch-inner">
           <div className="ch-id">
-            <div style={{ fontSize: 56, lineHeight: 1 }}>⚽</div>
+            <div style={{ fontSize: 56, lineHeight: 1 }}><Icon name="⚽" size={56} /></div>
             <div className="ch-name">{t("women.title", "Women's football")}</div>
             <div style={{ fontSize: "var(--fs-sm)", color: "var(--text2)" }}>{t("women.sub2", "African leagues, national teams and players")}</div>
           </div>
@@ -172,7 +173,7 @@ const WomenFootballPage = () => {
             <div className="ch-lbl">{t("women.mostTitles", "Most African titles")}</div>
             {MOST && <NationalCrest iso={MOST.c.iso} gender="women" size={44} />}
             <div className="ch-formation" style={{ fontSize: 28, margin: "4px 0" }}>{MOST?.years.length ?? 0}</div>
-            <div style={{ fontSize: 16, letterSpacing: 1, textAlign: "center", maxWidth: 190 }}>{"🏆".repeat(Math.min(MOST?.years.length ?? 0, 12))}</div>
+            <div style={{ fontSize: 16, letterSpacing: 1, textAlign: "center", maxWidth: 190 }}><IconText text={"🏆".repeat(Math.min(MOST?.years.length ?? 0, 12))} size={16} /></div>
             <div className="ch-split" style={{ marginTop: 4 }}>{MOST?.c.name}</div>
           </div>
         </div>
@@ -184,7 +185,7 @@ const WomenFootballPage = () => {
           <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {TABS.map((id) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} className={`dash-btn ${tab === id ? "dash-btn-g" : "dash-btn-o"}`} onClick={() => setTab(id)}>
-                {TAB_ICON[id]} {t(`women.tabs.${id}`)}
+                <IconText text={`${TAB_ICON[id]} ${t(`women.tabs.${id}`)}`} size={15} />
               </button>
             ))}
           </div>
@@ -242,7 +243,7 @@ const WomenFootballPage = () => {
                           <tbody>
                             {myTeam.competitions.map((c) => (
                               <tr key={c.name}>
-                                <td style={{ fontWeight: 700, fontSize: 12 }}>{/^Champions/i.test(c.best ?? "") ? "🏆 " : ""}{c.name}</td>
+                                <td style={{ fontWeight: 700, fontSize: 12 }}>{/^Champions/i.test(c.best ?? "") ? <IconText text="🏆 " size={14} /> : ""}{c.name}</td>
                                 <td className="c mn">{c.appearances?.count ?? "—"}</td>
                                 <td style={{ fontSize: "var(--fs-sm)" }}>{c.best ?? "—"}</td>
                               </tr>

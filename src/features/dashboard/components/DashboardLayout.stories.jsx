@@ -19,7 +19,7 @@ export default meta;
 const DemoPage = () => (
   <>
     <DashboardTopbar title="Player Dashboard" subtitle="Manage your profile" />
-    <DashSection id="overview" title="Overview" icon="📊">
+    <DashSection id="overview" title="Overview" icon="bar-chart-3">
       <DashStats items={[
         { value: "24", label: "Appearances" },
         { value: "11", label: "Goals", variant: "gold" },

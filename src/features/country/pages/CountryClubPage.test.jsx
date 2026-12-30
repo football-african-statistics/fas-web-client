@@ -177,14 +177,14 @@ describe("Team stats", () => {
     expect(within(card).getAllByText(/Goals conceded/).length).toBeGreaterThan(1); // gráfico y tabla
     expect(within(card).getAllByRole("row")).toHaveLength(14);
     expect(within(card).getByRole("radio", { name: "Bar" })).toHaveAttribute("aria-checked", "true");
-    expect(card.querySelectorAll("svg path")).toHaveLength(0);
+    const basePaths = card.querySelectorAll("svg path").length;
     expect(card.querySelector(".perf-grid")).toHaveClass("perf-chart-right");
     expect(within(card).getByText(/Egyptian Premier League \(matches/)).toBeInTheDocument();
     const details = screen.getByText(/Club details|Club Details/).closest(".card");
     expect(card.closest(".ov-grid")).toHaveClass("ov-side-left");
     expect(details.closest(".ov-grid")).toBe(card.closest(".ov-grid"));
     await user.click(within(card).getByRole("radio", { name: "Polar" }));
-    expect(card.querySelectorAll("svg path")).toHaveLength(13);
+    expect(card.querySelectorAll("svg path").length).toBe(basePaths + 13);
   });
 });
 
@@ -205,7 +205,7 @@ describe("club tabs", () => {
     const club = findClub("EG", "al-ahly");
     const sum = clubSummary(club.name, clubMatchesFrom(club, STANDINGS.EG, MATCHES.EG).matches);
     renderAt("/country/egypt/club/al-ahly?tab=stats");
-    const card = (await screen.findByText(/📈 Stats/, { selector: ".card-title" })).closest(".card");
+    const card = (await screen.findByText(/Stats/, { selector: ".card-title" })).closest(".card");
     await waitFor(() => expect(within(card).getByText("Goals").closest("tr")).toHaveTextContent(String(sum.gf)));
     expect(within(card).getByText("Goals conceded").closest("tr")).toHaveTextContent(String(sum.ga));
     expect(within(card).getByText("Clean sheets")).toBeInTheDocument();
@@ -213,13 +213,13 @@ describe("club tabs", () => {
 
   it("lists arrivals and departures, the league position and the club's media", async () => {
     let view = renderAt("/country/egypt/club/al-ahly?tab=transfers");
-    expect(await screen.findByText(/⬇️ Arrivals/, { selector: ".card-title" })).toBeInTheDocument();
-    expect(screen.getByText(/⬆️ Departures/, { selector: ".card-title" })).toBeInTheDocument();
+    expect(await screen.findByText(/Arrivals/, { selector: ".card-title" })).toBeInTheDocument();
+    expect(screen.getByText(/Departures/, { selector: ".card-title" })).toBeInTheDocument();
     view.unmount();
     view = renderAt("/country/egypt/club/al-ahly?tab=league");
     expect(await screen.findByText(/Position \(of \d+\)/)).toBeInTheDocument();
     view.unmount();
     renderAt("/country/egypt/club/al-ahly?tab=media");
-    expect(await screen.findByText(/🎬 Videos/, { selector: ".card-title" })).toBeInTheDocument();
+    expect(await screen.findByText(/Videos/, { selector: ".card-title" })).toBeInTheDocument();
   });
 });

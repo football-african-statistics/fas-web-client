@@ -1,8 +1,9 @@
 import PropTypes from "prop-types";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import Icon from "../atoms/Icon";
 
-const ICON = { loading: null, error: "⚠️", notFound: "🔎", empty: "ℹ️" };
+const ICON = { loading: null, error: "triangle-alert", notFound: "search", empty: "info" };
 
 /** Término de búsqueda sugerido a partir del último tramo de la URL ("solomon-agbasi" → "solomon agbasi"). */
 const guessTerm = (pathname) => {
@@ -43,7 +44,7 @@ const StatusMessage = ({ kind, title, detail, onRetry, compact = false, search }
 
   return (
     <div className={`dash-empty status-msg status-${kind}`} role={kind === "error" ? "alert" : "status"}>
-      <div className="status-title">{ICON[kind] && <span aria-hidden="true">{ICON[kind]} </span>}<span>{heading}</span></div>
+      <div className="status-title">{ICON[kind] && <span aria-hidden="true"><Icon name={ICON[kind]} size={16} /> </span>}<span>{heading}</span></div>
       {text && <p className="status-detail">{text}</p>}
       {!compact && kind !== "empty" && (
         <div className="status-actions">

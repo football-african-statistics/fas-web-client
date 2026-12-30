@@ -60,7 +60,7 @@ const MatchLineupsAdmin = () => {
     <CrudPanel
       id="matchLineups"
       title={t("sections.matchLineups")}
-      icon="📋"
+      icon="clipboard-list"
       permission={GEO}
       toolbar={<MatchPicker value={match?.id} onChange={setMatch} />}
       createLabel={t("actions.addToLineup", "Add to lineup")}

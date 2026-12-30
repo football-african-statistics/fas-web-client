@@ -59,28 +59,18 @@ describe("ClubPage (API)", () => {
     expect(screen.getByText("Musa Bello")).toBeInTheDocument();
   });
 
-  it("orders the club details card from the president down, grouped by section", async () => {
+  it("only renders real club details grouped by section (no demo identity)", async () => {
     render(<ClubPage />, { route: "/club?team=eny" });
     expect(await screen.findByText("Finidi George")).toBeInTheDocument();
     const card = screen.getByText("Club Details").closest(".card");
     const sections = [...card.querySelectorAll(".squad-pos-lbl")].map((n) => n.textContent);
-    expect(sections).toEqual(["Club", "Competition", "Kit", "Squad"]);
+    expect(sections).toEqual(["Club", "Competition", "Squad"]);
     const keys = [...card.querySelectorAll(".info-row .ik")].map((n) => n.textContent);
-    expect(keys.slice(0, 3)).toEqual(["President", "Head Coach", "Founded"]);
+    expect(keys).toContain("Head Coach");
     expect(keys).toContain("Squad value");
+    expect(keys).not.toContain("President");
     expect(card).toHaveTextContent("CategoryMen"); // enum MASCULINE traducido
-    // No queda la tarjeta aparte de identidad.
     expect(screen.queryByText("Stadium & identity")).not.toBeInTheDocument();
-  });
-
-  it("shows the sample values without demo marks or footnote", async () => {
-    render(<ClubPage />, { route: "/club?team=eny" });
-    expect(await screen.findByText("Finidi George")).toBeInTheDocument();
-    const card = screen.getByText("Club Details").closest(".card");
-    const valueOf = (key) => [...card.querySelectorAll(".info-row")].find((r) => r.querySelector(".ik").textContent === key).querySelector(".iv");
-    expect(valueOf("President")).toHaveTextContent(/^Mbappé Léppé$/);
-    expect(card.querySelector(".demo-mark")).toBeNull();
-    expect(card).not.toHaveTextContent("Sample data until the API provides it.");
   });
 
 });

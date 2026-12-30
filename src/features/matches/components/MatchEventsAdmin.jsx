@@ -52,7 +52,7 @@ const MatchEventsAdmin = () => {
     <CrudPanel
       id="matchEvents"
       title={t("sections.matchEvents")}
-      icon="📝"
+      icon="pencil"
       permission={GEO}
       toolbar={<MatchPicker value={match?.id} onChange={setMatch} />}
       createLabel={t("actions.addMatchEvent", "Add event")}

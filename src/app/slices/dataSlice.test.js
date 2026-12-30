@@ -7,7 +7,14 @@ import reducer, {
   clubByOwner, playerByAccount, careerForPlayer, playersByClub, clientsByAgent,
 } from "./dataSlice";
 
-const fresh = () => structuredClone(SEED);
+const fresh = () => ({
+  ...structuredClone(SEED),
+  countries: [{ id: "eg", name: "Egypt", code: "EG", confederation: "CAF" }],
+  leagues: [{ id: "epl", name: "Egyptian Premier League", countryId: "eg", division: 1 }],
+  clubs: [{ id: "ahly", name: "Al Ahly SC", leagueId: "epl", ownerEmail: "club@fas.africa" }],
+  players: [{ id: "mane", name: "Sadio Mané", clubId: "ahly", accountEmail: "player@fas.africa" }],
+  clients: [{ id: "cl1", agentEmail: "agent@fas.africa", playerId: "mane" }],
+});
 const root = (data) => ({ data });
 
 describe("dataSlice", () => {

@@ -54,7 +54,7 @@ const MatchesAdmin = () => {
     <CrudPanel
       id="matches"
       title={t("sections.matches")}
-      icon="⚽"
+      icon="circle-dot"
       permission={GEO}
       createLabel={t("actions.addMatch", "Add match")}
       empty="No matches yet — add one above."

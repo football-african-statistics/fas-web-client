@@ -19,6 +19,8 @@ import {
 import { toLeagueRow } from "../../competitions/utils/competitionHelpers";
 import CompetitionStages from "../../competitions/components/CompetitionStages";
 import { fullName } from "../../../lib/entityFormat";
+import FavoriteStar from "../../favorites/components/FavoriteStar";
+import Icon, { IconText } from "../../../components/atoms/Icon";
 
 /* Contenido de demostración (MTN Elite One) mientras no haya una liga cargada en la API. */
 const INITIAL_STANDINGS = [
@@ -173,6 +175,16 @@ const LeaguePage = () => {
             </div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            {usingApi && (
+              <FavoriteStar
+                kind="league"
+                refId={`/league/${competition.id}`}
+                to={`/league/${competition.id}`}
+                label={competition.name}
+                competitionId={competition.id}
+                size={22}
+              />
+            )}
             {usingApi ? (
               <span
                 role="status"
@@ -245,9 +257,9 @@ const LeaguePage = () => {
                       <td><span className={`pos ${t.posV}`}>{t.pos}</span></td>
                       <td>
                         <div className="team-cell">
-                          <div className="t-logo" style={{ background: t.bg }}>{t.logo}</div>
+                          <div className="t-logo" style={{ background: t.bg }}><Icon name={t.logo} size={18} /></div>
                           <div>
-                            <div className="t-name">{t.name} {t.star && <span className="gold" style={{ fontSize: "var(--fs-2xs)" }}>★</span>}</div>
+                            <div className="t-name">{t.name} {t.star && <span className="gold" style={{ fontSize: "var(--fs-2xs)" }}><Icon name="★" size={12} /></span>}</div>
                             {t.releg && <div style={{ fontSize: "var(--fs-2xs)", color: "var(--red)" }}>{tr("pages.league.relegationZone")}</div>}
                           </div>
                         </div>
@@ -282,7 +294,7 @@ const LeaguePage = () => {
                 {scorersToRender.map((s) => (
                   <div className="scorer-row" key={s.r}>
                     <div className={`sc-rank ${s.gold ? "gold" : ""}`}>{s.r}</div>
-                    <div className="av">{s.flag}</div>
+                    <div className="av"><IconText text={s.flag} size={16} /></div>
                     <div className="sc-info">
                       <div className="sc-name" style={{ cursor: "pointer" }} onClick={() => navigate(s.playerId ? `/player/${s.playerId}` : "/player")}>{s.name}</div>
                       <div className="sc-team">{s.team}</div>
@@ -299,7 +311,7 @@ const LeaguePage = () => {
                   {assistsToRender.map((a) => (
                     <div className="scorer-row" key={a.r}>
                       <div className={`sc-rank ${a.gold ? "gold" : ""}`}>{a.r}</div>
-                      <div className="av">{a.flag}</div>
+                      <div className="av"><IconText text={a.flag} size={16} /></div>
                       <div className="sc-info">
                         <div className="sc-name" style={{ cursor: "pointer" }} onClick={() => navigate(`/player/${a.playerId}`)}>{a.name}</div>
                         <div className="sc-team">{a.team}</div>
@@ -316,7 +328,7 @@ const LeaguePage = () => {
                 {minutesToRender.map((m) => (
                   <div className="scorer-row" key={m.r}>
                     <div className={`sc-rank ${m.gold ? "gold" : ""}`}>{m.r}</div>
-                    <div className="av">{m.flag}</div>
+                    <div className="av"><IconText text={m.flag} size={16} /></div>
                     <div className="sc-info"><div className="sc-name">{m.name}</div><div className="sc-team">{m.team}</div></div>
                     <div><div className={`sc-goals ${m.dim ? "dim" : ""}`} style={{ fontSize: 18 }}>{m.v}</div><div className="sc-sub">{tr("pages.league.min")}</div></div>
                   </div>

@@ -18,6 +18,7 @@ import VideoModal from "./VideoModal";
 import ConfirmModal from "./ConfirmModal";
 import StatusMessage from "../../../components/molecules/StatusMessage";
 import { useMediaStatus } from "../hooks/useMediaStatus";
+import { IconText } from "../../../components/atoms/Icon";
 
 const MAX_VIDEOS = 3;
 const STATUS_VARIANT = { PENDING: "gold", CLEAN: "blue", APPROVED: "green", REJECTED: "red", INFECTED: "red" };
@@ -211,7 +212,7 @@ const MediaManager = () => {
   };
 
   return (
-    <DashSection id="media" title={t("sections.media")} icon="🎬">
+    <DashSection id="media" title={t("sections.media")} icon="clapperboard">
       <Card><CardBody>
         <form onSubmit={submit} className="dash-form" noValidate>
           <DashField label="Entity type">
@@ -284,7 +285,7 @@ const MediaManager = () => {
               deletePermission="content:moderate"
               empty={form.ownerId.trim() ? "No media for this entity yet." : "Nothing uploaded yet."}
               columns={[
-                { key: "kind", label: "Type", align: "center", render: (r) => <span>{r.kind === "VIDEO" ? "🎥" : r.kind === "IMAGE" ? "🖼" : "📄"} {r.kind}</span> },
+                { key: "kind", label: "Type", align: "center", render: (r) => <span><IconText text={r.kind === "VIDEO" ? "🎥" : r.kind === "IMAGE" ? "🖼" : "📄"} size={13} /> {r.kind}</span> },
                 { key: "owner", label: "Owner", render: (r) => <span className="dim" style={{ fontSize: 11 }}>{r.ownerType}<br />{r.ownerId}</span> },
                 { key: "originalFilename", label: "File" },
                 { key: "caption", label: "Caption", render: (r) => r.caption || <span className="dim">—</span> },

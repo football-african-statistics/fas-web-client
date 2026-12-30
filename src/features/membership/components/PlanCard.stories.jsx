@@ -13,7 +13,7 @@ export default meta;
 
 export const Clubs = {
   args: {
-    title: "🏟 Clubs",
+    title: "Clubs",
     titleClass: "gold",
     subtitle: "Professional football clubs",
     price: "€500",

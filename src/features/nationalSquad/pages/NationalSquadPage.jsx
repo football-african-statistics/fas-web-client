@@ -9,6 +9,7 @@ import { usePlayers } from "../../players/hooks/usePlayers";
 import { useSquadCallUps } from "../../squads/hooks/useSquads";
 import { toDateInput } from "../../../lib/dateTime";
 import { fullName, positionGroup, formatValue } from "../../../lib/entityFormat";
+import { IconText } from "../../../components/atoms/Icon";
 
 const POS_ORDER = ["GK", "DEF", "MID", "FWD"];
 
@@ -155,8 +156,8 @@ const NationalSquadPage = () => {
                     <div className="sn-pos">{group.pos}</div>
                     <div className="sn-num">{p.num}</div>
                     <div style={{ flex: 1 }}>
-                      <div className={`sn-name ${p.star ? "green" : ""}`} style={p.star ? { color: "var(--green)" } : undefined}>{p.name}</div>
-                      <div className="sn-club">{p.club}</div>
+                      <div className={`sn-name ${p.star ? "green" : ""}`} style={p.star ? { color: "var(--green)" } : undefined}><IconText text={p.name} size={14} /></div>
+                      <div className="sn-club"><IconText text={p.club} size={12} /></div>
                     </div>
                     <div className="sn-caps">{p.caps} {t("p5.sq.caps")}</div>
                     <div className="sn-val">{p.val}</div>

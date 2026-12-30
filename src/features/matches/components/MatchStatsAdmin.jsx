@@ -73,7 +73,7 @@ const MatchStatsAdmin = () => {
       <CrudPanel
         id="matchStats"
         title={t("sections.matchStats")}
-        icon="📊"
+        icon="bar-chart-3"
         permission={GEO}
         toolbar={<MatchPicker value={match?.id} onChange={setMatch} />}
         createLabel={t("actions.saveStats", "Save stats")}
@@ -97,7 +97,7 @@ const MatchStatsAdmin = () => {
       <CrudPanel
         id="playerMatchStats"
         title={t("sections.playerMatchStats")}
-        icon="🏃"
+        icon="footprints"
         permission={GEO}
         createLabel={t("actions.saveStats", "Save stats")}
         empty={match ? "No player stats for this match yet." : "Select a match above to edit player stats."}

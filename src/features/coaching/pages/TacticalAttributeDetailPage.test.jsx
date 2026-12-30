@@ -33,7 +33,7 @@ describe("TacticalAttributeDetailPage", () => {
       <Routes><Route path="/tactical-attributes/:id" element={<TacticalAttributeDetailPage />} /></Routes>,
       { route: "/tactical-attributes/a1" },
     );
-    expect(await screen.findByText("🎯 High press")).toBeInTheDocument();
+    expect((await screen.findAllByText("High press")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Pressing intensity").length).toBeGreaterThan(0);
     expect(await screen.findByText("Aliou Cissé")).toBeInTheDocument();
     const names = screen.getAllByText(/Regragui|Cissé/).map((n) => n.textContent);

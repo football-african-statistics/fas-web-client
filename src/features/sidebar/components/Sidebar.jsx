@@ -7,6 +7,7 @@ import StatsCard from "./StatsCard";
 import FeaturedCountries from "./FeaturedCountries";
 import LiveCompetitions from "./LiveCompetitions";
 import { useCurrentSeason } from "../../stats/hooks/useStats";
+import Icon from "../../../components/atoms/Icon";
 
 /** Home page sidebar (mockup .map-sidebar). */
 const Sidebar = () => {
@@ -35,7 +36,7 @@ const Sidebar = () => {
         </div>
         <StatsCard />
         <button className="btn-explore" onClick={exploreCameroon}>
-          🌍 {t("home.exploreFeatured")} →
+          <Icon name="globe" size={15} /> {t("home.exploreFeatured")} <Icon name="arrow-right" size={15} />
         </button>
       </div>
 

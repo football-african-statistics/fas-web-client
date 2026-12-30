@@ -1,9 +1,10 @@
 import PropTypes from "prop-types";
+import { IconText } from "../../../components/atoms/Icon";
 
 /** Quick-fill chip for a demo account on the login screen. */
 const DemoAccountChip = ({ avatar, label, title, onClick }) => (
   <button type="button" onClick={onClick} className="dash-chip" title={title}>
-    <span>{avatar}</span> {label}
+    <span>{typeof avatar === "string" ? <IconText text={avatar} size={15} /> : avatar}</span> {label}
   </button>
 );
 

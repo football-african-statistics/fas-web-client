@@ -1,3 +1,4 @@
+import Icon from "../../../components/atoms/Icon";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -44,7 +45,7 @@ const CoachAttributeScoresAdmin = () => {
     <CrudPanel
       id="coachScores"
       title={t("sections.coachScores")}
-      icon="📊"
+      icon="bar-chart-3"
       permission={GEO}
       createPermission={GLOBAL}
       createLabel={t("actions.addCoachScore", "Add rating")}
@@ -67,7 +68,7 @@ const CoachAttributeScoresAdmin = () => {
         { key: "coach", label: "Coach", render: (r) => coachName(r.coachId) },
         { key: "attribute", label: "Attribute", render: (r) => attributeName(r.attributeId) },
         { key: "scoreValue", label: "Score", align: "center" },
-        { key: "isCurrent", label: "Current", align: "center", render: (r) => (r.isCurrent ? "✓" : "—") },
+        { key: "isCurrent", label: "Current", align: "center", render: (r) => (r.isCurrent ? <Icon name="check" size={14} /> : "—") },
         { key: "view", label: "", align: "right", render: (r) => <Link to={`/coach-scores/${r.id}`} className="blue" style={{ fontSize: 12 }}>View</Link> },
       ]}
       toFormValues={(row) => ({

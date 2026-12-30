@@ -44,7 +44,7 @@ const PlayersAdmin = () => {
     <CrudPanel
       id="players"
       title={t("sections.players")}
-      icon="🏃"
+      icon="footprints"
       permission={GEO}
       createPermission={GLOBAL}
       toolbar={

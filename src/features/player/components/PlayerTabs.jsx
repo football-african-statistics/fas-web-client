@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
+import { IconText, default as Icon } from "../../../components/atoms/Icon";
 import ClubCrest from "../../country/components/ClubCrest";
 import { Silhouette } from "../../country/components/PlayerTile";
 import { PitchBase } from "../../country/components/ClubHeader";
@@ -137,7 +138,7 @@ const MatchDetail = ({ x, name, club, pos, clubPath }) => {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
           {events.map((e, i) => (
             <span key={i} className="badge" style={{ fontSize: "var(--fs-sm)" }}>
-              {EVENT_ICON[e.kind]} <span className="mn">{e.min}′</span> {t(`player.event.${e.kind}`)}{e.other ? ` · ${t(e.kind === "assist" ? "player.event.forScorer" : "player.event.fromAssist", { name: e.other })}` : ""}
+              <IconText text={EVENT_ICON[e.kind]} size={14} /> <span className="mn">{e.min}′</span> {t(`player.event.${e.kind}`)}{e.other ? ` · ${t(e.kind === "assist" ? "player.event.forScorer" : "player.event.fromAssist", { name: e.other })}` : ""}
             </span>
           ))}
         </div>
@@ -172,7 +173,7 @@ export const PlayerSeasonTab = ({ played, name, club, pos, iso, clubPath, season
                 <button type="button" className="ps-toggle" aria-expanded={isOpen} aria-controls={panel} onClick={() => setOpen(isOpen ? null : x.m.id)}>
                   <span style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>{formatDayMonthYear(x.m.date)}</span>
                   <Opponent x={x} iso={iso} />
-                  <span>{x.goals > 0 ? "⚽".repeat(x.goals) : ""}{x.assists > 0 ? "🅰️".repeat(x.assists) : ""}</span>
+                  <span><IconText text={`${x.goals > 0 ? "⚽".repeat(x.goals) : ""}${x.assists > 0 ? "🅰️".repeat(x.assists) : ""}`} size={14} /></span>
                   <span className="mn" style={{ fontWeight: 800 }}>{x.m.home.score} – {x.m.away.score}</span>
                   <span className="ps-chev" aria-hidden="true">▾</span>
                 </button>
@@ -210,7 +211,7 @@ export const PlayerEventsTab = ({ name, played, iso, clubPath }) => {
             {events.map((e, i) => (
               <div key={i} style={{ display: "grid", gridTemplateColumns: "44px 24px 1fr", gap: 8, alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--border)", fontSize: 12 }}>
                 <span className="mn" style={{ color: "var(--text3)" }}>{e.min}′</span>
-                <span>{EVENT_ICON[e.kind]}</span>
+                <span><IconText text={EVENT_ICON[e.kind]} size={14} /></span>
                 <span>
                   {t(`player.event.${e.kind}`)}
                   {e.other && <span className="dim"> · {e.kind === "assist" ? t("player.event.forScorer", { name: e.other, defaultValue: "for {{name}}" }) : t("player.event.fromAssist", { name: e.other, defaultValue: "assist: {{name}}" })}</span>}
@@ -396,7 +397,7 @@ export const PlayerHighlightsTab = ({ name, club, pos, played, perf, clubPath })
     <button key={c.key} type="button" className={`hl-tile${c.key === current.key ? " on" : ""}`} aria-pressed={c.key === current.key} onClick={() => setSel(c.key)}>
       <span className="hl-play" aria-hidden="true">▶</span>
       <span style={{ minWidth: 0 }}>
-        <span className="hl-title">{c.icon} {title(c)}</span>
+        <span className="hl-title"><IconText text={c.icon} size={14} /> {title(c)}</span>
         <span className="hl-meta">{meta(c)}</span>
       </span>
       {c.strength && <span className="hl-strength">{t("player.hl.strength", "Strength")}</span>}
@@ -421,7 +422,7 @@ export const PlayerHighlightsTab = ({ name, club, pos, played, perf, clubPath })
               return (
                 <Link key={`${c.x.m.id}-${c.min}-${i}`} to={`${clubPath}/match/${c.x.m.id}#video`} style={{ color: "var(--text)", display: "grid", gap: 6 }}>
                   <VideoThumb label={label} min={c.min} />
-                  <span style={{ fontSize: 12, fontWeight: 700 }}>🎬 {label}</span>
+                  <span style={{ fontSize: 12, fontWeight: 700 }}><Icon name="🎬" size={13} /> {label}</span>
                   <span className="mn" style={{ fontSize: "var(--fs-xs)", color: "var(--text3)" }}>
                     {formatDayMonthYear(c.x.m.date)} · {c.x.m.home.team} {c.x.m.home.score} – {c.x.m.away.score} {c.x.m.away.team} · 0:{String(c.dur).padStart(2, "0")}
                   </span>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
+import { IconText } from "../../../components/atoms/Icon";
 import { Link } from "react-router-dom";
 import DashboardTopbar from "../../dashboard/components/DashboardTopbar";
 import DashSection from "../../dashboard/components/DashSection";
@@ -129,7 +130,7 @@ const AccountPage = () => {
 
   const noticeFor = (section) => notice?.section === section && (
     <div role={notice.ok ? "status" : "alert"} style={{ marginTop: 10, fontSize: 12, color: notice.ok ? "var(--green)" : "var(--red)" }}>
-      {notice.text}
+      <IconText text={notice.text} size={13} />
     </div>
   );
 

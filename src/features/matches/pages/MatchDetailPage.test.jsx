@@ -44,7 +44,7 @@ describe("MatchDetailPage", () => {
     });
     renderAt("m1");
     expect(await screen.findByText("2 - 1")).toBeInTheDocument();
-    expect(await screen.findByText("⚽ Ayoub El Kaabi 23'")).toBeInTheDocument();
+    expect(await screen.findByText(/Ayoub El Kaabi 23'/)).toBeInTheDocument();
     expect(await screen.findByText("55% - 45%")).toBeInTheDocument();
     expect(await screen.findByText("1 · Y. Bounou (C)")).toBeInTheDocument();
     expect(await screen.findByText("Referee: Mustapha Ghorbal")).toBeInTheDocument();

@@ -6,6 +6,7 @@ import Badge from "../../../components/atoms/Badge";
 import VideoLink from "../../../components/atoms/VideoLink";
 import { clubSlug } from "../data/countryLeagues";
 import ClubCrest from "./ClubCrest";
+import Icon, { IconText } from "../../../components/atoms/Icon";
 
 const teamShape = PropTypes.shape({ team: PropTypes.string.isRequired, club: PropTypes.string, score: PropTypes.number });
 const matchShape = PropTypes.shape({
@@ -82,11 +83,11 @@ export const MatchRow = ({ m, iso, countrySlug, details = false, showDate = true
       {details && (events("h").length > 0 || events("a").length > 0 || m.venue) && (
         <div style={{ display: "grid", gridTemplateColumns: cols, gap: 8, marginTop: 4, fontSize: "var(--fs-xs)", color: "var(--text3)" }}>
           {showDate && <span />}
-          <div style={{ textAlign: "right" }}>{events("h").map((e) => <div key={e}>{e}</div>)}</div>
+          <div style={{ textAlign: "right" }}>{events("h").map((e) => <div key={e}><IconText text={e} size={12} /></div>)}</div>
           <div style={{ minWidth: 54 }} />
-          <div>{events("a").map((e) => <div key={e}>{e}</div>)}</div>
+          <div>{events("a").map((e) => <div key={e}><IconText text={e} size={12} /></div>)}</div>
           {summaryTo && <span />}
-          {m.venue && <div style={{ gridColumn: "1 / -1", textAlign: "center" }}>🏟 {[m.venue, m.city].filter(Boolean).join(", ")}</div>}
+          {m.venue && <div style={{ gridColumn: "1 / -1", textAlign: "center" }}><Icon name="🏟" size={13} /> {[m.venue, m.city].filter(Boolean).join(", ")}</div>}
         </div>
       )}
     </div>

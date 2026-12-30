@@ -36,6 +36,7 @@ export function useStandingsRealtime(stageId, { enabled = true, onChange } = {})
 
   useEffect(() => {
     clearTimeout(clearRef.current);
+    setLive(null);
   }, [stageId]);
 
   useEffect(() => () => clearTimeout(clearRef.current), []);
@@ -74,7 +75,9 @@ export function useStandingsRealtime(stageId, { enabled = true, onChange } = {})
 
   // Al conectar o reconectar, cualquier evento emitido durante la desconexión
   // se pierde (Redis pub/sub no persiste): releemos el read model para
-  // reconciliar el estado del cliente.
+  // reconciliar el estado del cliente. invalidateQueries vuelve a consultar
+  // las queries activas y además marca como stale las que no están montadas,
+  // así una navegación posterior tampoco muestra una tabla obsoleta.
   useEffect(() => {
     if (isConnected && stageId) invalidateReadModels();
   }, [isConnected, stageId, invalidateReadModels]);

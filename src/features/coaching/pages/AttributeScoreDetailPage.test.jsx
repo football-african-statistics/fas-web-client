@@ -33,7 +33,7 @@ describe("AttributeScoreDetailPage", () => {
       </Routes>,
       { route: "/coach-scores/s2" },
     );
-    expect(await screen.findByText("🎯 High press")).toBeInTheDocument();
+    expect((await screen.findAllByText("High press")).length).toBeGreaterThan(0);
     expect((await screen.findAllByText("Walid Regragui")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("88 / 100").length).toBeGreaterThan(0);
     expect(await screen.findByText("74")).toBeInTheDocument();

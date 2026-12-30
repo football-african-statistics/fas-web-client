@@ -6,6 +6,7 @@ import Badge from "../../../components/atoms/Badge";
 import { fetchMediaAssets } from "../api/mediaApi";
 import VideoModal from "./VideoModal";
 import { useMediaStatus } from "../hooks/useMediaStatus";
+import Icon from "../../../components/atoms/Icon";
 
 /** 125 → "2:05"; 3725 → "1:02:05". */
 const formatDuration = (secs) => {
@@ -98,7 +99,7 @@ const MediaGallery = ({ ownerType, ownerId, title, statusFilter = "APPROVED", hi
             {videos.length > 0 && (
               <div>
                 <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text3)", marginBottom: 8 }}>
-                  🎥 {t("player.media.videos", "Videos")}
+                  <Icon name="video" size={14} /> {t("player.media.videos", "Videos")}
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(210px,1fr))", gap: 12 }}>
                   {videos.map((v, i) => {
@@ -121,7 +122,7 @@ const MediaGallery = ({ ownerType, ownerId, title, statusFilter = "APPROVED", hi
                               position: "absolute", inset: 0, display: "flex", alignItems: "center",
                               justifyContent: "center", color: "#fff", fontSize: 34,
                               background: "rgba(0,0,0,0.25)",
-                            }}>▶</span>
+                            }}><Icon name="play" size={34} /></span>
                           </button>
                         ) : (
                           <div style={{
@@ -130,7 +131,7 @@ const MediaGallery = ({ ownerType, ownerId, title, statusFilter = "APPROVED", hi
                             justifyContent: "center", flexDirection: "column", gap: 6, fontSize: 28,
                             color: "var(--text3)",
                           }}>
-                            ⏳
+                            <Icon name="timer" size={28} />
                             <span style={{ fontSize: 11, fontWeight: 700 }}>
                               {t("player.media.processing", "Processing")}
                             </span>
@@ -155,7 +156,7 @@ const MediaGallery = ({ ownerType, ownerId, title, statusFilter = "APPROVED", hi
             {images.length > 0 && (
               <div>
                 <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text3)", marginBottom: 8 }}>
-                  📷 {t("player.media.photos", "Photos")}
+                  <Icon name="camera" size={14} /> {t("player.media.photos", "Photos")}
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(150px,1fr))", gap: 12 }}>
                   {images.map((img) => (
@@ -163,7 +164,7 @@ const MediaGallery = ({ ownerType, ownerId, title, statusFilter = "APPROVED", hi
                       <div style={{ aspectRatio: "3/4", borderRadius: 8, overflow: "hidden", border: "1px solid var(--tile-border)" }}>
                         {img.url
                           ? <img src={img.url} alt={img.caption || img.originalFilename} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                          : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--card2)" }}>🖼</div>}
+                          : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--card2)" }}><Icon name="image" size={28} /></div>}
                       </div>
                       {img.caption && <figcaption style={{ fontSize: 12, fontWeight: 700, marginTop: 4 }}>{img.caption}</figcaption>}
                     </figure>

@@ -17,6 +17,7 @@ import {
   fetchDocument,
 } from "../api/ingestApi";
 import { competitionScopeReferences } from "../utils/competitionScope";
+import Icon from "../../../components/atoms/Icon";
 
 /* ─── Modelo declarativo de referencias por tipo de documento ────────────── */
 /*
@@ -464,7 +465,7 @@ const DocImage = ({ url, index, selectable, selected, onSelect }) => {
           className={`dash-btn text-xs mt-1 w-full ${selected ? "dash-btn-g" : "dash-btn-o"}`}
           onClick={onSelect}
         >
-          {selected ? "✓ Profile photo" : "Use as profile photo"}
+          {selected ? <><Icon name="check" size={13} /> Profile photo</> : "Use as profile photo"}
         </button>
       )}
     </div>
@@ -752,7 +753,7 @@ const PlayerCvReview = ({ data, onChange, imageUrls, onCropProfile, croppedProfi
                 style={{ background: "var(--card2)", border: "1px solid var(--green)" }}
               >
                 <span className="text-xs" style={{ color: "var(--green)" }}>
-                  ✓ Cropped profile photo ready
+                  <Icon name="check" size={13} /> Cropped profile photo ready
                 </span>
                 <button
                   type="button"

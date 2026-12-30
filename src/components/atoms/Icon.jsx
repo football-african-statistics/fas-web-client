@@ -1,55 +1,385 @@
+import { Fragment } from "react";
 import PropTypes from "prop-types";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Award,
+  Baby,
+  Banknote,
+  BarChart3,
+  Bird,
+  Bell,
+  BookOpen,
+  Briefcase,
+  Brush,
+  Building,
+  Building2,
+  Calculator,
+  Calendar,
+  CalendarDays,
+  Camera,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Circle,
+  CircleDot,
+  CircleHelp,
+  Clapperboard,
+  ClipboardList,
+  Clock,
+  Compass,
+  CreditCard,
+  Dna,
+  Download,
+  DraftingCompass,
+  Earth,
+  Eye,
+  FileText,
+  Flag,
+  Folder,
+  Footprints,
+  Gavel,
+  Gem,
+  Globe,
+  Goal,
+  Globe2,
+  GraduationCap,
+  Hand,
+  Handshake,
+  Home,
+  IdCard,
+  Image,
+  Info,
+  Inbox,
+  Key,
+  KeyRound,
+  Landmark,
+  LifeBuoy,
+  Link,
+  ListOrdered,
+  Lock,
+  Mail,
+  Map,
+  Medal,
+  MessageSquare,
+  Mic2,
+  Minus,
+  Newspaper,
+  Palette,
+  Paperclip,
+  PartyPopper,
+  Pencil,
+  Plane,
+  Play,
+  RefreshCw,
+  Repeat2,
+  Ruler,
+  Scale,
+  ScrollText,
+  Search,
+  Settings,
+  Shield,
+  Snowflake,
+  Square,
+  Star,
+  Swords,
+  Target,
+  Ticket,
+  Timer,
+  TrendingUp,
+  Triangle,
+  TriangleAlert,
+  Trophy,
+  Tv,
+  Type,
+  Upload,
+  User,
+  UserRound,
+  Users,
+  Venus,
+  Video,
+  Volleyball,
+  Volume2,
+  Wrench,
+  X,
+  Zap,
+} from "lucide-react";
+
+// Semantic names used by ADMIN_NAV, dashboardNav and migrated call sites.
+const ICONS = {
+  "arrow-down": ArrowDown,
+  "arrow-left": ArrowLeft,
+  "arrow-right": ArrowRight,
+  "arrow-up": ArrowUp,
+  award: Award,
+  baby: Baby,
+  banknote: Banknote,
+  "bar-chart-3": BarChart3,
+  bell: Bell,
+  bird: Bird,
+  "book-open": BookOpen,
+  briefcase: Briefcase,
+  brush: Brush,
+  building: Building,
+  "building-2": Building2,
+  calculator: Calculator,
+  calendar: Calendar,
+  "calendar-days": CalendarDays,
+  camera: Camera,
+  check: Check,
+  "chevron-down": ChevronDown,
+  "chevron-right": ChevronRight,
+  "chevron-up": ChevronUp,
+  circle: Circle,
+  "circle-dot": CircleDot,
+  clapperboard: Clapperboard,
+  "clipboard-list": ClipboardList,
+  clock: Clock,
+  compass: Compass,
+  "credit-card": CreditCard,
+  dna: Dna,
+  download: Download,
+  "drafting-compass": DraftingCompass,
+  earth: Earth,
+  eye: Eye,
+  "file-text": FileText,
+  flag: Flag,
+  folder: Folder,
+  footprints: Footprints,
+  gavel: Gavel,
+  gem: Gem,
+  globe: Globe,
+  goal: Goal,
+  "globe-2": Globe2,
+  "graduation-cap": GraduationCap,
+  hand: Hand,
+  handshake: Handshake,
+  "help-circle": CircleHelp,
+  home: Home,
+  "id-card": IdCard,
+  image: Image,
+  inbox: Inbox,
+  info: Info,
+  key: Key,
+  "key-round": KeyRound,
+  landmark: Landmark,
+  "life-buoy": LifeBuoy,
+  link: Link,
+  "list-ordered": ListOrdered,
+  lock: Lock,
+  mail: Mail,
+  map: Map,
+  medal: Medal,
+  "message-square": MessageSquare,
+  "mic-2": Mic2,
+  minus: Minus,
+  newspaper: Newspaper,
+  palette: Palette,
+  paperclip: Paperclip,
+  "party-popper": PartyPopper,
+  pencil: Pencil,
+  plane: Plane,
+  play: Play,
+  "refresh-cw": RefreshCw,
+  "repeat-2": Repeat2,
+  ruler: Ruler,
+  scale: Scale,
+  "scroll-text": ScrollText,
+  search: Search,
+  settings: Settings,
+  shield: Shield,
+  snowflake: Snowflake,
+  square: Square,
+  star: Star,
+  swords: Swords,
+  target: Target,
+  ticket: Ticket,
+  timer: Timer,
+  "trending-up": TrendingUp,
+  triangle: Triangle,
+  "triangle-alert": TriangleAlert,
+  trophy: Trophy,
+  tv: Tv,
+  type: Type,
+  upload: Upload,
+  user: User,
+  "user-round": UserRound,
+  users: Users,
+  venus: Venus,
+  video: Video,
+  volleyball: Volleyball,
+  "volume-2": Volume2,
+  wrench: Wrench,
+  x: X,
+  zap: Zap,
+};
+
+// Legacy emoji compatibility: keeps any existing `icon="..."` call site
+// rendering a vector icon while call sites migrate to semantic names.
+const EMOJI_ICON = {
+  "📊": "bar-chart-3",
+  "💳": "credit-card",
+  "📈": "trending-up",
+  "👤": "user",
+  "🏟": "building-2",
+  "⭐": "star",
+  "📋": "clipboard-list",
+  "📅": "calendar",
+  "👥": "users",
+  "🌍": "globe",
+  "🌎": "globe-2",
+  "🌏": "earth",
+  "🌐": "globe-2",
+  "🤝": "handshake",
+  "🛡": "shield",
+  "📜": "scroll-text",
+  "🎖": "medal",
+  "🧑‍💼": "briefcase",
+  "💼": "briefcase",
+  "🏠": "home",
+  "🎬": "clapperboard",
+  "🎓": "graduation-cap",
+  "🗓": "calendar-days",
+  "🔔": "bell",
+  "📨": "inbox",
+  "📥": "download",
+  "📤": "upload",
+  "📝": "pencil",
+  "📄": "file-text",
+  "🏃": "footprints",
+  "✉": "mail",
+  "⚙": "settings",
+  "←": "arrow-left",
+  "🟨": "square",
+  "🟥": "square",
+  "🥈": "medal",
+  "🏅": "medal",
+  "🔁": "repeat-2",
+  "👩": "user-round",
+  "🗺": "map",
+  "🗂": "folder",
+  "🔗": "link",
+  "🔒": "lock",
+  "🔑": "key-round",
+  "📰": "newspaper",
+  "🏙": "building",
+  "🎯": "target",
+  "🎟": "ticket",
+  "🎙": "mic-2",
+  "❓": "help-circle",
+  "⚠": "triangle-alert",
+  "⚖": "scale",
+  "🧑‍⚖️": "gavel",
+  "🛟": "life-buoy",
+  "🧭": "compass",
+  "🧬": "dna",
+  "🪜": "list-ordered",
+  "🧒": "baby",
+  "🧳": "briefcase",
+  "🧹": "brush",
+  "🧮": "calculator",
+  "🅰": "type",
+  "🛠": "wrench",
+  "⏱": "timer",
+  "📖": "book-open",
+  "🏛": "landmark",
+  "✈": "plane",
+  "🇳🇬": "flag",
+  "✕": "x",
+  "✓": "check",
+  "✗": "x",
+  "❌": "x",
+  "✅": "check",
+  "☑": "check",
+  "–": "minus",
+  "▲": "chevron-up",
+  "▼": "chevron-down",
+  "▾": "chevron-down",
+  "○": "circle",
+  "●": "circle",
+  "★": "star",
+  "☆": "star",
+  "♀": "venus",
+  "⚡": "zap",
+  "✍": "pencil",
+  "⬆": "arrow-up",
+  "⬇": "arrow-down",
+  "🎉": "party-popper",
+  "🏢": "building",
+  "🏳": "flag",
+  "🏴": "flag",
+  "👁": "eye",
+  "👔": "briefcase",
+  "💎": "gem",
+  "💰": "banknote",
+  "📎": "paperclip",
+  "📷": "camera",
+  "📺": "tv",
+  "🔄": "refresh-cw",
+  "🔊": "volume-2",
+  "🔍": "search",
+  "🔎": "search",
+  "🔴": "circle",
+  "🔵": "circle",
+  "🔻": "chevron-down",
+  "🔼": "chevron-up",
+  "🔽": "chevron-down",
+  "🕑": "clock",
+  "🖼": "image",
+  "🚩": "flag",
+  "🟠": "circle",
+  "🟡": "circle",
+  "🟢": "circle",
+  "🟣": "circle",
+  "🥇": "medal",
+  "🦁": "shield",
+  "🦘": "globe-2",
+  "🧊": "snowflake",
+  "🧑": "user",
+  "⚽": "circle-dot",
+  "🏆": "trophy",
+  "🎥": "video",
+  "📏": "ruler",
+  "📐": "drafting-compass",
+  "🙌": "party-popper",
+  "🤺": "swords",
+  "🤾": "volleyball",
+  "🥅": "goal",
+  "🦶": "footprints",
+  "🪪": "id-card",
+  "✋": "hand",
+  "⚪": "circle",
+  "⚫": "circle",
+  "🔺": "triangle",
+  "🦅": "bird",
+  "ℹ": "info",
+  "↗": "arrow-up",
+  "⏳": "timer",
+  "▶": "play",
+};
+
+const EMOJI_KEYS = Object.fromEntries(
+  Object.entries(EMOJI_ICON).map(([emoji, icon]) => [emoji.replace(/\uFE0F/g, ""), icon]),
+);
 
 const Icon = ({ name, className = "", size = 20 }) => {
-  const icons = {
-    "chevron-down": (
-      <svg
-        className={`w-${size} h-${size}`}
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M19 9l-7 7-7-7"
-        />
-      </svg>
-    ),
-    search: (
-      <svg
-        className={`w-${size} h-${size}`}
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-        />
-      </svg>
-    ),
-    "arrow-right": (
-      <svg
-        className={`w-${size} h-${size}`}
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M9 5l7 7-7 7"
-        />
-      </svg>
-    ),
-  };
-
-  return <span className={className}>{icons[name]}</span>;
+  // Semantic lucide names win; emojis are only a legacy fallback.
+  const raw = typeof name === "string" ? name.replace(/\uFE0F/g, "") : name;
+  const isFlag = typeof raw === "string" && /^\p{Regional_Indicator}{2}$/u.test(raw);
+  const key = ICONS[raw] ? raw : (isFlag ? "flag" : (EMOJI_KEYS[raw] ?? raw));
+  const Glyph = ICONS[key];
+  return (
+    <span
+      className={className}
+      aria-hidden="true"
+      style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0, verticalAlign: "middle" }}
+    >
+      {Glyph ? <Glyph size={size} strokeWidth={2} /> : null}
+    </span>
+  );
 };
 
 Icon.propTypes = {
@@ -59,3 +389,22 @@ Icon.propTypes = {
 };
 
 export default Icon;
+
+const EMOJI_BASE = "[\\u2139\\u2190-\\u27BF\\u2B00-\\u2BFF\\u{1F000}-\\u{1FAFF}]";
+const EMOJI_PATTERN = `(\\p{Regional_Indicator}{2}|${EMOJI_BASE}(?:\\uFE0F|\\u20E3)?(?:\\u200D${EMOJI_BASE}\\uFE0F?)*)`;
+const EMOJI_RE = new RegExp(EMOJI_PATTERN, "gu");
+const EMOJI_TEST_RE = new RegExp(`^${EMOJI_PATTERN}$`, "u");
+
+/** Renders a string, replacing any emoji with the matching vector Icon. */
+export const IconText = ({ text, size = 18, className = "" }) => {
+  if (typeof text !== "string") return text;
+  return text.split(EMOJI_RE).map((part, i) => {
+    if (!part) return null;
+    const isEmoji = EMOJI_TEST_RE.test(part);
+    return isEmoji
+      ? <Icon key={i} name={part} size={size} className={className} />
+      : <Fragment key={i}>{part}</Fragment>;
+  });
+};
+
+IconText.propTypes = { text: PropTypes.node, size: PropTypes.number, className: PropTypes.string };

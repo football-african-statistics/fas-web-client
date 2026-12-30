@@ -11,6 +11,7 @@ import {
   useRefundSubscription,
 } from "../../checkout/hooks/useCheckout";
 import { toDateInput } from "../../../lib/dateTime";
+import Icon from "../../../components/atoms/Icon";
 
 const GEO = "platform:configure";
 const STATUS_VARIANT = { ACTIVE: "green", PENDING_APPROVAL: "gold", EXPIRED: "dim", CANCELLED: "red" };
@@ -48,7 +49,7 @@ const SubscriptionsAdmin = () => {
     <CrudPanel
       id="subscriptions"
       title={t("sections.subscriptions")}
-      icon="💳"
+      icon="credit-card"
       permission={GEO}
       toolbar={
         <form
@@ -81,7 +82,7 @@ const SubscriptionsAdmin = () => {
         { key: "name", label: "Plan" },
         { key: "status", label: "Status", align: "center", render: (r) => <Badge variant={STATUS_VARIANT[r.status] ?? "dim"}>{r.status}</Badge> },
         { key: "dates", label: "Period", render: (r) => `${toDateInput(r.startDate)} → ${toDateInput(r.endDate)}` },
-        { key: "autoRenew", label: "Renew", align: "center", render: (r) => (r.autoRenew ? "✓" : "—") },
+        { key: "autoRenew", label: "Renew", align: "center", render: (r) => (r.autoRenew ? <Icon name="check" size={14} /> : "—") },
         { key: "refund", label: "", align: "right", render: (r) => (
           r.status === "ACTIVE"
             ? <DashAction type="button" permission={GEO} variant="r" onClick={() => onRefund(r)}>Refund</DashAction>

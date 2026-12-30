@@ -5,7 +5,7 @@ import SectionHeading from "./SectionHeading";
 describe("SectionHeading", () => {
   it("renders the title", () => {
     render(<SectionHeading title="⚽ Men's Football" />);
-    expect(screen.getByText("⚽ Men's Football")).toBeInTheDocument();
+    expect(screen.getByText(/Men's Football/)).toBeInTheDocument();
   });
 
   it("renders the subtitle and right slot", () => {

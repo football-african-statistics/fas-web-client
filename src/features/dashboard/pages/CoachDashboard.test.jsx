@@ -10,8 +10,9 @@ describe("CoachDashboard", () => {
     expect(screen.getByRole("heading", { name: /Squad/ })).toBeInTheDocument();
   });
 
-  it("exposes squad management for the coach", () => {
+  it("shows an empty state without a linked coach profile (no demo squad)", () => {
     render(<CoachDashboard />, { preloadedState: authState("coach") });
-    expect(screen.getByRole("button", { name: "Add player" })).toBeInTheDocument();
+    expect(screen.getByText(/No coach profile is linked/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add player" })).not.toBeInTheDocument();
   });
 });

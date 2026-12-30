@@ -22,6 +22,7 @@ import RefereeBodies from "../components/RefereeBodies";
 import { MatchRow } from "../../competitions/components/IntlParts";
 import StatusMessage from "../../../components/molecules/StatusMessage";
 import { roundKey } from "../../competitions/data/international";
+import { IconText } from "../../../components/atoms/Icon";
 
 const ROLE_VARIANT = { referee: "gold", assistant: "blue", vmo: "green", futsal: "dim", beach: "dim" };
 const TABS = ["overview", "matches", "competitions", "colleagues"];
@@ -82,7 +83,7 @@ const FifaRefereePage = () => {
         aside={<>
           <div className="ch-lbl">{t("referees.bodies.label", "FIFA / CAF")}</div>
           <div className="ch-formation" style={{ fontSize: 26, textAlign: "center" }}>{bodies.join(" · ")}</div>
-          <div style={{ fontSize: 38, lineHeight: 1 }}>{p.roles.includes("vmo") ? "📺" : p.roles[0] === "assistant" ? "🚩" : "🟨🟥"}</div>
+          <div style={{ fontSize: 38, lineHeight: 1 }}><IconText text={p.roles.includes("vmo") ? "📺" : p.roles[0] === "assistant" ? "🚩" : "🟨🟥"} size={36} /></div>
           <div className="ch-split" style={{ marginTop: 6, textAlign: "center" }}>{t(`referees.bodies.${bodies.includes("CAF") ? "CAF" : "FIFA"}Title`)}</div>
         </>}
       />
@@ -135,7 +136,7 @@ const FifaRefereePage = () => {
             <CardHead title={t("referee.recent", "Latest matches")} right={p.league ? <span style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{p.league.name}</span> : null} />
             {p.recent.length ? (
               <table>
-                <thead><tr><th>{t("referee.date", "Date")}</th><th>{t("referee.match", "Match")}</th><th className="c">{t("referee.score", "Score")}</th>{isRef && <th className="r">🟨 / 🟥</th>}</tr></thead>
+                <thead><tr><th>{t("referee.date", "Date")}</th><th>{t("referee.match", "Match")}</th><th className="c">{t("referee.score", "Score")}</th>{isRef && <th className="r"><IconText text="🟨 / 🟥" size={13} /></th>}</tr></thead>
                 <tbody>
                   {p.recent.map((m) => (
                     <tr key={`${m.date}-${m.home}`}>

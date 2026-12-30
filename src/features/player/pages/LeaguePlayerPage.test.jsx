@@ -61,18 +61,18 @@ describe("LeaguePlayerPage", () => {
 
     view.unmount();
     view = renderAt(`${base}?tab=stats`);
-    const stats = (await screen.findByText(/📈 Stats/, { selector: ".card-title" })).closest(".card");
+    const stats = (await screen.findByText(/Stats/, { selector: ".card-title" })).closest(".card");
     await waitFor(() => expect(within(stats).getByText("Minutes").closest("tr")).toHaveTextContent(String(st.minutes)));
     expect(within(stats).getByText("Shots").closest("tr")).toHaveTextContent(String(st.shots));
 
     view.unmount();
     view = renderAt(`${base}?tab=transfers`);
-    expect(await screen.findByText(/🔁 Transfers/, { selector: ".card-title" })).toBeInTheDocument();
+    expect(await screen.findByText(/Transfers/, { selector: ".card-title" })).toBeInTheDocument();
 
     view.unmount();
     view = renderAt(`${base}?tab=media`);
-    expect(await screen.findByText(/🎬 Videos/, { selector: ".card-title" })).toBeInTheDocument();
-    expect(await screen.findByText(/📷 Photos/, { selector: ".card-title" })).toBeInTheDocument();
+    expect(await screen.findByText(/Videos/, { selector: ".card-title" })).toBeInTheDocument();
+    expect(await screen.findByText(/Photos/, { selector: ".card-title" })).toBeInTheDocument();
 
     // "Events" pasó a "Highlights"; los enlaces antiguos (?tab=events) abren Highlights.
     view.unmount();
@@ -84,7 +84,7 @@ describe("LeaguePlayerPage", () => {
   it("shows highlight videos by category, ordered by the player's qualities", async () => {
     const user = userEvent.setup();
     renderAt(`${playerPath("egypt", "Al Ahly", "Mohamed El Shenawy")}?tab=highlights`);
-    const card = (await screen.findByText(/🎬 Highlights/, { selector: ".card-title" })).closest(".card");
+    const card = (await screen.findByText(/Highlights/, { selector: ".card-title" })).closest(".card");
     const tiles = within(card).getAllByRole("button");
     expect(tiles[0]).toHaveTextContent("Automatic video report");
     expect(tiles[1]).toHaveTextContent("Best actions");
@@ -108,9 +108,9 @@ describe("LeaguePlayerPage", () => {
     // Igual que la ficha de club: perfil a la izquierda, tabla antes que el gráfico y barras por defecto.
     expect(card.closest(".ov-grid")).toHaveClass("ov-side-left");
     expect(card.querySelector(".perf-grid")).toHaveClass("perf-chart-right");
-    expect(card.querySelectorAll("svg path")).toHaveLength(0);
+    const basePaths = card.querySelectorAll("svg path").length;
     await userEvent.setup().click(within(card).getByRole("radio", { name: "Polar" }));
-    expect(card.querySelectorAll("svg path")).toHaveLength(12);
+    expect(card.querySelectorAll("svg path").length).toBe(basePaths + 12);
     expect(within(card).getByText(/Compared with the \d+ players in his position \(Goalkeeper\)/)).toBeInTheDocument();
   });
 

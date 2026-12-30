@@ -13,7 +13,6 @@ import WomenFootballPage from "../women/pages/WomenFootballPage";
 import egypt from "./data/squads/eg.json";
 import summary from "./data/squadsSummary.json";
 import fifa from "../directories/data/fifaReferees.json";
-import { agentsOf } from "../directories/data/mockAgents";
 
 // Sin API: todas las consultas fallan y cada listado usa sus datos locales.
 beforeEach(() => {
@@ -87,9 +86,9 @@ describe("Players by country", () => {
 });
 
 describe("Referees and agents by country", () => {
-  it("keeps the platform's referees of the country on top", async () => {
+  it("does not show demo referees from the old store", async () => {
     render(<RefereesDirectoryPage />, { route: "/referees?country=ET" });
-    expect(await screen.findByText("Bamlak Tessema")).toBeInTheDocument();
+    expect(screen.queryByText("Bamlak Tessema")).not.toBeInTheDocument();
   });
 
   it("lists the country's FIFA international officials with gender and role filters", async () => {
@@ -110,14 +109,10 @@ describe("Referees and agents by country", () => {
     expect(screen.getByRole("button", { name: /Nigeria/ })).toHaveTextContent(`${fifa.NG.officials.length} officials`);
   });
 
-  it("filters the agents directory by country", () => {
+  it("shows an empty agents directory when the backend has no agents", () => {
     render(<AgentsDirectoryPage />, { route: "/agents?country=EG" });
-    expect(screen.getByText("Fadoul Hassan")).toBeInTheDocument();
-  });
-
-  it("lists the agents of a country", () => {
-    render(<AgentsDirectoryPage />, { route: "/agents?country=GH" });
-    agentsOf("GH").forEach((a) => expect(screen.getByText(a.name)).toBeInTheDocument());
+    expect(screen.getByText(/No agents registered yet/i)).toBeInTheDocument();
+    expect(screen.queryByText("Fadoul Hassan")).not.toBeInTheDocument();
   });
 });
 

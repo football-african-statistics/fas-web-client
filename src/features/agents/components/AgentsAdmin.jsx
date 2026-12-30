@@ -29,7 +29,7 @@ const AgentsAdmin = () => {
     <CrudPanel
       id="agents"
       title={t("sections.agents")}
-      icon="🤝"
+      icon="handshake"
       permission={["platform:configure", "editorial:access"]}
       createLabel="Add agent"
       empty="No agents yet — add one above."

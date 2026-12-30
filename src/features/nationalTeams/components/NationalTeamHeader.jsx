@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import NationalCrest from "./NationalCrest";
 import { GENDERS, teamOf, competitionOf, titlesOf, AFCON_RE, WORLD_CUP_RE } from "../data/teams";
+import { IconText } from "../../../components/atoms/Icon";
 
 
 const Stat = ({ label, children }) => (
@@ -73,7 +74,7 @@ const NationalTeamHeader = ({ iso, country, gender, team, squadSize, star }) => 
         <div className="ch-pitch">
           <div className="ch-lbl">{t("nationalTeams.hero.continentalTitles", "Continental titles")}</div>
           <div className="ch-formation" style={{ fontSize: 34, lineHeight: 1.1 }}>{titles}</div>
-          <div style={{ fontSize: 22, letterSpacing: 2, minHeight: 28 }}>{titles ? "🏆".repeat(Math.min(titles, 8)) : "—"}</div>
+          <div style={{ fontSize: 22, letterSpacing: 2, minHeight: 28 }}>{titles ? <IconText text={"🏆".repeat(Math.min(titles, 8))} size={20} /> : "—"}</div>
           <div className="ch-split" style={{ marginTop: 4, textAlign: "center" }}>{afcon?.best ?? t("nationalTeams.hero.noTitles", "No titles yet")}</div>
         </div>
       </div>

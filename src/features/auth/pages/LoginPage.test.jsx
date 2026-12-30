@@ -24,6 +24,11 @@ describe("LoginPage", () => {
     expect(screen.getByRole("button", { name: /player/ })).toBeInTheDocument();
   });
 
+  it("sends the sign-up link to the membership plans", () => {
+    render(<LoginPage />);
+    expect(screen.getByRole("link", { name: /Sign up/i })).toHaveAttribute("href", "/membership");
+  });
+
   it("does not expose an admin demo shortcut", () => {
     render(<LoginPage />);
     expect(screen.queryByRole("button", { name: /platform_admin/ })).not.toBeInTheDocument();

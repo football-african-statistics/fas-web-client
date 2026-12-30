@@ -45,7 +45,7 @@ const DashboardSidebar = () => {
 
       {isAdminPanel ? (
         <nav className="dash-nav">
-          <DashNavLink to="/internal/control" end icon="🛡">
+          <DashNavLink to="/internal/control" end icon="shield">
             {t("sections.control")}
           </DashNavLink>
           {adminItems.map((it) => (
@@ -62,14 +62,14 @@ const DashboardSidebar = () => {
 
       {/* Accesos transversales disponibles para cualquier usuario autenticado */}
       <nav className="dash-nav">
-        <DashNavLink to="/dashboard/messages" icon="✉️">{t("messaging.title", "Messages")}</DashNavLink>
-        <DashNavLink to="/dashboard/offers" icon="📨">{t("offers.title", "Offers")}</DashNavLink>
-        <DashNavLink to="/favorites" icon="⭐">{t("favorites.title", "Favorites")}</DashNavLink>
-        <DashNavLink to="/dashboard/notifications" icon="🔔">{t("realtime.notifications", "Notifications")}</DashNavLink>
-        <DashNavLink to="/dashboard/account" icon="⚙️">{t("account.title", "Account")}</DashNavLink>
+        <DashNavLink to="/dashboard/messages" icon="mail">{t("messaging.title", "Messages")}</DashNavLink>
+        <DashNavLink to="/dashboard/offers" icon="inbox">{t("offers.title", "Offers")}</DashNavLink>
+        <DashNavLink to="/favorites" icon="star">{t("favorites.title", "Favorites")}</DashNavLink>
+        <DashNavLink to="/dashboard/notifications" icon="bell">{t("realtime.notifications", "Notifications")}</DashNavLink>
+        <DashNavLink to="/dashboard/account" icon="settings">{t("account.title", "Account")}</DashNavLink>
       </nav>
 
-      <DashNavLink to="/" icon="←" className="dash-nav-foot">{t("dash.back")}</DashNavLink>
+      <DashNavLink to="/" icon="arrow-left" className="dash-nav-foot">{t("dash.back")}</DashNavLink>
     </aside>
   );
 };

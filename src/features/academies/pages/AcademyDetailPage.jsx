@@ -14,10 +14,7 @@ import { Flag } from "../../country/components/CountryBrowse";
 import { GENDER_VARIANT, genderOf, academyPerformance } from "../data/academies";
 import { useAcademies, useAcademy } from "../hooks/useAcademies";
 import ClubProfileStats from "../../country/components/ClubProfileStats";
-import { academySquads, refereeNamePool } from "../data/mockAcademies";
-import { useCountrySquads, toPlayer } from "../../country/hooks/useCountrySquads";
 import StatusMessage from "../../../components/molecules/StatusMessage";
-import { FIFA_CODES } from "../../country/data/fifaCodes";
 
 const POSITIONS = ["GK", "DF", "MF", "FW"];
 const TABS = ["overview", "squad", "categories", "country"];
@@ -37,7 +34,6 @@ const AcademyDetailPage = () => {
   const { data: academy, isLoading } = useAcademy(id);
   const { data: directory } = useAcademies();
   usePageCrumb(academy?.name);
-  const countrySquads = useCountrySquads(academy && !academy.squad.length ? academy.iso : null).data;
   const [params, setParams] = useSearchParams();
   const tab = TABS.includes(params.get("tab")) ? params.get("tab") : TABS[0];
 
@@ -58,10 +54,9 @@ const AcademyDetailPage = () => {
   const sameCountry = directory.filter(
     (a) => a.iso === academy.iso && a.id !== academy.id,
   );
-  // Sin plantilla en la fuente: generada con nombres del país (academySquads).
-  const pool = [...Object.values(countrySquads ?? {}).flatMap((c) => (c.squad ?? []).map(toPlayer)), ...refereeNamePool(academy.iso)];
-  // Una plantilla por categoría (la real de la fuente, si la hay, en la categoría más alta).
-  const teams = academySquads(academy, pool, FIFA_CODES[academy.iso] ?? null);
+  // Solo plantilla real de la fuente; no se generan jugadores.
+  const realSquad = (academy.squad ?? []).map(([no, pos, n, name]) => ({ no: no ?? null, pos, nat: n ?? null, name, born: null }));
+  const teams = realSquad.length ? [{ age: null, squad: realSquad, real: true }] : [];
   const catParam = params.get("cat");
   const selected = teams.find((x) => x.age != null && `U${x.age}` === catParam) ?? null;
   const shown = selected ? [selected] : teams;

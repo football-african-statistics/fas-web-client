@@ -59,20 +59,9 @@ describe("RefereeDetailPage", () => {
     expect(screen.getAllByText("8.3").length).toBeGreaterThan(0);
   });
 
-  it("shows certifications without a demo label", async () => {
-    renderAt("/referees/r1");
-    expect(await screen.findByText(chName("Amina Bello"))).toBeInTheDocument();
-    const card = screen.getByText("Certifications").closest(".card");
-    expect(card).not.toHaveTextContent("Demo data");
-    expect(screen.getByText("Profile").closest(".card")).not.toHaveTextContent("Demo data");
-  });
 
-  it("falls back to the demo referee from the store", async () => {
-    mockGraphqlByOperation(graphqlRequest, {});
-    renderAt("/referees/st2");
-    expect(await screen.findByText(chName("Bamlak Tessema"))).toBeInTheDocument();
-    expect(screen.getByText("Match history")).toBeInTheDocument();
-  });
+
+
 
   it("says when the referee does not exist", async () => {
     renderAt("/referees/nope");

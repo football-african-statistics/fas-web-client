@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import { IconText } from "./Icon";
 
 /** Card container + header/body sub-parts (design-system .card family). */
 export const Card = ({ children, className = "", style, ...props }) => (
@@ -9,7 +10,7 @@ export const Card = ({ children, className = "", style, ...props }) => (
 
 export const CardHead = ({ title, titleClassName = "", right, children, style }) => (
   <div className="card-head" style={style}>
-    {title !== undefined ? <div className={`card-title ${titleClassName}`}>{title}</div> : children}
+    {title !== undefined ? <div className={`card-title ${titleClassName}`}>{typeof title === "string" ? <IconText text={title} size={16} /> : title}</div> : children}
     {right}
   </div>
 );

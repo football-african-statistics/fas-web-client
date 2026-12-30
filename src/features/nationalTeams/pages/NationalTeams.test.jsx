@@ -7,7 +7,6 @@ import CountryPage from "../../country/pages/CountryPage";
 import { NATIONAL_TEAMS, teamOf } from "../data/teams";
 import squads from "../data/nationalSquads.json";
 import { AFRICA_COUNTRY_LIST } from "../../map/data/africaCountries";
-import { agentsOf } from "../../directories/data/mockAgents";
 
 // Sin API (la página de país consulta continentMap y competiciones).
 beforeEach(() => {
@@ -126,15 +125,13 @@ describe("CountryPage national teams", () => {
     expect(academy).toBeLessThan(text.indexOf("Men's national team"));
   });
 
-  it("replaces the Cameroon demo referees, academies and figures with the country's real data", () => {
+  it("uses the country's real academies and shows no generated agents", () => {
     renderAt("/country/ghana");
-    const refs = screen.getByText(/View the \d+ officials/).closest("a");
-    expect(refs).toHaveAttribute("href", "/referees?country=GH");
     expect(screen.getByText("Right to Dream Academy")).toBeInTheDocument();
     expect(screen.queryByText("Cédric Nkoulou Nkoulou")).not.toBeInTheDocument();
     expect(screen.queryByText("AFY Academy")).not.toBeInTheDocument();
     expect(screen.queryByText("Christophe Henrotay")).not.toBeInTheDocument();
-    expect(screen.getByText(agentsOf("GH")[0].name)).toBeInTheDocument();
+    expect(screen.getByText(/No agents registered yet/i)).toBeInTheDocument();
   });
 });
 

@@ -9,6 +9,7 @@ import ClubCrest from "../../country/components/ClubCrest";
 import { useApiCountry } from "../../apiData/hooks/useApiCountry";
 import { apiLeaguesOf } from "../../apiData/data/apiRegistry";
 import { CountryPicker, CountryGrid, PendingCountry, Flag } from "../../country/components/CountryBrowse";
+import Icon from "../../../components/atoms/Icon";
 
 const clubCounts = Object.fromEntries(AFRICA_COUNTRY_LIST.map((c) => [
   c.iso,
@@ -60,7 +61,7 @@ const ClubsByCountry = () => {
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontWeight: 700, fontSize: 13 }}><ClubCrest iso={iso} name={name} size={22} />{name}</span>
-                      {info?.squad?.length > 0 && <span className="mn" style={{ fontSize: "var(--fs-xs)" }}>👥 {info.squad.length}</span>}
+                      {info?.squad?.length > 0 && <span className="mn" style={{ fontSize: "var(--fs-xs)" }}><Icon name="👥" size={12} /> {info.squad.length}</span>}
                     </div>
                     <div style={{ fontSize: "var(--fs-sm)", color: "var(--text3)" }}>{city ?? "—"}</div>
                     {info?.coach && <div style={{ fontSize: "var(--fs-sm)", color: "var(--gold)", marginTop: 2 }}>{info.coach}</div>}

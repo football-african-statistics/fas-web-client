@@ -19,8 +19,7 @@ import FavoriteStar from "../../favorites/components/FavoriteStar";
 import PlayerTile from "../components/PlayerTile";
 import { playerPhotoUrl, playerPhotoCredit } from "../../player/data/playerPhotos";
 import { playerPath } from "../../player/data/playerProfile";
-import { identityOf, mockProfile, formatEuros, realAvgAge, colorKey, playerValue, squadValueOf, clubContact, clubStaff } from "../data/clubProfile";
-import { refereeNamePool } from "../../academies/data/mockAcademies";
+import { identityOf, formatEuros, realAvgAge, colorKey, playerValue, squadValueOf } from "../data/clubProfile";
 import { coachPath, hasCoach } from "../../coaching/data/coachProfile";
 import StatBox from "../../../components/atoms/StatBox";
 import { useClubMatches, useClubPerformance } from "../hooks/useClubMatches";
@@ -214,12 +213,8 @@ const CountryClubPage = () => {
 
   const squad = info?.squad ?? [];
   const identity = identityOf(iso, club.name);
-  const mock = mockProfile(club.name, { city: club.city, country: country.name });
   const nationalities = new Set(squad.map((p) => toPlayer(p).nat).filter(Boolean)).size;
   const pending = <span className="dim">{t("pages.country.pending", "Pending")}</span>;
-  // Contacto y cuerpo técnico generados (no hay fuente pública); nombres del país sin coincidir con nadie real.
-  const contact = clubContact(iso, club.name);
-  const staff = clubStaff(club.name, refereeNamePool(iso));
   const leagueStandings = standingsForLeague(club.league, standings);
   const standingRow = leagueStandings
     ? leagueStandings.seasons[0].tables.map((table) => ({ table, row: table.rows.find((r) => r.club === club.name) })).find((x) => x.row) ?? null
@@ -269,19 +264,17 @@ const CountryClubPage = () => {
                   { k: t("pages.countryClub.kClubName", "Club name"), v: <>{identity.fullName ?? club.name}{identity.nickname && <div className="dim" style={{ fontSize: "var(--fs-sm)", fontWeight: 400 }}>{identity.nickname}</div>}</> },
                   { k: t("pages.club.kPresident", "President"), v: identity.president && identity.presidentTitle !== "Owner" ? identity.president : pending },
                   { k: t("pages.countryClub.kOwner", "Owner"), v: identity.president && identity.presidentTitle === "Owner" ? identity.president : pending },
-                  { k: t("pages.countryClub.kDirector", "General manager"), v: staff.director ?? pending, demo: true },
+                  { k: t("pages.countryClub.kDirector", "General manager"), v: pending },
                   { k: t("pages.club.kFounded", "Founded"), v: identity.founded ?? pending },
                   { k: t("pages.countryClub.kGround", "Stadium / home ground"), v: identity.stadium ?? pending },
                   { k: t("pages.club.kCapacity", "Capacity"), v: identity.capacity ? identity.capacity.toLocaleString("en-US") : pending },
                   { k: t("pages.countryClub.kColours", "Kit colours"), v: identity.kits?.home || identity.kits?.away
                     ? <span style={{ display: "inline-grid", gap: 3, justifyItems: "end" }}>{identity.kits?.home && <KitValue kit={identity.kits.home} />}{identity.kits?.away && <KitValue kit={identity.kits.away} />}</span>
                     : pending },
-                  { k: t("pages.club.kAddress", "Address"), v: identity.address ?? mock.address, demo: !identity.address },
+                  { k: t("pages.club.kAddress", "Address"), v: identity.address ?? pending },
                   { k: t("pages.club.kWebsite", "Website"), v: identity.website
                     ? <a href={identity.website} target="_blank" rel="noreferrer" style={{ color: "var(--blue)" }}>{identity.website.replace(/^https?:\/\/(www\.)?/, "")}</a>
-                    : mock.website, demo: !identity.website },
-                  { k: t("agent.email", "Email"), v: <span style={{ wordBreak: "break-all" }}>{contact.email}</span>, demo: true },
-                  { k: t("pages.countryClub.kPhone", "Phone"), v: <span className="mn">{contact.phone}</span>, demo: true },
+                    : pending },
                 ]} />
               </CardBody>
             </Card>
@@ -296,7 +289,6 @@ const CountryClubPage = () => {
                   { k: t("pages.club.kHeadCoach", "Head Coach"), v: info?.coach
                     ? <>{hasCoach(iso, club.name) ? <Link to={coachPath(iso, club.name)} style={{ color: "inherit" }}>{info.coach}</Link> : info.coach}{info.coachRole === "interim" && <> <Badge variant="gold">{t("pages.countryClub.interim", "Interim")}</Badge></>}</>
                     : pending, vClassName: info?.coach ? "gold" : undefined },
-                  ...["assistant", "fitness", "goalkeeping", "physio", "kitman", "groundsman"].map((role) => ({ k: t(`pages.countryClub.staff.${role}`), v: staff[role] ?? pending, demo: true })),
                 ]} />
               </CardBody>
             </Card>
@@ -311,9 +303,9 @@ const CountryClubPage = () => {
               <CardBody>
                 <div className="stat-grid sg4" style={{ marginBottom: 14 }}>
                   <StatBox value={squad.length || "—"} label={t("pages.club.kSquadSize", "Squad size")} variant="green" />
-                  <StatBox value={realAvgAge(identity) ?? mock.avgAge} label={t("pages.club.kAvgAge", "Average age")} variant="white" />
+                  <StatBox value={realAvgAge(identity) ?? "—"} label={t("pages.club.kAvgAge", "Average age")} variant="white" />
                   <StatBox value={nationalities || "—"} label={t("pages.club.kNationalities", "Nationalities")} variant="blue" />
-                  <StatBox value={formatEuros(squad.length ? squadValueOf(iso, club.name, squad.map(toPlayer)) : mock.squadValue)} label={t("pages.club.kSquadValue", "Squad value")} variant="gold" />
+                  <StatBox value={squad.length ? formatEuros(squadValueOf(iso, club.name, squad.map(toPlayer))) : "—"} label={t("pages.club.kSquadValue", "Squad value")} variant="gold" />
                 </div>
                 {squad.length > 0
                   ? <SquadList squad={squad} iso={iso} club={club.name} countrySlug={slug} shirt={identity.kits?.home?.shirt} />

@@ -47,7 +47,7 @@ const RefereeCrewAdmin = () => {
     <CrudPanel
       id="refereeCrew"
       title={t("sections.refereeCrew")}
-      icon="🧑‍⚖️"
+      icon="gavel"
       permission={GEO}
       toolbar={
         <>

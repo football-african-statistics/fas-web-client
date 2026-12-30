@@ -72,15 +72,16 @@ describe("dashboards with a server-side account link", () => {
   it("CoachDashboard shows the linked coach profile and the squad of their team", async () => {
     render(<CoachDashboard />, { preloadedState: authState("coach") });
     expect(await screen.findByText("Finidi George")).toBeInTheDocument();
-    expect(screen.getByText("CAF A")).toBeInTheDocument();
+    expect(screen.getAllByText("CAF A").length).toBeGreaterThan(0);
     expect(await screen.findByText("Chidi Okafor")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add player" })).not.toBeInTheDocument();
   });
 
-  it("falls back to the demo data when the account has no link", async () => {
+  it("shows an empty state (no demo data) when the account has no link", async () => {
     mockGraphqlByOperation(graphqlRequest, { ...API, MyTeams: { myTeams: [] } });
     render(<ClubDashboard />, { preloadedState: authState("club") });
-    expect(screen.getAllByText(/Al Ahly SC/).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Add player" })).toBeInTheDocument();
+    expect(screen.queryByText("Sadio Mané")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add player" })).not.toBeInTheDocument();
+    expect(await screen.findByText(/No club is linked/i)).toBeInTheDocument();
   });
 });

@@ -6,8 +6,7 @@ import PlayerHeader from "../components/PlayerHeader";
 import { usePageCrumb } from "../../../components/organisms/breadcrumbs";
 import FavoriteStar from "../../favorites/components/FavoriteStar";
 import CompareLink from "../../compare/components/CompareLink";
-import { identityOf, clubContact } from "../../country/data/clubProfile";
-import { agentOfPlayer, agentPath } from "../../directories/data/mockAgents";
+import { identityOf } from "../../country/data/clubProfile";
 import { playerPhotoUrl, playerPhotoCredit } from "../data/playerPhotos";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import InfoList from "../../../components/molecules/InfoList";
@@ -93,8 +92,6 @@ const LeaguePlayerPage = () => {
   const perf = playerPerformance(row.name, club.name, league.players);
   const credit = playerPhotoCredit(iso, club.name, row.name);
   const shirt = identityOf(iso, club.name).kits?.home?.shirt;
-  const leaguePlayers = Object.entries(squads.data ?? {}).flatMap(([c, v]) => (v.squad ?? []).map((r) => ({ ...toPlayer(r), club: c })));
-  const agent = agentOfPlayer(iso, leaguePlayers, row.name, club.name);
 
   return (
     <div>
@@ -146,7 +143,7 @@ const LeaguePlayerPage = () => {
             )}
             </div>
             <div>
-            <PlayerProfileCard p={{ ...p, phone: clubContact(iso, club.name).phone }} agent={agent ? { name: agent.name, to: agentPath(iso, agent.id) } : null} />
+            <PlayerProfileCard p={p} agent={null} />
             <Card style={{ marginBottom: 14 }}>
               <CardHead title={t("player.contract", "Contract & value")} />
               <CardBody>

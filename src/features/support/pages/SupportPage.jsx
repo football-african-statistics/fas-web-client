@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
+import Icon from "../../../components/atoms/Icon";
 
 const fieldStyle = {
   width: "100%", background: "var(--card2)", border: "1px solid var(--border)", borderRadius: 6,
@@ -30,7 +31,7 @@ const SupportPage = () => {
           <div style={{ fontFamily: "var(--head)", fontSize: 32, fontWeight: 900 }}>{t("p5.sup.title")}</div>
           <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 4 }}>{t("p5.sup.sub")}</div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, padding: "10px 16px", maxWidth: 420, marginTop: 14 }}>
-            <span style={{ fontSize: 14 }}>🔍</span>
+            <span style={{ fontSize: 14 }}><Icon name="search" size={15} /></span>
             <input style={{ ...fieldStyle, background: "transparent", border: "none", padding: 0, fontSize: 13 }} placeholder={t("p5.sup.searchPlaceholder")} />
           </div>
         </div>
@@ -40,7 +41,7 @@ const SupportPage = () => {
         <div className="grid-4" style={{ marginBottom: 28 }}>
           {helpCards.map((c) => (
             <div key={c.name} className="support-card" onClick={() => c.to && navigate(c.to)}>
-              <div className="support-icon">{c.icon}</div>
+              <div className="support-icon"><Icon name={c.icon} size={22} /></div>
               <div className="support-name">{c.name}</div>
               <div className="support-sub">{c.sub}</div>
             </div>

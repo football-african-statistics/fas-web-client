@@ -26,7 +26,7 @@ const StadiumsAdmin = () => {
     <CrudPanel
       id="stadiums"
       title={t("sections.stadiums")}
-      icon="🏟"
+      icon="building-2"
       permission={GEO}
       createLabel={t("actions.addStadium")}
       empty="No stadiums yet — add one above."

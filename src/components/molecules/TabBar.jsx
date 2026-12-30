@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import Icon, { IconText } from "../atoms/Icon";
 import { useSearchParams } from "react-router-dom";
 
 /**
@@ -16,7 +17,8 @@ const TabBar = ({ tabs, active }) => {
     <div role="tablist" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
       {tabs.map(({ id, label, icon }) => (
         <button key={id} type="button" role="tab" aria-selected={active === id} className={`dash-btn ${active === id ? "dash-btn-g" : "dash-btn-o"}`} onClick={() => go(id)}>
-          {icon ? `${icon} ` : ""}{label}
+          {icon ? <span style={{ marginRight: 6, display: "inline-flex", verticalAlign: "middle" }}><Icon name={icon} size={15} /></span> : null}
+          {typeof label === "string" ? <IconText text={label} size={15} /> : label}
         </button>
       ))}
     </div>

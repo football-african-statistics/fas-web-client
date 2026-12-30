@@ -9,13 +9,17 @@ const client = {
     return () => listeners.delete(event);
   }),
   subscribe,
+  dispose: vi.fn(),
 };
 
 vi.mock("graphql-ws", () => ({
   createClient: () => client,
 }));
+let token = "token-1";
+let claims = { sub: "sub-1" };
 vi.mock("./authToken", () => ({
-  getIdToken: () => "token-1",
+  getIdToken: () => token,
+  getIdTokenClaims: () => claims,
 }));
 
 import { useSubscription } from "./wsClient";
@@ -25,6 +29,9 @@ describe("useSubscription", () => {
     subscribe.mockReset();
     listeners.clear();
     client.on.mockClear();
+    client.dispose.mockClear();
+    token = "token-1";
+    claims = { sub: "sub-1" };
   });
 
   it("subscribes with the auth token and forwards updates", () => {
@@ -54,5 +61,16 @@ describe("useSubscription", () => {
     unmount();
     expect(unsubscribe).toHaveBeenCalled();
     expect(listeners.size).toBe(0);
+  });
+
+  it("disposes the previous socket when the token identity changes", () => {
+    subscribe.mockReturnValue(vi.fn());
+    renderHook(() => useSubscription("subscription S { x }"));
+
+    token = "token-2";
+    claims = { sub: "sub-2" };
+    renderHook(() => useSubscription("subscription S { x }"));
+
+    expect(client.dispose).toHaveBeenCalled();
   });
 });

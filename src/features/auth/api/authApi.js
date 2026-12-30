@@ -236,6 +236,18 @@ const ASSIGN_ROLE = `
   }
 `;
 
+const ADMIN_CREATE_USER = `
+  mutation AdminUserCreate($input: AdminCreateUserInput!) {
+    adminUserCreate(input: $input) { id email roles }
+  }
+`;
+
+const ADMIN_UPDATE_USER = `
+  mutation AdminUserUpdate($input: AdminUpdateUserInput!) {
+    adminUserUpdate(input: $input)
+  }
+`;
+
 const REMOVE_ROLE = `
   mutation RemoveRoleByEmail($email: String!, $roleCode: String!) {
     removeRoleByEmail(email: $email, roleCode: $roleCode)
@@ -268,6 +280,22 @@ export async function userExistsByEmail(email, { signal } = {}) {
 export async function assignRoleByEmail(input) {
   const data = await graphqlRequest(ASSIGN_ROLE, input, { auth: true });
   return data.assignRoleByEmail;
+}
+
+/**
+ * Alta completa desde el panel: crea la cuenta (Cognito + contraseña),
+ * la vincula, asigna rol y, opcionalmente, el scope editorial.
+ * @param {{email:string,password:string,roleCode:string,firstName?:string,lastName?:string,phone?:string,scopeType?:string,countryCode?:string,competitionId?:string}}
+ */
+export async function adminCreateUser(input) {
+  const data = await graphqlRequest(ADMIN_CREATE_USER, { input }, { auth: true });
+  return data.adminUserCreate;
+}
+
+/** Edita una cuenta existente (contraseña opcional, rol y scope). */
+export async function adminUpdateUser(input) {
+  const data = await graphqlRequest(ADMIN_UPDATE_USER, { input }, { auth: true });
+  return data.adminUserUpdate;
 }
 
 /** Quita un rol a una cuenta por email (SUPER_ADMIN). Devuelve Boolean. */
@@ -357,6 +385,7 @@ const USER_EDITOR_ACCESS = `
   query UserEditorAccess($userId: ID!) {
     userEditorAccess(userId: $userId) {
       userId
+      email
       roles
       scopes { ${EDITOR_SCOPE_FIELDS} }
     }

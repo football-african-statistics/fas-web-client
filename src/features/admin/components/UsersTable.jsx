@@ -1,12 +1,9 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card } from "../../../components/atoms/Card";
 import Badge from "../../../components/atoms/Badge";
 import DashAction from "../../dashboard/components/DashAction";
 import Pagination from "../../../components/molecules/Pagination";
-import AdminUserRow from "./AdminUserRow";
-import { MOCK_USERS } from "../../auth/config/mockUsers";
 import {
   useRoles,
   useUsers,
@@ -23,11 +20,10 @@ const PAGE_SIZE = 25;
  * Tabla de cuentas del admin. Con sesión de la API lista las cuentas reales
  * (`users`, filtrable por rol y email) con suspender / reactivar por email. La
  * API no devuelve el estado de la cuenta, así que se ofrecen ambas acciones.
- * Sin sesión de la API se muestran las cuentas de demostración (MOCK_USERS).
+ * Sin sesión de la API se muestra un estado vacío (no hay cuentas demo).
  */
-const UsersTable = () => {
+const UsersTable = ({ onEditUser }) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const live = Boolean(getIdToken());
   const [role, setRole] = useState("");
   const [email, setEmail] = useState("");
@@ -41,22 +37,8 @@ const UsersTable = () => {
 
   if (!live) {
     return (
-      <Card style={{ overflowX: "auto" }}>
-        <table style={{ minWidth: 640 }}>
-          <thead>
-            <tr><th>Account</th><th>Email</th><th>Role</th><th className="c">Status</th><th className="r">Actions</th></tr>
-          </thead>
-          <tbody>
-            {MOCK_USERS.map((u) => (
-              <AdminUserRow
-                key={u.id}
-                user={u}
-                onSuspend={() => window.alert("Demo mode: sign in with the real API to suspend accounts.")}
-                onDelete={() => window.alert("Demo mode: sign in with the real API to delete access.")}
-              />
-            ))}
-          </tbody>
-        </table>
+      <Card>
+        <div className="dash-empty">Sign in with an administrator account to list real users.</div>
       </Card>
     );
   }
@@ -142,9 +124,9 @@ const UsersTable = () => {
                     permission="roles:assign"
                     variant="o"
                     disabled={busy}
-                    onClick={() => navigate("/internal/control/users/editor-access")}
+                    onClick={() => onEditUser?.(u)}
                   >
-                    {t("actions.role", "Role")}
+                    {t("actions.edit", "Edit user")}
                   </DashAction>{" "}
                   <DashAction permission="users:manage" variant="o" disabled={busy} onClick={() => run("reactivate", u.email)}>{t("actions.reactivate", "Reactivate")}</DashAction>{" "}
                   <DashAction permission="users:manage" variant="r" disabled={busy} onClick={() => run("suspend", u.email)}>{t("actions.suspend")}</DashAction>{" "}

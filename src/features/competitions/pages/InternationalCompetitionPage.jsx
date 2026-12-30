@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, CardHead, CardBody } from "../../../components/atoms/Card";
 import EntityLogo from "../../../components/atoms/EntityLogo";
+import Icon from "../../../components/atoms/Icon";
 import InfoList from "../../../components/molecules/InfoList";
 import TabBar from "../../../components/molecules/TabBar";
 import CrestTile, { CrestGrid } from "../../../components/molecules/CrestTile";
@@ -92,11 +93,11 @@ const IntlHeader = ({ comp, edition, title }) => {
                   ? <Link to={teamPath(edition.champion, comp.gender)} style={{ color: "inherit" }}>{teamLabel(edition.champion, i18n.language)}</Link>
                   : teamLabel(edition.champion, i18n.language)}
               </div>
-              <div className="ch-split">🏆 {edition.label}</div>
+              <div className="ch-split"><Icon name="🏆" size={14} /> {edition.label}</div>
             </>
           ) : (
             <>
-              <div style={{ fontSize: 40, lineHeight: 1.2 }}>🏆</div>
+              <div style={{ fontSize: 40, lineHeight: 1.2 }}><Icon name="🏆" size={40} /></div>
               <div className="ch-split" style={{ textAlign: "center" }}>
                 {comp.code === "wc-qualifiers" ? t("intlComp.qualifiersNoChampion", "Group winners qualify for the World Cup") : t("intlComp.toBeDecided", "To be decided")}
               </div>
@@ -275,7 +276,7 @@ const InternationalCompetitionPage = ({ code: codeProp, apiCode = null }) => {
                   to={teamPath(team, g) ?? undefined}
                   src={crestSrc(team, g)}
                   name={teamLabel(team, i18n.language)}
-                  caption={reached === "champion" ? `🏆 ${t("intlComp.champion", "Champion")}` : roundLabel(reached)}
+                  caption={reached === "champion" ? <><Icon name="🏆" size={13} /> {t("intlComp.champion", "Champion")}</> : roundLabel(reached)}
                 />
               );
             })}

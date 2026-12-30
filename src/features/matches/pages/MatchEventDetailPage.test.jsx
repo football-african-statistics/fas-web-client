@@ -37,7 +37,7 @@ describe("MatchEventDetailPage", () => {
 
   it("renders the event with minute, players (scorer + assist), notes and a link to the match", async () => {
     renderAt("e1");
-    expect(await screen.findByText("⚽ Goal · 45+2'")).toBeInTheDocument();
+    expect(await screen.findByText("Goal · 45+2'")).toBeInTheDocument();
     expect(await screen.findByText("Ayoub El Kaabi")).toBeInTheDocument();
     expect(screen.getByText("Assist")).toBeInTheDocument();
     expect(await screen.findByText("Yahya Jabrane")).toBeInTheDocument();

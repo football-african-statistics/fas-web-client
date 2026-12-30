@@ -28,7 +28,7 @@ const ContinentsAdmin = () => {
     <CrudPanel
       id="continents"
       title={t("sections.continents")}
-      icon="🗺"
+      icon="map"
       permission={GEO}
       createPermission={GLOBAL}
       editPermission={GLOBAL}

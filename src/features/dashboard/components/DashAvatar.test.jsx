@@ -1,16 +1,16 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "../../../test/test-utils";
+import { render } from "../../../test/test-utils";
 import DashAvatar from "./DashAvatar";
 
 describe("DashAvatar", () => {
-  it("renders its content", () => {
+  it("renders its content as a vector icon", () => {
     render(<DashAvatar>⚽</DashAvatar>);
-    expect(screen.getByText("⚽")).toBeInTheDocument();
+    expect(document.querySelector(".dash-avatar svg")).toBeInTheDocument();
   });
 
   it("applies the requested size", () => {
     render(<DashAvatar size={80}>🛡</DashAvatar>);
-    const el = screen.getByText("🛡");
+    const el = document.querySelector(".dash-avatar");
     expect(el).toHaveClass("dash-avatar");
     expect(el).toHaveStyle({ width: "80px", height: "80px" });
   });

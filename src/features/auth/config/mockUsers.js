@@ -5,7 +5,9 @@ import { ROLES } from "./roles";
  * authenticate users from this list: access is backed by Cognito + the
  * authoritative myEditorAccess query (see InternalAccessGate).
  */
-export const MOCK_AUTH_ENABLED = Boolean(import.meta.env?.DEV) || import.meta.env?.MODE === "test";
+// Disabled by default. Enable explicitly with VITE_ENABLE_MOCK_AUTH=true for
+// local demos/tests. Production must never authenticate from this list.
+export const MOCK_AUTH_ENABLED = import.meta.env?.MODE === "test" || import.meta.env?.VITE_ENABLE_MOCK_AUTH === "true";
 
 const DEMO_PASSWORD = "fas";
 

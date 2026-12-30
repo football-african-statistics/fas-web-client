@@ -36,8 +36,6 @@ import PlansAdmin from "../../plans/components/PlansAdmin";
 import SubscriptionsAdmin from "../../plans/components/SubscriptionsAdmin";
 import UsersAdmin from "../components/UsersAdmin";
 import RolesCatalog from "../components/RolesCatalog";
-import AccountLinksAdmin from "../components/AccountLinksAdmin";
-import EditorAccessAdmin from "../components/EditorAccessAdmin";
 import AuditLogAdmin from "../components/AuditLogAdmin";
 
 /**
@@ -100,10 +98,8 @@ export const ADMIN_SECTIONS = {
   subscriptions: SubscriptionsAdmin,
   // Usuarios y roles
   users: UsersAdmin,
-  accountLinks: AccountLinksAdmin,
   roles: RolesCatalog,
-  // Acceso editorial y auditoría (FP-69)
-  editorAccess: EditorAccessAdmin,
+  // Auditoría (FP-69); el acceso editorial vive en Users
   auditLogs: AuditLogAdmin,
 };
 

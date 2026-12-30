@@ -28,7 +28,7 @@ const ConfederationsAdmin = () => {
     <CrudPanel
       id="confederations"
       title={t("sections.confederations")}
-      icon="🌐"
+      icon="globe-2"
       permission={GEO}
       createLabel={t("actions.addConfederation")}
       empty="No confederations yet — add one above."
