@@ -396,6 +396,24 @@ const AfricaMap = () => {
     return shapes;
   }, [countriesGeoJson, byIso]);
 
+  // Iniciales ISO de cada país siempre visibles sobre el mapa (pintadas sobre el
+  // globo). En islas se desplazan un poco al sur para no quedar tapadas por el punto.
+  const countryLabels = useMemo(
+    () => AFRICA_COUNTRY_LIST
+      .filter((c) => COUNTRY_CENTROIDS[c.iso])
+      .map((c) => {
+        const base = COUNTRY_CENTROIDS[c.iso];
+        return {
+          iso: c.iso,
+          text: c.iso,
+          lat: ISLAND_ISOS.has(c.iso) ? base.lat - 2.2 : base.lat,
+          lng: base.lng,
+          selected: c.slug === selectedKey,
+        };
+      }),
+    [selectedKey],
+  );
+
   // Marcadores (punto → silueta con bandera + ficha en hover) para las islas y los
   // países sin polígono.
   const flagsData = useMemo(
@@ -558,6 +576,17 @@ const AfricaMap = () => {
           onPolygonClick={handlePolygonClick}
           onPolygonHover={handlePolygonHover}
           onGlobeReady={handleGlobeReady}
+          labelsData={countryLabels}
+          labelLat="lat"
+          labelLng="lng"
+          labelText="text"
+          labelSize={dimensions.width < 640 ? 2.6 : 1.9}
+          labelColor={(d) => (d.iso === hoveredIso ? "#FFE066" : d.selected ? "#FFD21E" : "#F8FAFC")}
+          labelAltitude={(d) => altitudeOfIso(d.iso) + 0.016}
+          labelResolution={3}
+          labelIncludeDot={false}
+          labelsTransitionDuration={0}
+          pointerEventsFilter={(obj) => obj?.__globeObjType !== "label"}
           htmlElementsData={flagsData}
           htmlLat="lat"
           htmlLng="lng"

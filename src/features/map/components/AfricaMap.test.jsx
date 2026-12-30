@@ -149,6 +149,18 @@ describe("AfricaMap", () => {
     dispatchEvent: vi.fn(),
   });
 
+  it("paints the ISO code of every African country and lets pointer events pass through labels", async () => {
+    render(<AfricaMap />);
+    await screen.findByTestId("globe-stub");
+    const labels = globeProps.current.labelsData;
+    expect(labels).toHaveLength(54);
+    expect(labels.find((l) => l.iso === "NG")).toMatchObject({ text: "NG", lat: 9.1, lng: 8.0 });
+    expect(labels.find((l) => l.iso === "CV")?.text).toBe("CV");
+    expect(globeProps.current.labelText).toBe("text");
+    expect(globeProps.current.pointerEventsFilter({ __globeObjType: "label" })).toBe(false);
+    expect(globeProps.current.pointerEventsFilter({ __globeObjType: "polygon" })).toBe(true);
+  });
+
   it("previews the country on the first touch tap and navigates from the card", async () => {
     const original = window.matchMedia;
     window.matchMedia = vi.fn(coarseMatchMedia);
