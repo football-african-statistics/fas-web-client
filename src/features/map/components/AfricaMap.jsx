@@ -580,7 +580,7 @@ const AfricaMap = () => {
           labelLat="lat"
           labelLng="lng"
           labelText="text"
-          labelSize={dimensions.width < 640 ? 2.6 : 1.9}
+          labelSize={dimensions.width < 640 ? 1.7 : 1.2}
           labelColor={(d) => (d.iso === hoveredIso ? "#FFE066" : d.selected ? "#FFD21E" : "#F8FAFC")}
           labelAltitude={(d) => altitudeOfIso(d.iso) + 0.016}
           labelResolution={3}
