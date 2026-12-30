@@ -674,6 +674,9 @@ const AfricaMap = () => {
   // Tooltip: bandera + nombre + clubs / jugadores / divisiones. Fondo sólido (sin
   // transparencias) para que se lea bien sobre el globo y las banderas.
   const getTooltipHtml = (polygon) => {
+    // En táctil no hay hover: el primer toque muestra la ficha fija de abajo y
+    // mostrar además el tooltip del globo duplicaría el diálogo y lo taparía.
+    if (touchModeRef.current) return "";
     // Con el ratón sobre un marcador de isla, la ficha la muestra el marcador (el
     // globo también detecta la isla bajo el punto y la duplicaría).
     if (markerHoverRef.current) return "";
@@ -727,7 +730,7 @@ const AfricaMap = () => {
       <MapErrorBoundary fallback={<AfricaMapFallback />}>
       <div
         ref={globeBoxRef}
-        className="africa-globe flex-1 flex items-center justify-center overflow-hidden rounded-xl relative"
+        className={`africa-globe flex-1 flex items-center justify-center overflow-hidden rounded-xl relative${previewCountry ? " has-preview" : ""}`}
         style={{ background: "var(--bg2)", border: "1px solid var(--border)" }}
         onPointerLeave={() => {
           if (touchModeRef.current) return;
@@ -794,7 +797,7 @@ const AfricaMap = () => {
             role="dialog"
             aria-label={nameOf(previewCountry.iso, previewCountry.name)}
             style={{
-              position: "absolute", left: 10, right: 10, bottom: 10, zIndex: 20,
+              position: "absolute", left: 10, right: 10, bottom: 10, zIndex: 1001,
               maxWidth: 380, margin: "0 auto", background: "var(--card)",
               border: "1px solid var(--border2, var(--border))", borderRadius: 12,
               padding: "12px 14px", boxShadow: "0 12px 30px rgba(0,0,0,.55)",
