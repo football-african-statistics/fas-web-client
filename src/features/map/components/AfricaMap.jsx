@@ -124,6 +124,27 @@ const keepLibraryVisibility = () => {};
  */
 const INITIAL_POV = { lat: 1.5, lng: 17.0, altitude: 1.3 };
 const FOCUS_ALTITUDE = 0.6;
+/** Al alejarse por encima de este múltiplo de la vista inicial vuelven los códigos ISO. */
+const ISO_ZOOM_RATIO = 1.25;
+/** Al acercarse por debajo de este múltiplo de la vista inicial se nombran también los países pequeños (y las islas). */
+const DEEP_ZOOM_RATIO = 0.55;
+/** Área mínima (grados²) del recuadro del país para mostrar su nombre al primer nivel de zoom. */
+const MIN_NAMED_AREA = 20;
+
+/** Recuadro (ancho × alto en grados) de una geometría, para decidir si cabe su nombre. */
+const geometryBoundingArea = (geometry) => {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  const walk = (coords) => {
+    if (typeof coords?.[0] === "number") {
+      minX = Math.min(minX, coords[0]); maxX = Math.max(maxX, coords[0]);
+      minY = Math.min(minY, coords[1]); maxY = Math.max(maxY, coords[1]);
+      return;
+    }
+    coords?.forEach(walk);
+  };
+  walk(geometry?.coordinates);
+  return Number.isFinite(minX) ? (maxX - minX) * (maxY - minY) : 0;
+};
 const GLOBE_RADIUS = 100; // radio del globo en unidades de three-globe
 const MIN_ALTITUDE = 0.12;
 const MAX_ALTITUDE = 2.8;
@@ -208,12 +229,19 @@ const AfricaMap = () => {
   // Es un conjunto y no un índice por país: en desarrollo (StrictMode) el globo se
   // monta dos veces y puede haber más de un elemento por isla.
   const markerElsRef = useRef(new Set());
+  // Etiquetas HTML (CSS2D) de los países: se colocan y evitan solapamientos.
+  const labelElsRef = useRef(new Set());
+  const hoveredIsoRef = useRef(null);
+  const selectedIsoRef = useRef(null);
+  const collisionRafRef = useRef(0);
   // ¿Está el ratón sobre un marcador de isla? (su ficha sustituye a la del globo)
   const markerHoverRef = useRef(false);
   // En táctil no hay hover: el primer toque previsualiza el país y el segundo navega.
   const touchModeRef = useRef(isCoarsePointer());
   const previewRef = useRef(null);
   const [previewCountry, setPreviewCountry] = useState(null);
+  // Altitud actual de la cámara (cuantizada para no re-renderizar en cada fotograma).
+  const [zoomAltitude, setZoomAltitude] = useState(null);
 
   const globeBoxRef = useRef(null);
   const globeRef = useRef(null);
@@ -289,6 +317,12 @@ const AfricaMap = () => {
     if (viewTouchedRef.current || !globeRef.current?.controls) return;
     globeRef.current.pointOfView({ ...INITIAL_POV, altitude: initialAltitude(dimensions) });
   }, [dimensions]);
+
+  const handleZoom = useCallback((pov) => {
+    if (typeof pov?.altitude !== "number") return;
+    const quantized = Math.round(pov.altitude * 20) / 20;
+    setZoomAltitude((prev) => (prev === quantized ? prev : quantized));
+  }, []);
 
   // Slug del país seleccionado. Acepta tanto la forma nueva (`slug`, la que emite
   // el mapa) como la del dataset del sidebar (`id`, que ya es el slug).
@@ -404,22 +438,41 @@ const AfricaMap = () => {
     return shapes;
   }, [countriesGeoJson, byIso]);
 
-  // Iniciales ISO de cada país siempre visibles sobre el mapa (pintadas sobre el
-  // globo). En islas se desplazan un poco al sur para no quedar tapadas por el punto.
+  // Tamaño aproximado de cada país (para no llenar de nombres los países pequeños).
+  const featureAreas = useMemo(() => {
+    const areas = {};
+    for (const f of countriesGeoJson.features) {
+      const iso = resolveCountry(f.properties, byIso)?.iso;
+      if (iso && COUNTRY_CENTROIDS[iso]) areas[iso] = geometryBoundingArea(f.geometry);
+    }
+    return areas;
+  }, [countriesGeoJson, byIso]);
+
+  // Etiquetas sobre el mapa: en la vista inicial ya se muestran los nombres
+  // completos de los países con espacio suficiente (ISO en los pequeños); al
+  // acercarse se nombran todos y al alejarse mucho vuelven solo los códigos ISO.
+  const baseAltitude = initialAltitude(dimensions);
+  const zoomRatio = zoomAltitude == null ? 1 : zoomAltitude / baseAltitude;
+  const labelDetail = zoomRatio > ISO_ZOOM_RATIO ? 0 : zoomRatio <= DEEP_ZOOM_RATIO ? 2 : 1;
   const countryLabels = useMemo(
     () => AFRICA_COUNTRY_LIST
       .filter((c) => COUNTRY_CENTROIDS[c.iso])
       .map((c) => {
-        const base = COUNTRY_CENTROIDS[c.iso];
+        const island = ISLAND_ISOS.has(c.iso);
+        const area = featureAreas[c.iso];
+        // Si aún no se conoce el área (geometría vacía), se asume país grande.
+        const showName = labelDetail === 2 || (labelDetail === 1 && !island && (!(area > 0) || area >= MIN_NAMED_AREA));
         return {
+          kind: "label",
           iso: c.iso,
-          text: c.iso,
-          lat: ISLAND_ISOS.has(c.iso) ? base.lat - 2.2 : base.lat,
-          lng: base.lng,
-          selected: c.slug === selectedKey,
+          label: showName ? nameOf(c.iso, c.name) : c.iso,
+          detailed: showName,
+          island,
+          area: area > 0 ? area : 1000,
+          ...COUNTRY_CENTROIDS[c.iso],
         };
       }),
-    [selectedKey],
+    [labelDetail, featureAreas, nameOf],
   );
 
   // Marcadores (punto → silueta con bandera + ficha en hover) para las islas y los
@@ -428,6 +481,7 @@ const AfricaMap = () => {
     () => AFRICA_COUNTRY_LIST
       .filter((c) => COUNTRY_CENTROIDS[c.iso] && (ISLAND_ISOS.has(c.iso) || !polygonIsos.has(c.iso)))
       .map((c) => ({
+        kind: "flag",
         country: byIso[c.iso] || c,
         ...COUNTRY_CENTROIDS[c.iso],
         selected: c.slug === selectedKey,
@@ -435,6 +489,9 @@ const AfricaMap = () => {
       })),
     [byIso, selectedKey, polygonIsos, islandShapes],
   );
+
+  // Una sola capa HTML (CSS2D) para banderas/marcadores y etiquetas de país.
+  const htmlData = useMemo(() => [...countryLabels, ...flagsData], [countryLabels, flagsData]);
 
   // País bajo el ratón: se eleva sobre el resto y su bandera cubre todo el país.
   const polygonIso = (d) => resolveCountry(d.properties, byIso)?.iso ?? null;
@@ -458,17 +515,131 @@ const AfricaMap = () => {
     return el;
   }, [selectCountry, nameOf, countryCardHtml]);
 
+  // Etiqueta HTML del país (CSS2D): tamaño constante y texto localizado, con
+  // nombres largos en varias líneas. El color y la prioridad los pone el efecto
+  // de estado activo y el layout anti-solapamiento.
+  const renderCountryLabel = useCallback((d) => {
+    const el = document.createElement("div");
+    el.className = `country-label${d.detailed ? " country-label--detailed" : ""}${d.island ? " country-label--island" : ""}`;
+    el.dataset.iso = d.iso;
+    el.dataset.detailed = d.detailed ? "1" : "0";
+    el.dataset.island = d.island ? "1" : "0";
+    el.dataset.area = String(Math.round(d.area));
+    if (d.iso === hoveredIsoRef.current) el.classList.add("country-label--hovered");
+    if (d.iso === selectedIsoRef.current) el.classList.add("country-label--selected");
+    el.style.pointerEvents = "none";
+    const text = document.createElement("span");
+    text.className = "country-label__text";
+    text.textContent = d.label;
+    el.appendChild(text);
+    const visible = isOnVisibleSide(globeRef.current?.pointOfView?.(), COUNTRY_CENTROIDS[d.iso]);
+    el.style.opacity = visible ? "1" : "0";
+    el.dataset.side = visible ? "1" : "0";
+    labelElsRef.current.add(el);
+    return el;
+  }, []);
+
+  const renderHtmlElement = useCallback(
+    (d) => (d.kind === "label" ? renderCountryLabel(d) : renderFlag(d)),
+    [renderCountryLabel, renderFlag],
+  );
+
+  // Coloca las etiquetas evitando que se pisen: prioridad para la activa (hover /
+  // seleccionada), luego nombres completos (países más grandes primero) y por
+  // último los códigos ISO. Las que se solapan o salen de la caja se ocultan;
+  // el tooltip y la ficha siguen disponibles para cualquier país.
+  const collideLabels = useCallback(() => {
+    const box = globeBoxRef.current;
+    if (!box) return;
+    const bounds = box.getBoundingClientRect();
+    const hovered = hoveredIsoRef.current;
+    const selected = selectedIsoRef.current;
+    const items = [];
+    labelElsRef.current.forEach((el) => {
+      if (el.dataset.attached && !el.isConnected) { labelElsRef.current.delete(el); return; }
+      const text = el.firstElementChild;
+      if (!text) return;
+      // Mide siempre desde el centro del país (sin el desplazamiento anterior).
+      const baseY = el.dataset.island === "1" ? 14 : 0;
+      text.style.transform = `translate(0px, ${baseY}px)`;
+      if (el.dataset.side === "0") { el.style.visibility = "hidden"; return; }
+      const rect = text.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const iso = el.dataset.iso;
+      const detailed = el.dataset.detailed === "1";
+      let priority = detailed ? 10 : 0;
+      const active = iso === selected || iso === hovered;
+      if (iso === selected) priority += 50;
+      if (iso === hovered) priority += 100;
+      items.push({ el, text, rect, iso, priority, active, detailed, baseY, area: Number(el.dataset.area) || 0 });
+    });
+    items.sort((a, b) => b.priority - a.priority || b.area - a.area || a.iso.localeCompare(b.iso));
+    // Desplazamientos en espiral (px) para colocar nombres cercanos sin taparse.
+    const nameOffsets = [
+      [0, 0], [0, -13], [0, 13], [14, 0], [-14, 0], [0, -24], [0, 24],
+      [24, 0], [-24, 0], [16, -12], [-16, -12], [16, 12], [-16, 12],
+      [0, -34], [0, 34], [34, 0], [-34, 0],
+    ];
+    const codeOffsets = [[0, 0], [5, 0], [-5, 0], [0, -6], [0, 6]];
+    const placed = [];
+    const pad = 3;
+    for (const item of items) {
+      const candidates = item.active ? [[0, 0]] : item.detailed ? nameOffsets : codeOffsets;
+      let choice = null;
+      for (const [dx, dy] of candidates) {
+        const r = {
+          left: item.rect.left + dx, right: item.rect.right + dx,
+          top: item.rect.top + dy, bottom: item.rect.bottom + dy,
+        };
+        const inBox = r.right > bounds.left && r.left < bounds.right && r.bottom > bounds.top && r.top < bounds.bottom;
+        if (!inBox) continue;
+        const overlaps = placed.some((p) => !(
+          r.right + pad < p.left || r.left - pad > p.right || r.bottom + pad < p.top || r.top - pad > p.bottom
+        ));
+        if (!overlaps) { choice = { dx, dy, r }; break; }
+      }
+      if (!choice) {
+        item.el.style.visibility = "hidden";
+        item.text.style.transform = `translate(0px, ${item.baseY}px)`;
+      } else {
+        item.el.style.visibility = "visible";
+        item.text.style.transform = `translate(${choice.dx}px, ${item.baseY + choice.dy}px)`;
+        placed.push(choice.r);
+      }
+    }
+  }, []);
+
+  const scheduleCollision = useCallback(() => {
+    cancelAnimationFrame(collisionRafRef.current);
+    collisionRafRef.current = requestAnimationFrame(() => collideLabels());
+  }, [collideLabels]);
+
+  // Colorea la etiqueta activa (hover / seleccionada) y reordena el layout.
+  useEffect(() => {
+    hoveredIsoRef.current = hoveredIso;
+    selectedIsoRef.current = selectedKey ? ISO_BY_SLUG[selectedKey] : null;
+    labelElsRef.current.forEach((el) => {
+      const iso = el.dataset.iso;
+      el.classList.toggle("country-label--hovered", Boolean(hoveredIso) && iso === hoveredIso);
+      el.classList.toggle("country-label--selected", Boolean(selectedIsoRef.current) && iso === selectedIsoRef.current);
+    });
+    scheduleCollision();
+  }, [hoveredIso, selectedKey, labelDetail, scheduleCollision]);
+
   // En cada fotograma en que cambia la cámara (arrastre, zoom o vuelo animado),
-  // muestra solo los marcadores de la cara visible del globo.
+  // muestra solo los marcadores/etiquetas de la cara visible del globo y revisa
+  // los solapamientos de las etiquetas.
   useEffect(() => {
     if (!countriesGeoJson.features.length) return undefined;
     let lastKey = "";
+    let lastCollision = 0;
     let frame;
     const tick = () => {
       const pov = globeRef.current?.pointOfView?.();
       const markers = markerElsRef.current;
+      const labels = labelElsRef.current;
       if (pov) {
-        const key = `${pov.lat.toFixed(2)}|${pov.lng.toFixed(2)}|${pov.altitude.toFixed(3)}|${markers.size}`;
+        const key = `${pov.lat.toFixed(2)}|${pov.lng.toFixed(2)}|${pov.altitude.toFixed(3)}|${markers.size}|${labels.size}`;
         if (key !== lastKey) {
           lastKey = key;
           markers.forEach((el) => {
@@ -477,13 +648,28 @@ const AfricaMap = () => {
             if (el.isConnected) el.dataset.attached = "true";
             setFlagVisibility(el, isOnVisibleSide(pov, COUNTRY_CENTROIDS[el.dataset.iso]));
           });
+          labels.forEach((el) => {
+            if (el.dataset.attached && !el.isConnected) { labels.delete(el); return; }
+            if (el.isConnected) el.dataset.attached = "true";
+            const visible = isOnVisibleSide(pov, COUNTRY_CENTROIDS[el.dataset.iso]);
+            el.dataset.side = visible ? "1" : "0";
+            el.style.opacity = visible ? "1" : "0";
+          });
+          const now = performance.now();
+          if (now - lastCollision > 90) {
+            lastCollision = now;
+            collideLabels();
+          }
         }
       }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [countriesGeoJson]);
+    return () => {
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(collisionRafRef.current);
+    };
+  }, [countriesGeoJson, collideLabels]);
 
   // Tooltip: bandera + nombre + clubs / jugadores / divisiones. Fondo sólido (sin
   // transparencias) para que se lea bien sobre el globo y las banderas.
@@ -539,7 +725,17 @@ const AfricaMap = () => {
 
       {/* Globo 3D; si falla al dibujarse (WebGL), la lista de países ocupa su lugar */}
       <MapErrorBoundary fallback={<AfricaMapFallback />}>
-      <div ref={globeBoxRef} className="africa-globe flex-1 flex items-center justify-center overflow-hidden rounded-xl relative" style={{ background: "var(--bg2)", border: "1px solid var(--border)" }}>
+      <div
+        ref={globeBoxRef}
+        className="africa-globe flex-1 flex items-center justify-center overflow-hidden rounded-xl relative"
+        style={{ background: "var(--bg2)", border: "1px solid var(--border)" }}
+        onPointerLeave={() => {
+          if (touchModeRef.current) return;
+          setHoveredIso(null);
+          markerHoverRef.current = false;
+          markerElsRef.current.forEach((el) => highlightMarker(el, false));
+        }}
+      >
         <Globe
           ref={globeRef}
           width={dimensions.width}
@@ -584,27 +780,12 @@ const AfricaMap = () => {
           onPolygonClick={handlePolygonClick}
           onPolygonHover={handlePolygonHover}
           onGlobeReady={handleGlobeReady}
-          labelsData={countryLabels}
-          labelLat="lat"
-          labelLng="lng"
-          labelText="text"
-          labelSize={(d) => {
-            const mobile = dimensions.width < 640;
-            if (d.iso === hoveredIso) return mobile ? 1.8 : 1.4;
-            if (d.selected) return mobile ? 1.55 : 1.2;
-            return mobile ? 1.25 : 0.95;
-          }}
-          labelColor={(d) => (d.iso === hoveredIso ? "#FFFFFF" : d.selected ? "#FFD21E" : "rgba(226, 232, 240, 0.88)")}
-          labelAltitude={(d) => altitudeOfIso(d.iso) + 0.016}
-          labelResolution={3}
-          labelIncludeDot={false}
-          labelsTransitionDuration={0}
-          pointerEventsFilter={(obj) => obj?.__globeObjType !== "label"}
-          htmlElementsData={flagsData}
+          onZoom={handleZoom}
+          htmlElementsData={htmlData}
           htmlLat="lat"
           htmlLng="lng"
-          htmlAltitude={flagAltitude}
-          htmlElement={renderFlag}
+          htmlAltitude={(d) => (d.kind === "label" ? altitudeOfIso(d.iso) + 0.016 : flagAltitude(d))}
+          htmlElement={renderHtmlElement}
           htmlTransitionDuration={0}
           htmlElementVisibilityModifier={keepLibraryVisibility}
         />

@@ -103,6 +103,73 @@ body {
 .country-search-input::placeholder {
   color: var(--text3);
 }
+.country-search-list {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .55);
+  overflow: hidden;
+}
+.country-search-head {
+  padding: 7px 10px;
+  font-size: 10px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  color: var(--text3);
+  border-bottom: 1px solid var(--border);
+}
+.country-search-ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.country-search-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.country-search-option:hover,
+.country-search-option:focus-visible {
+  background: var(--card2);
+  color: var(--green);
+  outline: none;
+}
+.country-search-option img {
+  width: 24px;
+  height: 16px;
+  object-fit: cover;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.country-search-option small {
+  margin-left: auto;
+  color: var(--text3);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+.country-search-empty {
+  padding: 12px 10px;
+  font-size: 12px;
+  color: var(--text3);
+}
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
@@ -128,6 +195,48 @@ body {
   padding: 0;
   border-radius: 0;
   z-index: 1000; /* el renderizador CSS2D da a cada bandera un z-index por profundidad (hasta ~54) */
+}
+
+/* Etiquetas de país del globo (CSS2D): texto nítido, tamaño constante y nombres
+   largos repartidos en varias líneas para no invadir a los vecinos. */
+.country-label {
+  pointer-events: none;
+  user-select: none;
+}
+.country-label__text {
+  display: block;
+  max-width: 104px;
+  padding: 0 2px;
+  font-family: var(--font, system-ui, sans-serif);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: 0.35px;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(226, 232, 240, 0.9);
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.95), 0 0 6px rgba(2, 6, 23, 0.85);
+}
+.country-label--detailed .country-label__text {
+  max-width: 92px;
+  white-space: normal;
+  overflow-wrap: normal;
+  letter-spacing: 0.2px;
+}
+.country-label--island .country-label__text {
+  transform: translateY(14px);
+}
+.country-label--selected .country-label__text {
+  color: #FFD21E;
+}
+.country-label--hovered .country-label__text {
+  color: #FFFFFF;
+  font-weight: 800;
+}
+@media (max-width: 640px) {
+  .country-label__text { font-size: 9px; max-width: 86px; }
+  .country-label--detailed .country-label__text { max-width: 76px; }
 }
 
 /* Caja del globo de la portada: casi toda la pantalla (menos barra superior,

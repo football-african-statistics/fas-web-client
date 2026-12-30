@@ -1117,6 +1117,8 @@ export default {
     afcon: "كأس الأمم",
     clickToExplore: "انقر للاستكشاف →",
     viewCountry: "عرض الدولة",
+    allCountries: "كل الدول",
+    searchResults: "النتائج: {{count}}",
     fallbackNote: "الخريطة ثلاثية الأبعاد غير متاحة في هذا المتصفح. اختر دولة من القائمة أو ابحث عنها في الأعلى.",
     fallbackNone: "لا توجد دولة تطابق البحث.",
   },

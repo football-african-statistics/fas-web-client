@@ -1014,6 +1014,8 @@ export default {
     afcon: "CAN",
     clickToExplore: "Clique para explorar →",
     viewCountry: "Ver país",
+    allCountries: "Todos os países",
+    searchResults: "Correspondências: {{count}}",
     fallbackNote: "O mapa 3D não está disponível neste navegador. Escolha um país da lista ou pesquise-o acima.",
     fallbackNone: "Nenhum país corresponde à pesquisa.",
   },
