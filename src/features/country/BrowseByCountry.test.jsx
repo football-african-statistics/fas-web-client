@@ -109,9 +109,21 @@ describe("Referees and agents by country", () => {
     expect(screen.getByRole("button", { name: /Nigeria/ })).toHaveTextContent(`${fifa.NG.officials.length} officials`);
   });
 
-  it("shows an empty agents directory when the backend has no agents", () => {
+  it("shows an empty agents directory when the backend has no agents", async () => {
+    vi.stubGlobal("fetch", vi.fn((url, opts) => {
+      const body = JSON.parse(opts?.body ?? "{}");
+      if (String(body.query).includes("agents(")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({
+            data: { agents: { items: [], meta: { total: 0, page: 1, limit: 200, totalPages: 0, hasNextPage: false, hasPreviousPage: false } } },
+          }),
+        });
+      }
+      return Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) });
+    }));
     render(<AgentsDirectoryPage />, { route: "/agents?country=EG" });
-    expect(screen.getByText(/No agents registered yet/i)).toBeInTheDocument();
+    expect(await screen.findByText(/No agents registered yet/i)).toBeInTheDocument();
     expect(screen.queryByText("Fadoul Hassan")).not.toBeInTheDocument();
   });
 });

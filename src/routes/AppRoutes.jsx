@@ -259,6 +259,15 @@ const AppRoutes = () => (
         path="users/account-links"
         element={<Navigate to="/internal/control/users/users" replace />}
       />
+      {/* Rutas legacy: Agents y National Squads salieron de Content Moderation. */}
+      <Route
+        path="content/agents"
+        element={<Navigate to="/internal/control/football/agents" replace />}
+      />
+      <Route
+        path="content/call-ups"
+        element={<Navigate to="/internal/control/football/call-ups" replace />}
+      />
 
       {/* Cada grupo con hijos redirige a su primer CRUD accesible por rol. */}
       {ADMIN_NAV.filter((g) => g.children?.length).map((g) => (
