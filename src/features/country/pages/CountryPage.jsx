@@ -9,6 +9,8 @@ import { useAfricaCountries } from "../../map/hooks/useAfricaCountries";
 import { flagUrl } from "../../map/data/countryCentroids";
 import { useCoaches } from "../../coaching/hooks/useCoaching";
 import { useTeams } from "../../teams/hooks/useTeams";
+import { useAgents } from "../../directories/hooks/useAgents";
+import { nationalityName } from "../../../lib/nationality";
 import { fullName, yearOf, isWomenGender } from "../../../lib/entityFormat";
 import { leaguesFor } from "../data/countryLeagues";
 import { LeagueDivisionCards } from "../components/CountryLeagues";
@@ -23,7 +25,7 @@ import FIFA_REFEREES from "../../directories/data/fifaReferees.json";
 import { refereePath } from "../../directories/data/refereeProfile";
 import squadsSummary from "../data/squadsSummary.json";
 import { ACADEMIES, genderOf } from "../../academies/data/academies";
-import { PendingCountry } from "../components/CountryBrowse";
+import { Flag, PendingCountry } from "../components/CountryBrowse";
 
 
 /** Tarjetas de divisiones a partir de competiciones reales de la API. */
@@ -63,7 +65,8 @@ const SectionTop = ({ title, subtitle, right }) => (
 
 const CountryPage = () => {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.resolvedLanguage || i18n.language || "en";
   const { slug } = useParams();
   const { bySlug, byIso } = useAfricaCountries();
 
@@ -91,6 +94,11 @@ const CountryPage = () => {
   // coincidencias (o no hay país seleccionado) se mantienen las tablas mock.
   const apiCoaches = useCoaches({ page: 1, limit: 300 });
   const apiTeams = useTeams({ page: 1, limit: 300 });
+  const countryAgents = useAgents(
+    { page: 1, limit: 5, countryCode: leaguesIso || undefined },
+    { enabled: Boolean(leaguesIso) },
+  );
+  const agentRows = countryAgents.data?.items ?? [];
   const teamName = (id) => apiTeams.data?.items?.find((tm) => tm.id === id)?.name;
 
   const matchNat = (nat) => {
@@ -361,8 +369,47 @@ const CountryPage = () => {
 
         {/* Agentes */}
         <div style={{ marginTop: 32, paddingTop: 24, borderTop: "1px solid var(--border)", marginBottom: 8 }}>
-          <SectionTop title={t("pages.country.agentsTitle")} />
-          <div className="dash-empty">{t("agent.empty", "No agents registered yet.")}</div>
+          <SectionTop
+            title={t("pages.country.agentsTitle")}
+            right={agentRows.length > 0 ? <Badge variant="blue">{agentRows.length}</Badge> : null}
+          />
+          {agentRows.length === 0 ? (
+            <div className="dash-empty">{t("agent.empty", "No agents registered yet.")}</div>
+          ) : (
+            <Card>
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t("agent.name", "Name")}</th>
+                    <th>{t("agent.licence", "FIFA licence")}</th>
+                    <th>{t("agent.licenceNumber", "Licence No.")}</th>
+                    <th>{t("agent.company", "Company")}</th>
+                    <th>{t("agent.nationality", "Nationality")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {agentRows.map((a) => (
+                    <tr key={a.id}>
+                      <td style={{ fontWeight: 700 }}>
+                        <Link to={`/agents/${String(a.countryCode || leaguesIso || "xx").toLowerCase()}/${a.id}`} style={{ color: "var(--text)" }}>{a.name}</Link>
+                      </td>
+                      <td><Badge variant={a.licenseStatus === "LICENSED" ? "green" : "dim"}>{t(`agent.status.${a.licenseStatus}`, { defaultValue: a.licenseStatus })}</Badge></td>
+                      <td><span className="mn">{a.licenseNumber}</span></td>
+                      <td>{a.company || "—"}</td>
+                      <td><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Flag iso={a.nationality} />{nationalityName(a.nationality, lang) || a.nationality}</span></td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <td colSpan={5} style={{ padding: "8px 10px", fontSize: "var(--fs-sm)" }}>
+                      <Link to={`/agents?country=${leaguesIso}`} style={{ color: "var(--blue)" }}>
+                        {t("agent.viewAllInCountry", "View all agents in {{country}} →", { country: country?.name ?? leaguesIso })}
+                      </Link>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </Card>
+          )}
         </div>
 
         <div style={{ marginTop: 8 }}>
